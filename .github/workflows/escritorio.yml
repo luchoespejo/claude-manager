@@ -1,0 +1,47 @@
+name: CI de la ventana nativa
+
+# Aparte de ci.yml para que corra solo cuando se toca: compilar GPUI desde cero lleva varios minutos de la cuota del repo privado.
+on:
+  pull_request:
+    paths: [escritorio/**, .github/workflows/escritorio.yml]
+  push:
+    branches: [main]
+    paths: [escritorio/**, .github/workflows/escritorio.yml]
+
+# Un push nuevo al mismo PR corta la corrida anterior: ese commit ya quedó reemplazado. En main se deja terminar, porque es la que
+# guarda la cache que usan los PR nuevos.
+concurrency:
+  group: escritorio-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  escritorio:
+    name: Ventana nativa (Rust)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: escritorio
+    env:
+      CARGO_PROFILE_DEV_DEBUG: '0' # nadie depura acá, y achica la cache
+      # Cargo.toml optimiza las dependencias para que la ventana ande fluida al desarrollar. Para chequear solo suma minutos.
+      SIN_OPTIMIZAR: profile.dev.package."*".opt-level=0
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bibliotecas del sistema
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends pkg-config libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev \
+            libwayland-dev libfontconfig-dev libfreetype-dev
+      # La versión sale de escritorio/rust-toolchain.toml.
+      - run: rustup show
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: escritorio
+          cache-on-failure: true # un test que falla no obliga a compilar todo de nuevo
+      - run: cargo fmt --check
+      - run: cargo clippy --config "$SIN_OPTIMIZAR" --locked --all-targets -- -D warnings
+      - run: cargo test --config "$SIN_OPTIMIZAR" --locked

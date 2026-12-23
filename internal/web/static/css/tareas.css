@@ -1,0 +1,22 @@
+/* ---------- tareas */
+.t-head{display:flex;align-items:center;gap:8px;padding:12px 12px 4px;font:700 15px var(--sans)}
+.t-head svg,.t-empty svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.t-wsn{font:600 11px var(--sans)}
+.t-prog{display:flex;align-items:center;gap:10px;padding:6px 12px;font:600 11px var(--mono);color:var(--mute)}
+.t-bar{flex:1;height:6px;border-radius:3px;background:var(--panel2);overflow:hidden}
+.t-bar i{display:block;height:100%;background:var(--ok);transition:width .2s}
+.t-filters{display:flex;gap:8px;padding:4px 12px;flex-wrap:wrap;align-items:center}
+.t-filters select{height:30px;padding:0 8px}
+.t-add{width:calc(100% - 24px);margin:8px 12px;border-style:dashed;padding:9px 10px}
+.t-row{display:flex;align-items:flex-start;gap:8px;padding:6px 12px}
+.t-row:hover{background:var(--hover)}
+.t-row input[type=checkbox]{margin-top:3px;accent-color:var(--accent);flex:none}
+.t-tx{flex:1;min-width:0;line-height:1.45;word-break:break-word;user-select:text}
+.t-row.done .t-tx{text-decoration:line-through;color:var(--dim)}
+.t-tag{border:0;background:var(--panel2);color:var(--accent);border-radius:4px;padding:0 5px;margin:0 2px;cursor:pointer;font:600 11px var(--mono)}
+.t-del{opacity:0;height:22px;min-width:22px;font-size:15px}
+.t-row:hover .t-del,.t-row:focus-within .t-del,.t-del:focus-visible{opacity:1}
+.t-empty{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;color:var(--mute);padding:34px 20px;font-size:12.5px}
+.t-empty b{color:var(--fg);font-size:14px}
+.toast{position:fixed;right:14px;bottom:14px;z-index:120;display:flex;flex-direction:column;gap:8px}
+.toast div{background:var(--menu-bg);border:1px solid var(--menu-line);border-left:3px solid var(--c,var(--accent));padding:9px 12px;border-radius:7px;box-shadow:0 8px 24px rgba(0,0,0,.4);font-size:12.5px;cursor:pointer;max-width:380px}

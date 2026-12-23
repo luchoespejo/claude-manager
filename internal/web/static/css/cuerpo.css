@@ -1,0 +1,18 @@
+/* ---------- cuerpo */
+.body{flex:1;display:flex;min-height:0}
+.side{width:var(--leftw,264px);flex:none;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-width:0}
+.right{width:var(--rightw,360px);flex:none;background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-width:0}
+body.noleft .side,body.noright .right,body.noleft .gl,body.noright .gr{display:none}
+/* Modo foco: la terminal elegida flota por encima de todo, como una ventana emergente, y el resto queda atenuado. */
+.zenback{position:fixed;inset:0;z-index:69;background:rgba(10,12,16,.55);backdrop-filter:blur(16px) saturate(140%);animation:zenin 220ms cubic-bezier(.22,1,.36,1)}
+body.light-ui .zenback{background:rgba(245,245,250,.55)}
+@keyframes zenin{from{opacity:0;backdrop-filter:blur(0) saturate(100%)}to{opacity:1}}
+.pane.zenpane{position:fixed;inset:24px 32px;z-index:70;border-radius:12px;border:1px solid var(--acc,var(--accent));box-shadow:0 24px 80px rgba(0,0,0,.6);background:var(--bg);overflow:hidden}
+.pane.zenpane .phd{cursor:default}
+.ib.on{color:var(--accent);background:var(--hover)}
+.grip{width:4px;flex:none;cursor:col-resize;background:transparent;margin:0 -2px;z-index:5}
+.grip:hover,.grip.drag{background:var(--accent)}
+.phead{height:34px;flex:none;display:flex;align-items:center;gap:4px;padding:0 6px 0 12px;font:700 11px var(--sans);letter-spacing:.7px;text-transform:uppercase;color:var(--mute);border-bottom:1px solid var(--line)}
+/* Pantallas chicas (notebook, ventana angosta): los paneles laterales ceden hasta una fracción del ancho para que la terminal
+   del centro no quede en una columna. Es un tope: el ancho que el usuario arrastró manda mientras haya lugar. */
+@media (max-width:1100px){.side{width:max(160px,min(var(--leftw,264px),24vw))}.right{width:max(180px,min(var(--rightw,360px),30vw))}}

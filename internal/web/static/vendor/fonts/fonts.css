@@ -1,0 +1,32 @@
+/* Latin de Figtree y JetBrains Mono (SIL Open Font License), bajadas de Google Fonts para que la interfaz no dependa de
+   internet. Son fuentes variables: un archivo por familia cubre todos los pesos. */
+@font-face{font-family:'Figtree';font-style:normal;font-weight:300 900;font-display:swap;src:url('/static/vendor/fonts/Figtree.woff2') format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:100 800;font-display:swap;src:url('/static/vendor/fonts/JetBrainsMono.woff2') format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+
+/* Fuentes para la terminal, para que no dependan de lo instalado en la máquina. Solo latín y dos pesos (normal y negrita):
+   lo que no traen (íconos Nerd Font, ⎿, cajas) lo completa la Meslo incluida, que va detrás en cada familia (apariencia.js).
+   Nombres propios (CPM …) para que una versión instalada distinta no las reemplace. */
+@font-face{font-family:'CPM Cascadia Code';font-style:normal;font-weight:400;font-display:block;src:url('/static/vendor/fonts/CascadiaCode-Regular.woff2') format('woff2')}
+@font-face{font-family:'CPM Cascadia Code';font-style:normal;font-weight:700;font-display:block;src:url('/static/vendor/fonts/CascadiaCode-Bold.woff2') format('woff2')}
+@font-face{font-family:'CPM Fira Code';font-style:normal;font-weight:400;font-display:block;src:url('/static/vendor/fonts/FiraCode-Regular.woff2') format('woff2')}
+@font-face{font-family:'CPM Fira Code';font-style:normal;font-weight:700;font-display:block;src:url('/static/vendor/fonts/FiraCode-Bold.woff2') format('woff2')}
+@font-face{font-family:'CPM Hack';font-style:normal;font-weight:400;font-display:block;src:url('/static/vendor/fonts/Hack-Regular.woff2') format('woff2')}
+@font-face{font-family:'CPM Hack';font-style:normal;font-weight:700;font-display:block;src:url('/static/vendor/fonts/Hack-Bold.woff2') format('woff2')}
+@font-face{font-family:'CPM Source Code Pro';font-style:normal;font-weight:400;font-display:block;src:url('/static/vendor/fonts/SourceCodePro-Regular.woff2') format('woff2')}
+@font-face{font-family:'CPM Source Code Pro';font-style:normal;font-weight:700;font-display:block;src:url('/static/vendor/fonts/SourceCodePro-Bold.woff2') format('woff2')}
+@font-face{font-family:'CPM IBM Plex Mono';font-style:normal;font-weight:400;font-display:block;src:url('/static/vendor/fonts/IBMPlexMono-Regular.woff2') format('woff2')}
+@font-face{font-family:'CPM IBM Plex Mono';font-style:normal;font-weight:700;font-display:block;src:url('/static/vendor/fonts/IBMPlexMono-Bold.woff2') format('woff2')}
+@font-face{font-family:'CPM Geist Mono';font-style:normal;font-weight:400;font-display:block;src:url('/static/vendor/fonts/GeistMono-Regular.woff2') format('woff2')}
+@font-face{font-family:'CPM Geist Mono';font-style:normal;font-weight:700;font-display:block;src:url('/static/vendor/fonts/GeistMono-Bold.woff2') format('woff2')}
+@font-face{font-family:'CPM Ubuntu Mono';font-style:normal;font-weight:400;font-display:block;src:url('/static/vendor/fonts/UbuntuMono-Regular.woff2') format('woff2')}
+@font-face{font-family:'CPM Ubuntu Mono';font-style:normal;font-weight:700;font-display:block;src:url('/static/vendor/fonts/UbuntuMono-Bold.woff2') format('woff2')}
+@font-face{font-family:'CPM Victor Mono';font-style:normal;font-weight:400;font-display:block;src:url('/static/vendor/fonts/VictorMono-Regular.woff2') format('woff2')}
+@font-face{font-family:'CPM Victor Mono';font-style:normal;font-weight:700;font-display:block;src:url('/static/vendor/fonts/VictorMono-Bold.woff2') format('woff2')}
+@font-face{font-family:'CPM Roboto Mono';font-style:normal;font-weight:400;font-display:block;src:url('/static/vendor/fonts/RobotoMono-Regular.woff2') format('woff2')}
+@font-face{font-family:'CPM Roboto Mono';font-style:normal;font-weight:700;font-display:block;src:url('/static/vendor/fonts/RobotoMono-Bold.woff2') format('woff2')}
+@font-face{font-family:'CPM Inconsolata';font-style:normal;font-weight:400;font-display:block;src:url('/static/vendor/fonts/Inconsolata-Regular.woff2') format('woff2')}
+@font-face{font-family:'CPM Inconsolata';font-style:normal;font-weight:700;font-display:block;src:url('/static/vendor/fonts/Inconsolata-Bold.woff2') format('woff2')}
+@font-face{font-family:'CPM Commit Mono';font-style:normal;font-weight:400;font-display:block;src:url('/static/vendor/fonts/CommitMono-Regular.woff2') format('woff2')}
+@font-face{font-family:'CPM Commit Mono';font-style:normal;font-weight:700;font-display:block;src:url('/static/vendor/fonts/CommitMono-Bold.woff2') format('woff2')}
+@font-face{font-family:'CPM Maple Mono';font-style:normal;font-weight:400;font-display:block;src:url('/static/vendor/fonts/MapleMono-Regular.woff2') format('woff2')}
+@font-face{font-family:'CPM Maple Mono';font-style:normal;font-weight:700;font-display:block;src:url('/static/vendor/fonts/MapleMono-Bold.woff2') format('woff2')}

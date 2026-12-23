@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  servidor:
+    name: Servidor (Go)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Formato
+        run: test -z "$(gofmt -l .)"
+      - run: go vet ./...
+      - run: go test ./...
+
+  # Windows no corre acá a propósito: cada minuto de Windows cuenta x2 contra la cuota gratis del repo privado y todavía hay cosas
+  # por corregir. El .exe se arma con scripts/empaquetar.sh. Para volver a revisar Windows en cada PR, agregar acá
+  # un job con `runs-on: windows-latest` que haga build, vet y test del servidor. macOS tampoco: no hay binario para Mac.
+
+  celular:
+    name: App del celular (Flutter)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: movil
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          # Fija a propósito: sin versión, un Flutter nuevo rompe la CI aunque el código no cambie. Es la misma en scripts/empaquetar.sh;
+          # se sube en un PR propio.
+          flutter-version: 3.47.7
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test

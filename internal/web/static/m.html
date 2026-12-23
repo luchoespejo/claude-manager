@@ -1,0 +1,765 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#0e1117">
+<meta name="color-scheme" content="dark">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/static/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/static/icons/icon-192.png">
+<title>Claude Manager</title>
+<script src="/static/vendor/marked.min.js"></script>
+<script src="/static/vendor/purify.min.js"></script>
+<style>
+:root{
+  --bg:#0e1117; --panel:#161b26; --panel2:#1c2231; --line:#262e40; --fg:#e8ecf5; --mute:#8b94a8;
+  --accent:#ff8a3d; --ok:#5ad39a; --warn:#ffb454; --bad:#ef6b6b; --info:#5aa9ff;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; --mono:ui-monospace,"Cascadia Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:16px/1.45 var(--sans);overscroll-behavior:none}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+#app{position:fixed;inset:0;overflow:hidden}
+.view{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg);transition:transform .22s ease;transform:translateX(100%);visibility:hidden}
+.view.show{transform:none;visibility:visible}
+#home{transform:none;visibility:visible}
+#home.away{transform:translateX(-18%);visibility:hidden}
+
+/* barra superior */
+.top{flex:none;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:var(--bg);border-bottom:1px solid var(--line)}
+.top h1{margin:0;font-size:20px;font-weight:700;flex:1}
+.iconbtn{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:20px;color:var(--fg)}
+.iconbtn:active{background:var(--panel2)}
+.conn{width:9px;height:9px;border-radius:50%;background:var(--ok);flex:none}
+.conn.off{background:var(--bad)} .conn.wait{background:var(--warn)}
+.ttl{flex:1;min-width:0}
+.ttl b{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ttl small{display:block;color:var(--mute);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* uso de cada cuenta: una fila por cuenta, arriba de la lista */
+#usage{flex:none;display:flex;flex-direction:column;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
+#usage:empty{display:none}
+.urow{display:grid;grid-template-columns:auto 1fr 1fr;gap:12px;align-items:center}
+.ucell{min-width:0;font-size:12.5px;color:var(--mute)}
+.ucell b{color:var(--k)}
+.ucell small{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ucell .track{height:5px;border-radius:3px;background:var(--line);overflow:hidden;margin:3px 0}
+.ucell .track i{display:block;height:100%;width:var(--p);background:var(--k)}
+
+/* lista de sesiones */
+#list{flex:1;overflow-y:auto;padding:12px 14px calc(96px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+.card{position:relative;display:block;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:13px 14px 13px 18px;overflow:hidden;cursor:pointer}
+.card .kebab{position:absolute;right:6px;bottom:4px;width:42px;height:38px;border-radius:10px;color:var(--mute);font-size:22px;line-height:1}
+.card .kebab:active{background:var(--panel2);color:var(--fg)}
+.card .path,.card .last{padding-right:34px}
+.card:active{background:var(--panel2)}
+.card .bar{position:absolute;left:0;top:0;bottom:0;width:5px}
+.card .r1{display:flex;align-items:center;gap:8px}
+.card .name{font-weight:650;font-size:17px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge{font:700 11px var(--sans);letter-spacing:.04em;padding:2px 7px;border-radius:6px;color:#0e1117;flex:none}
+.chip{font:600 12px var(--sans);padding:3px 9px;border-radius:999px;flex:none;background:var(--panel2);color:var(--mute);display:flex;align-items:center;gap:6px}
+.chip i{width:7px;height:7px;border-radius:50%;background:currentColor;display:block}
+.chip.working{color:var(--warn)} .chip.working i{animation:pulse 1.1s ease-in-out infinite}
+.chip.attention,.chip.pending{color:#0e1117;background:var(--warn)}
+.chip.done,.chip.idle{color:var(--ok)} .chip.error{color:var(--bad)}
+@keyframes pulse{50%{opacity:.25}}
+.card .last{margin:7px 0 0;color:var(--mute);font-size:14.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card .path{margin:2px 0 0;color:var(--mute);font:11.5px var(--mono);opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empty{margin:auto;text-align:center;color:var(--mute);padding:30px}
+.empty b{display:block;color:var(--fg);font-size:18px;margin-bottom:6px}
+#fab{position:absolute;left:14px;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));height:54px;border-radius:16px;background:var(--accent);color:#0e1117;font-weight:700;font-size:17px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+#fab:active{filter:brightness(.92)}
+
+/* conversación */
+#msgwrap{position:relative;flex:1;min-height:0;display:flex}
+#msgs{flex:1;min-width:0;overflow-y:auto;padding:14px 14px 8px;display:flex;flex-direction:column;gap:10px;scroll-behavior:auto}
+.hint{color:var(--mute);text-align:center;margin:auto;padding:20px;font-size:15px}
+.bubble{max-width:90%;padding:10px 13px;border-radius:16px;overflow-wrap:anywhere;font-size:16px;line-height:1.5}
+.bubble.user{align-self:flex-end;background:#2b2250;border:1px solid #3b3070;border-bottom-right-radius:5px;white-space:pre-wrap}
+.bubble.assistant{align-self:flex-start;background:var(--panel);border:1px solid var(--line);border-bottom-left-radius:5px}
+.bubble.assistant>:first-child{margin-top:0}.bubble.assistant>:last-child{margin-bottom:0}
+.bubble p{margin:.5em 0}.bubble ul,.bubble ol{margin:.5em 0;padding-left:1.3em}.bubble li{margin:.2em 0}
+.bubble code{font:13.5px var(--mono);background:var(--bg);border-radius:5px;padding:1px 5px}
+.bubble pre{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;overflow-x:auto;margin:.6em 0}
+.bubble pre code{padding:0;background:none}
+.bubble table{border-collapse:collapse;display:block;overflow-x:auto;font-size:14px}.bubble th,.bubble td{border:1px solid var(--line);padding:4px 8px}
+.bubble a{color:var(--info)}
+details.tools{align-self:stretch;color:var(--mute);font-size:13.5px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+details.tools summary{cursor:pointer;list-style:none}details.tools summary::-webkit-details-marker{display:none}
+details.tools .tl{margin-top:6px;display:flex;flex-direction:column;gap:3px;font:12.5px var(--mono);overflow-wrap:anywhere}
+#jump{position:absolute;right:14px;bottom:12px;background:var(--accent);color:#0e1117;font-weight:700;font-size:13px;border-radius:999px;padding:7px 13px;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+#dock{flex:none;background:var(--bg);border-top:1px solid var(--line);padding:8px 12px calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
+#status{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:13.5px;min-height:22px}
+#status .stop{margin-left:auto;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:6px 12px;color:var(--fg);font-weight:600}
+.dots{display:inline-flex;gap:4px}.dots i{width:6px;height:6px;border-radius:50%;background:var(--warn);animation:pulse 1s ease-in-out infinite}.dots i:nth-child(2){animation-delay:.18s}.dots i:nth-child(3){animation-delay:.36s}
+#composer{display:flex;align-items:flex-end;gap:8px}
+#composer textarea{flex:1;min-width:0;resize:none;background:var(--panel);border:1px solid var(--line);color:var(--fg);border-radius:22px;padding:11px 16px;font:16px/1.35 var(--sans);max-height:140px;outline:none}
+#composer textarea:focus{border-color:#3a4766}
+.round{width:46px;height:46px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--panel);border:1px solid var(--line)}
+.round svg{width:22px;height:22px}
+.round.rec{background:var(--bad);border-color:var(--bad);color:#fff;animation:recp 1.2s ease-out infinite}
+.round.busy{opacity:.55}
+@keyframes recp{0%{box-shadow:0 0 0 0 rgba(239,107,107,.6)}70%{box-shadow:0 0 0 12px rgba(239,107,107,0)}100%{box-shadow:0 0 0 0 rgba(239,107,107,0)}}
+#sendBtn{width:46px;height:46px;border-radius:50%;flex:none;background:var(--accent);color:#0e1117;display:grid;place-items:center}
+#sendBtn svg{width:22px;height:22px}
+#sendBtn:disabled{opacity:.4}
+
+/* skills y comandos: se abre al escribir "/" o con el botón / */
+#slash{max-height:44vh;overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px}
+#slash[hidden]{display:none}
+#cmdq{position:sticky;top:0;z-index:2;margin-bottom:6px;box-shadow:0 6px 8px -6px var(--panel)}
+#cmdq[hidden]{display:none}
+.cmd{display:block;width:100%;text-align:left;padding:9px 11px;border-radius:10px}
+.cmd:active,.cmd.sel{background:var(--panel2)}
+.cmd b{font:650 15px var(--mono);color:var(--accent)}
+.cmd .k{float:right;font-size:11px;color:var(--mute);margin-left:8px}
+.cmd .h{color:var(--mute);font:12px var(--mono);margin-left:6px}
+.cmd small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--mute);font-size:13px;line-height:1.3;margin-top:2px}
+
+/* tarjetas (permiso / pregunta / confianza) */
+#cards{display:flex;flex-direction:column;gap:8px;max-height:58vh;overflow-y:auto}
+.acard{background:var(--panel);border:1px solid var(--warn);border-radius:16px;padding:13px 14px;display:flex;flex-direction:column;gap:10px}
+.acard h3{margin:0;font-size:16px;font-weight:700}
+.acard .sub{color:var(--mute);font-size:13px;margin-top:-6px}
+.acard pre{margin:0;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 11px;font:12.5px/1.4 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;max-height:30vh;overflow:auto}
+.btns{display:flex;gap:10px}
+.btn{flex:1;height:50px;border-radius:13px;font-weight:700;font-size:16px;background:var(--panel2);border:1px solid var(--line)}
+.btn.ok{background:var(--ok);color:#0e1117;border-color:var(--ok)} .btn.bad{background:var(--bad);color:#0e1117;border-color:var(--bad)}
+.btn.main{background:var(--accent);color:#0e1117;border-color:var(--accent)}
+.btn:disabled{opacity:.4}
+.link{color:var(--mute);font-size:13.5px;text-decoration:underline;align-self:center;padding:4px 8px}
+.q{display:flex;flex-direction:column;gap:8px}
+.q .qh{font:700 11px var(--sans);letter-spacing:.05em;text-transform:uppercase;color:var(--mute)}
+.q .qt{font-weight:650;font-size:16px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;width:100%;background:var(--panel2);border:1.5px solid var(--line);border-radius:13px;padding:11px 13px}
+.opt .mk{width:20px;height:20px;border-radius:50%;border:2px solid var(--mute);flex:none;margin-top:2px;display:grid;place-items:center}
+.opt.multi .mk{border-radius:6px}
+.opt .t{display:flex;flex-direction:column}.opt .t b{font-weight:650}.opt .t small{color:var(--mute);font-size:13px;line-height:1.3}
+.opt.on{border-color:var(--accent);background:#2a1f16}.opt.on .mk{border-color:var(--accent);background:var(--accent)}
+.opt.on .mk::after{content:"";width:8px;height:8px;border-radius:50%;background:#0e1117}.opt.multi.on .mk::after{border-radius:2px}
+.other{background:var(--bg);border:1.5px solid var(--line);color:var(--fg);border-radius:13px;padding:11px 13px;font:16px var(--sans);outline:none;width:100%}
+.other:focus{border-color:var(--accent)}
+
+/* hoja inferior (nueva sesión / menú) */
+#scrim{position:absolute;inset:0;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
+#scrim.on{opacity:1;pointer-events:auto}
+#sheet{position:absolute;left:0;right:0;bottom:0;z-index:21;background:var(--panel);border-radius:22px 22px 0 0;max-height:88%;display:flex;flex-direction:column;transform:translateY(105%);transition:transform .25s ease;padding-bottom:env(safe-area-inset-bottom)}
+#sheet.on{transform:none}
+#sheet .grab{width:42px;height:5px;border-radius:3px;background:var(--line);margin:9px auto 4px;flex:none}
+#sheet h2{margin:6px 18px 10px;font-size:19px}
+#sheet .body{overflow-y:auto;padding:0 14px 14px;display:flex;flex-direction:column;gap:10px}
+#sheet .stick{position:sticky;bottom:-14px;margin:4px -14px -14px;padding:10px 14px 14px;background:linear-gradient(to top,var(--panel) 70%,transparent)}
+.seg{display:flex;gap:8px}
+.seg button{flex:1;height:46px;border-radius:12px;background:var(--panel2);border:1.5px solid var(--line);font-weight:650}
+.seg button.on{color:#0e1117;border-color:transparent}
+#sheet input.search{background:var(--bg);border:1.5px solid var(--line);color:var(--fg);border-radius:12px;padding:11px 13px;font:16px var(--sans);outline:none}
+.fold{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--panel2);border:1.5px solid var(--line);border-radius:13px;padding:11px 13px}
+.fold.on{border-color:var(--accent)}
+.fold .ic{font-size:20px;flex:none}
+.fold .tx{min-width:0;flex:1}.fold b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fold small{display:block;color:var(--mute);font:11.5px var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg.wrap{flex-wrap:wrap}.seg.wrap button{flex:1 1 28%;height:42px;font-size:14.5px}
+.mlabel{font:700 12px var(--sans);color:var(--mute);text-transform:uppercase;letter-spacing:.05em;margin-bottom:-4px}.mlabel small{text-transform:none;letter-spacing:0;font-weight:400}
+.crumb{font:12.5px var(--mono);color:var(--mute);overflow-wrap:anywhere}
+.menuitem{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px 8px;border-radius:12px;font-size:17px}
+.menuitem:active{background:var(--panel2)}.menuitem.bad{color:var(--bad)}
+
+#toasts{position:absolute;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:40;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.toast{pointer-events:auto;background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:12px;padding:11px 14px;font-size:14.5px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.banner{flex:none;background:var(--bad);color:#0e1117;text-align:center;font-weight:650;font-size:13.5px;padding:5px;display:none}
+.banner.on{display:block}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <main id="home" class="view">
+    <div id="offline" class="banner">Sin conexión con la PC… reintentando</div>
+    <header class="top"><h1>Claude</h1><span id="conn" class="conn wait" title="Conexión con la PC"></span>
+      <a class="iconbtn" href="/" title="Terminal completa" aria-label="Abrir la terminal completa" style="text-decoration:none;color:var(--fg)">⌨</a></header>
+    <div id="usage" aria-label="Uso de cada cuenta"></div>
+    <div id="list"></div>
+    <button id="fab" type="button">＋ Nueva sesión</button>
+  </main>
+
+  <main id="chat" class="view" aria-label="Conversación">
+    <header class="top">
+      <button id="back" class="iconbtn" type="button" aria-label="Volver a las sesiones">‹</button>
+      <div class="ttl"><b id="cTitle"></b><small id="cSub"></small></div>
+      <button id="cMenu" class="iconbtn" type="button" aria-label="Más opciones">⋯</button>
+    </header>
+    <div id="msgwrap"><div id="msgs" role="log" aria-live="polite"></div>
+      <button id="jump" type="button" hidden>↓ nuevos</button></div>
+    <div id="dock">
+      <div id="slash" hidden role="listbox" aria-label="Skills y comandos">
+        <input id="cmdq" class="other" type="search" placeholder="Buscar skill o comando…" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Buscar skill o comando">
+        <div id="cmdlist"></div>
+      </div>
+      <div id="cards"></div>
+      <div id="status"></div>
+      <form id="composer">
+        <button id="slashBtn" class="round" type="button" aria-label="Skills y comandos" aria-pressed="false" style="font:700 20px var(--mono)">/</button>
+        <button id="mic" class="round" type="button" aria-label="Dictar por voz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4M8 21h8"/></svg></button>
+        <textarea id="input" rows="1" placeholder="Escribile a Claude…" aria-label="Mensaje"></textarea>
+        <button id="sendBtn" type="submit" aria-label="Enviar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/></svg></button>
+      </form>
+    </div>
+  </main>
+
+  <div id="scrim"></div>
+  <div id="sheet" role="dialog" aria-modal="true"></div>
+  <div id="toasts"></div>
+</div>
+
+<script>
+'use strict';
+// ============================================================ base
+// Sin token en la URL: en la PC vale la cookie de la ventana y desde el celular la del dispositivo vinculado.
+const WSP = location.protocol === 'https:' ? 'wss' : 'ws';
+const wsUrl = p => `${WSP}://${location.host}${p}`;
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const leaf = p => p.replace(/[\\/]+$/, '').split(/[\\/]/).pop() || p;
+async function api(path, opts = {}) {
+  const headers = { ...(opts.body && !(opts.body instanceof Blob) ? { 'Content-Type': 'application/json' } : {}), ...(opts.headers || {}) };
+  const r = await fetch(path, { ...opts, headers });
+  if (r.status === 401 && location.protocol === 'https:') { location.href = '/login'; throw new Error('Hay que vincular este dispositivo'); }
+  if (!r.ok) throw new Error((await r.text()).trim() || r.statusText);
+  return r.status === 204 ? null : r.json();
+}
+const md = t => (window.marked && window.DOMPurify)
+  ? DOMPurify.sanitize(marked.parse(t, { gfm: true, breaks: true }))   // el texto viene de la IA: SIEMPRE saneado
+  : esc(t).replace(/\n/g, '<br>');
+function toast(msg, ms = 4500, onTap) {
+  const el = document.createElement('div'); el.className = 'toast'; el.textContent = msg;
+  el.onclick = () => { onTap?.(); el.remove(); };
+  $('#toasts').appendChild(el); setTimeout(() => el.remove(), ms);
+}
+const buzz = p => { try { navigator.vibrate?.(p); } catch {} };
+
+// ============================================================ estado
+const S = { profiles: [], usage: {}, sessions: new Map(), perms: new Map(), open: null, chatWs: null, evWs: null, items: [], stickBottom: true };
+const prof = name => S.profiles.find(p => p.name === name) || { name, label: name.toUpperCase(), color: '#8b94a8' };
+const STATE = { idle: 'Lista', working: 'Trabajando…', done: 'Terminó', attention: 'Te necesita', error: 'Error', ended: 'Cerrada', shell: 'Shell' };
+
+// ============================================================ lista de sesiones
+function sortSessions() {
+  const rank = s => (pendingFor(s.id).length || s.state === 'attention' || s.prompt) ? 0 : s.state === 'working' ? 1 : 2;
+  return [...S.sessions.values()].sort((a, b) => rank(a) - rank(b) || b.order - a.order);
+}
+const pendingFor = sid => [...S.perms.values()].filter(p => p.sid === sid).sort((a, b) => a.created - b.created);
+
+function renderHome() {
+  const list = $('#list'), arr = sortSessions();
+  if (!arr.length) {
+    list.innerHTML = `<div class="empty"><b>Sin sesiones abiertas</b>Tocá «Nueva sesión» para empezar con Claude en una carpeta de tu PC.</div>`;
+    return;
+  }
+  list.innerHTML = arr.map(s => {
+    const p = prof(s.profile), pend = pendingFor(s.id).length;
+    const chip = pend ? `<span class="chip pending">⚠ Pide permiso</span>`
+      : s.prompt ? `<span class="chip pending">⚠ Espera tu respuesta</span>`
+      : `<span class="chip ${s.state}"><i></i>${STATE[s.state] || s.state}</span>`;
+    return `<div class="card" role="button" tabindex="0" data-sid="${s.id}">
+      <span class="bar" style="background:${p.color}"></span>
+      <div class="r1"><span class="badge" style="background:${p.color}">${esc(p.label)}</span><span class="name">${esc(leaf(s.cwd))}</span>${chip}</div>
+      ${s.last ? `<p class="last">${esc(s.last)}</p>` : ''}
+      <p class="path">${esc(s.cwd)}</p>
+      <button class="kebab" type="button" data-menu="${s.id}" aria-label="Opciones de ${esc(leaf(s.cwd))}">⋯</button></div>`;
+  }).join('');
+}
+$('#list').addEventListener('click', e => {
+  const k = e.target.closest('[data-menu]'); if (k) return cardMenu(k.dataset.menu);   // ⋯ de la tarjeta: opciones sin entrar a la conversación
+  const c = e.target.closest('[data-sid]'); if (c) go(c.dataset.sid);
+});
+$('#list').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.card')) go(e.target.dataset.sid); });
+
+// Cerrar una sesión: claude se detiene y la conversación queda guardada en su archivo para retomarla.
+async function closeSession(sid) {
+  const s = S.sessions.get(sid); if (!s) return;
+  if (!confirm(`¿Cerrar «${leaf(s.cwd)}»? Claude se detiene; la conversación queda guardada para retomarla.`)) return;
+  try { await api('/api/sessions/' + sid, { method: 'DELETE' }); } catch (e) { return toast('No se pudo cerrar: ' + e.message); }
+  S.sessions.delete(sid); for (const [id, p] of S.perms) if (p.sid === sid) S.perms.delete(id);
+  if (S.open === sid) { if (location.hash) history.back(); else closeChat(); }
+  renderHome();
+}
+// Reabre una sesión que se cerró antes de empezar: se cierra la vieja y se crea otra igual (misma cuenta, carpeta y modelo).
+async function restartSession(sid) {
+  const s = S.sessions.get(sid); if (!s) return;
+  try {
+    await api('/api/sessions/' + sid, { method: 'DELETE' });
+    const n = await api('/api/sessions', { method: 'POST', body: JSON.stringify({ profile: s.profile, cwd: s.cwd, kind: 'claude', model: s.model || undefined }) });
+    S.sessions.delete(sid); S.sessions.set(n.id, { ...n, last: '', pending: 0, prompt: null, started: false });
+    history.replaceState(null, '', '#/s/' + n.id); route();
+  } catch (e) { toast('No se pudo reabrir: ' + e.message); }
+}
+function cardMenu(sid) {
+  const s = S.sessions.get(sid); if (!s) return;
+  openSheet(`<h2>${esc(leaf(s.cwd))}</h2><div class="body">
+    <button class="menuitem" type="button" id="cmOpen">💬 Abrir conversación</button>
+    <button class="menuitem bad" type="button" id="cmClose">✕ Cerrar esta sesión</button></div>`);
+  $('#cmOpen').onclick = () => { closeSheet(); go(sid); };
+  $('#cmClose').onclick = () => { closeSheet(); closeSession(sid); };
+}
+
+// ============================================================ uso de cada cuenta
+// % usado del límite de 5 horas y del semanal. Lo manda cada claude por su statusline (hook_statusline
+// en server.py): hay dato de una cuenta recién cuando un claude suyo contestó algo.
+const resetText = at => {
+  const min = Math.round((at * 1000 - Date.now()) / 60000);
+  if (min <= 0) return 'ya se renovó';
+  if (min < 60) return `renueva en ${min} min`;
+  if (min < 24 * 60) return `renueva en ${Math.floor(min / 60)} h ${min % 60} min`;
+  return 'renueva el ' + new Date(at * 1000).toLocaleString('es-AR', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+};
+function usageCell(label, w) {
+  if (!w) return '<div class="ucell"></div>';
+  const p = w.resets_at && w.resets_at * 1000 <= Date.now() ? 0 : w.pct;   // pasada la renovación, el % guardado ya no vale
+  const k = p >= 90 ? 'var(--bad)' : p >= 70 ? 'var(--warn)' : 'var(--ok)';
+  return `<div class="ucell" style="--k:${k};--p:${Math.min(p, 100)}%">${label} <b>${Math.round(p)}%</b>
+    <div class="track"><i></i></div><small>${w.resets_at ? resetText(w.resets_at) : ''}</small></div>`;
+}
+function renderUsage() {
+  $('#usage').innerHTML = S.profiles.filter(p => S.usage[p.name]).map(p => {
+    const u = S.usage[p.name];
+    return `<div class="urow"><span class="badge" style="background:${p.color}">${esc(p.label)}</span>${usageCell('5 h', u.five_hour)}${usageCell('Semana', u.seven_day)}</div>`;
+  }).join('');
+}
+async function refreshUsage() { try { S.usage = await api('/api/usage'); } catch {} renderUsage(); }
+setInterval(renderUsage, 60000);   // los "renueva en…" dependen de la hora
+
+async function refreshSessions() {
+  const list = await api('/api/m/sessions');
+  const ids = new Set(list.map(s => s.id));
+  [...S.sessions.keys()].filter(id => !ids.has(id)).forEach(id => S.sessions.delete(id));
+  list.forEach(s => S.sessions.set(s.id, s));
+  renderHome(); if (S.open) renderChatHeader();
+}
+async function refreshPerms() {
+  const pl = await api('/api/permissions'); S.perms.clear(); pl.forEach(x => S.perms.set(x.id, x)); renderHome(); renderCards();
+}
+
+// ============================================================ navegación
+function go(sid) { location.hash = '#/s/' + sid; }
+function route() {
+  const m = location.hash.match(/^#\/s\/(\w+)/);
+  if (m && S.sessions.has(m[1])) openChat(m[1]);
+  else closeChat();
+}
+window.addEventListener('hashchange', route);
+$('#back').onclick = () => { if (location.hash) history.back(); else closeChat(); };
+
+// ============================================================ conversación
+function openChat(sid) {
+  if (S.open === sid) return;
+  closeChatSocket(); S.open = sid; S.items = []; $('#msgs').innerHTML = ''; slashOpen = false; $('#slash').hidden = true;
+  $('#chat').classList.add('show'); $('#home').classList.add('away');
+  renderChatHeader(); renderCards(); renderStatus(); connectChat(sid);
+  sessionStorage.setItem('lastSession', sid);
+  if (!S.sessions.get(sid)?.started) { refreshSessions().then(renderCards).catch(() => {}); watchStart(sid); }   // sin conversación: mirar si hay un diálogo esperando
+}
+function closeChat() {
+  closeChatSocket(); S.open = null; $('#chat').classList.remove('show'); $('#home').classList.remove('away');
+  stopRecording(true); renderHome();
+}
+function closeChatSocket() { if (S.chatWs) { S.chatWs.onclose = null; S.chatWs.close(); S.chatWs = null; } }
+
+function renderChatHeader() {
+  const s = S.sessions.get(S.open); if (!s) return;
+  const p = prof(s.profile);
+  $('#cTitle').textContent = leaf(s.cwd);
+  $('#cSub').innerHTML = `<span style="color:${p.color};font-weight:700">${esc(p.label)}</span> · ${esc(STATE[s.state] || s.state)}`;
+}
+function renderStatus() {
+  const s = S.sessions.get(S.open), el = $('#status'); if (!s) return;
+  el.innerHTML = s.state === 'working'
+    ? `<span class="dots"><i></i><i></i><i></i></span><span>Claude está trabajando…</span><button class="stop" type="button" id="stopBtn">■ Detener</button>` : '';
+  const b = $('#stopBtn'); if (b) b.onclick = () => chatSend({ t: 'key', k: 'esc' });
+}
+const chatSend = m => S.chatWs?.readyState === 1 && S.chatWs.send(JSON.stringify(m));
+
+function connectChat(sid) {
+  const ws = S.chatWs = new WebSocket(wsUrl('/ws/chat/' + sid));
+  ws.onmessage = e => {
+    const m = JSON.parse(e.data), box = $('#msgs');
+    if (m.t === 'blocked') {   // el servidor no mandó el texto: claude no está listo (diálogo abierto o cerrado). Se devuelve a la caja.
+      input.value = S.lastSent || input.value; autosize(); refreshSessions().then(renderCards).catch(() => {});
+      return toast(m.reason === 'exited' ? 'Claude está cerrado: abrilo de nuevo' : 'Claude todavía espera tu respuesta arriba ↑');
+    }
+    if (m.t === 'wait') { S.items = []; box.innerHTML = '<p class="hint">Todavía no hay conversación.<br>Escribí abajo para empezar.</p>'; return; }
+    const stick = m.t === 'reset' || nearBottom();
+    if (m.t === 'reset') { box.innerHTML = ''; S.items = []; if (!m.items.length) box.innerHTML = '<p class="hint">Conversación nueva.<br>Escribí abajo para empezar.</p>'; }
+    if (m.t === 'add') box.querySelector(':scope > .hint')?.remove();
+    (m.items || []).forEach(renderItem);
+    if (m.t === 'add' && m.items?.length) { const last = [...m.items].reverse().find(i => i.role !== 'tool'); const s = S.sessions.get(sid); if (last && s) { s.last = last.text.replace(/\s+/g, ' ').slice(0, 160); } }
+    if (stick) toBottom(); else if (m.t === 'add') $('#jump').hidden = false;
+  };
+  ws.onclose = () => { if (S.open === sid && S.chatWs === ws) setTimeout(() => S.open === sid && connectChat(sid), 1500); };
+}
+const nearBottom = () => { const b = $('#msgs'); return b.scrollHeight - b.scrollTop - b.clientHeight < 140; };
+function toBottom() { const b = $('#msgs'); b.scrollTop = b.scrollHeight; $('#jump').hidden = true; }
+$('#msgs').addEventListener('scroll', () => { if (nearBottom()) $('#jump').hidden = true; });
+$('#jump').onclick = toBottom;
+
+function renderItem(it) {
+  const box = $('#msgs');
+  if (it.role === 'tool') {   // herramientas seguidas = una sola línea plegable
+    let g = box.lastElementChild;
+    if (!g || !g.classList.contains('tools')) {
+      g = document.createElement('details'); g.className = 'tools'; g.innerHTML = '<summary></summary><div class="tl"></div>'; box.appendChild(g);
+    }
+    g.querySelector('.tl').insertAdjacentHTML('beforeend', `<div><b>${esc(it.name)}</b> ${esc(it.text)}</div>`);
+    const n = g.querySelector('.tl').children.length;
+    g.querySelector('summary').textContent = `🔧 ${n} ${n === 1 ? 'acción' : 'acciones'} · última: ${it.name}`;
+    return;
+  }
+  const b = document.createElement('div'); b.className = 'bubble ' + it.role;
+  b.innerHTML = it.role === 'user' ? esc(it.text) : md(it.text);
+  b.querySelectorAll('a').forEach(a => { a.target = '_blank'; a.rel = 'noopener noreferrer'; });
+  box.appendChild(b);
+}
+
+// ---- envío
+const input = $('#input');
+function autosize() { input.style.height = ''; input.style.height = Math.min(input.scrollHeight, 140) + 'px'; }
+input.addEventListener('input', autosize);
+$('#composer').onsubmit = e => {
+  e.preventDefault();
+  if (rec.active()) { rec.stop(); return; }          // grabando/transcribiendo: Enviar corta y el mensaje sale solo
+  const text = input.value.trim(); if (!text) return;
+  S.lastSent = text; chatSend({ t: 'send', text }); input.value = ''; autosize(); toBottom(); slashOpen = false; updateSlash();
+};
+
+// ---- skills y comandos: lista buscable (cuenta + proyecto de ESA sesión). Tocar uno lo completa en la caja.
+const CMDS = new Map(); let slashOpen = false;
+async function loadCmds(sid) {
+  if (!CMDS.has(sid)) { try { CMDS.set(sid, await api('/api/m/commands?sid=' + sid)); } catch { CMDS.set(sid, []); } }
+  return CMDS.get(sid);
+}
+async function updateSlash() {
+  const el = $('#slash'), v = input.value, box = $('#cmdq');
+  const typing = /^\/\S*$/.test(v);                      // empezaste con "/" y todavía no hay espacio: la propia caja es el buscador
+  if (!S.open || !(slashOpen || typing)) { el.hidden = true; $('#slashBtn').setAttribute('aria-pressed', slashOpen); return; }
+  // Abierto con el botón: hay un buscador propio arriba de la lista (si no, con muchas skills hay que ir scrolleando).
+  box.hidden = typing;
+  const q = (typing ? v.slice(1) : box.value).trim().replace(/^\//, '').toLowerCase();
+  const all = await loadCmds(S.open);
+  const nm = c => c.name.toLowerCase();
+  const rank = c => nm(c).startsWith(q) ? 0 : nm(c).includes(q) ? 1 : c.desc.toLowerCase().includes(q) ? 2 : 9;   // nombre exacto primero, descripción al final
+  const list = q ? all.filter(c => rank(c) < 9).sort((a, b) => rank(a) - rank(b) || nm(a).localeCompare(nm(b))) : all;
+  $('#cmdlist').innerHTML = list.map(c => `<button type="button" class="cmd" data-name="${esc(c.name)}"><span class="k">${esc(c.kind)}</span><b>/${esc(c.name)}</b>${c.hint ? `<span class="h">${esc(c.hint)}</span>` : ''}${c.desc ? `<small>${esc(c.desc)}</small>` : ''}</button>`).join('')
+    || `<p class="hint" style="margin:10px">Nada coincide con «${esc(q)}»</p>`;
+  el.hidden = false; $('#slashBtn').setAttribute('aria-pressed', slashOpen);
+}
+input.addEventListener('input', () => { if (!/^\/\S*$/.test(input.value)) slashOpen = slashOpen && !input.value; updateSlash(); });
+$('#slashBtn').onpointerdown = e => e.preventDefault();   // no robar el foco: el teclado no se abre ni se cierra
+$('#slashBtn').onclick = async () => {
+  slashOpen = !slashOpen; $('#cmdq').value = ''; await updateSlash();
+  if (slashOpen && !$('#cmdq').hidden) $('#cmdq').focus();   // abre el teclado directo en el buscador
+};
+$('#cmdq').addEventListener('input', updateSlash);
+$('#slash').addEventListener('pointerdown', e => { if (!e.target.closest('#cmdq')) e.preventDefault(); });   // tocar la lista no roba el foco; el buscador sí lo toma
+$('#slash').addEventListener('click', e => {
+  const c = e.target.closest('.cmd'); if (!c) return;
+  slashOpen = false; $('#cmdq').value = ''; input.value = '/' + c.dataset.name + ' '; autosize(); updateSlash(); input.focus();
+});
+
+// ---- micrófono: graba, la PC transcribe con Whisper local, el texto sale solo
+const rec = (() => {
+  const btn = $('#mic'); let mr = null, stream = null, chunks = [], timer = 0, busy = false;
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { btn.hidden = true; return { active: () => false, stop() {} }; }
+  const finish = async blob => {
+    busy = true; btn.classList.add('busy'); input.placeholder = 'Transcribiendo…'; let send = false;
+    try {
+      const r = await api('/api/transcribe', { method: 'POST', body: blob, headers: { 'Content-Type': blob.type || 'audio/webm' } });
+      if (r.text) { input.value += (input.value && !/\s$/.test(input.value) ? ' ' : '') + r.text; autosize(); send = true; } else toast('No se escuchó nada');
+    } catch (e) { let m = e.message; try { m = JSON.parse(m).error || m; } catch {} toast('Dictado: ' + m); }
+    busy = false; btn.classList.remove('busy'); input.placeholder = 'Escribile a Claude…';
+    if (send) $('#composer').requestSubmit();
+  };
+  const stop = () => { clearTimeout(timer); if (mr && mr.state !== 'inactive') mr.stop(); };
+  btn.onclick = async () => {
+    if (busy) return;
+    if (mr && mr.state === 'recording') return stop();
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+    catch { return toast('No hay permiso para el micrófono'); }
+    const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'].find(t => MediaRecorder.isTypeSupported(t));
+    chunks = []; mr = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+    mr.ondataavailable = e => e.data.size && chunks.push(e.data);
+    mr.onstop = () => {
+      stream.getTracks().forEach(t => t.stop()); btn.classList.remove('rec'); input.placeholder = 'Escribile a Claude…';
+      const blob = new Blob(chunks, { type: (mr.mimeType || 'audio/webm').split(';')[0] });
+      if (blob.size >= 1500) finish(blob);
+    };
+    mr.start(1000); btn.classList.add('rec'); input.placeholder = 'Grabando… tocá el micrófono para terminar';
+    api('/api/transcribe/warm', { method: 'POST' }).catch(() => {});   // el modelo carga mientras hablás
+    timer = setTimeout(stop, 5 * 60 * 1000);
+  };
+  return { active: () => busy || mr?.state === 'recording', stop };
+})();
+function stopRecording(discard) { if (discard && rec.active()) rec.stop(); }
+
+// ============================================================ tarjetas: permisos, preguntas, confianza
+function permSummary(pm) {
+  const i = pm.input || {};
+  if (pm.tool === 'Bash') return (i.command || '') + (i.description ? `\n\n# ${i.description}` : '');
+  if (i.file_path) return i.file_path + (i.new_string != null ? `\n\n${String(i.new_string).slice(0, 600)}` : '');
+  return JSON.stringify(i, null, 2).slice(0, 1500);
+}
+function renderCards() {
+  const box = $('#cards'); if (!S.open) { box.innerHTML = ''; return; }
+  const stick = nearBottom();
+  const s = S.sessions.get(S.open), list = pendingFor(S.open);
+  const html = [];
+  if (s?.prompt === 'trust') {
+    html.push(`<div class="acard" data-kind="trust"><h3>¿Confiás en esta carpeta?</h3><div class="sub">${esc(s.cwd)}</div>
+      <pre>Claude va a poder leer, editar y ejecutar archivos acá. Confiá solo en carpetas tuyas o de proyectos que conocés.</pre>
+      <div class="btns"><button class="btn bad" type="button" data-trust="no">No, salir</button><button class="btn ok" type="button" data-trust="yes">Sí, confiar</button></div></div>`);
+  }
+  if (s?.prompt === 'exited') {   // claude se cerró antes de empezar (elegiste «No» o se cayó): lo que escribas iría a PowerShell
+    html.push(`<div class="acard" data-kind="exited"><h3>Claude se cerró</h3>
+      <div class="sub">Se cerró antes de empezar, por ejemplo por no confiar en la carpeta. Abrí la sesión de nuevo para continuar.</div>
+      <div class="btns"><button class="btn main" type="button" data-restart>↻ Abrir de nuevo</button></div></div>`);
+  }
+  // Un diálogo del que la app no tiene datos: uno de arranque que no reconoce, o claude te necesita y no hay pedido
+  // guardado (el servidor se reinició con la pregunta abierta). Se muestra lo que dice la terminal y se contesta con teclas.
+  // El segundo caso lo decide el servidor (manda `screen`): sin ese texto no se muestra, para no pedir una elección a ciegas.
+  if (s?.prompt === 'other' || (s?.screen && !list.length)) {
+    html.push(`<div class="acard" data-kind="other"><h3>Claude espera algo en la terminal</h3>
+      <div class="sub">La app no reconoce esta pantalla. Esto es lo que dice la terminal; elegí con las flechas.</div>
+      ${s.screen ? `<pre>${esc(s.screen)}</pre>` : ''}
+      <div class="btns"><button class="btn" type="button" data-key="up">↑</button><button class="btn" type="button" data-key="down">↓</button>
+        <button class="btn main" type="button" data-key="enter">⏎ Elegir</button><button class="btn" type="button" data-key="esc">Esc</button></div>
+      <a class="link" href="/">Abrir la terminal completa</a></div>`);
+  }
+  list.forEach(pm => {
+    if (pm.tool === 'AskUserQuestion') html.push(questionCard(pm));
+    else html.push(`<div class="acard" data-pid="${pm.id}"><h3>Claude quiere usar ${esc(pm.tool)}</h3><pre>${esc(permSummary(pm))}</pre>
+      <div class="btns"><button class="btn bad" type="button" data-d="deny">✕ Denegar</button><button class="btn ok" type="button" data-d="allow">✓ Permitir</button></div>
+      <button class="link" type="button" data-d="defer">Dejar para la PC</button></div>`);
+  });
+  if (box.innerHTML !== html.join('')) { const keep = captureQuestionState(); box.innerHTML = html.join(''); restoreQuestionState(keep); }
+  // Con el diálogo de confianza abierto lo que escribas iría al diálogo, no a Claude: se avisa y se bloquea la caja.
+  const blocked = !!s?.prompt;   // trust u otro diálogo de arranque: lo que escribas iría al diálogo
+  $('#input').disabled = blocked; $('#sendBtn').disabled = blocked;
+  if (blocked) $('#input').placeholder = 'Primero respondé lo de arriba ↑'; else if (!rec.active()) $('#input').placeholder = 'Escribile a Claude…';
+  updateSubmitButtons();
+  if (stick) requestAnimationFrame(toBottom);
+}
+function questionCard(pm) {
+  const qs = pm.input?.questions || [];
+  const body = qs.map((q, qi) => `<div class="q" data-qi="${qi}" data-multi="${!!q.multiSelect}">
+      ${q.header ? `<div class="qh">${esc(q.header)}</div>` : ''}<div class="qt">${esc(q.question)}</div>
+      ${(q.options || []).map((o, oi) => `<button type="button" class="opt ${q.multiSelect ? 'multi' : ''}" data-qi="${qi}" data-oi="${oi}"><span class="mk"></span><span class="t"><b>${esc(o.label)}</b>${o.description ? `<small>${esc(o.description)}</small>` : ''}</span></button>`).join('')}
+      <input class="other" type="text" data-qi="${qi}" placeholder="Otra respuesta…" autocomplete="off"></div>`).join('');
+  return `<div class="acard" data-pid="${pm.id}" data-kind="question"><h3>Claude te pregunta</h3>${body}
+    <div class="btns"><button class="btn main" type="button" data-send-q disabled>Enviar respuesta</button></div>
+    <button class="link" type="button" data-d="defer">Contestar en la PC</button></div>`;
+}
+// al refrescar las tarjetas (llega otro evento) no se pierde lo que ya elegiste/escribiste
+function captureQuestionState() {
+  const keep = {};
+  document.querySelectorAll('#cards .acard[data-kind="question"]').forEach(c => {
+    keep[c.dataset.pid] = { on: [...c.querySelectorAll('.opt.on')].map(o => o.dataset.qi + ':' + o.dataset.oi), other: [...c.querySelectorAll('.other')].map(i => i.value) };
+  });
+  return keep;
+}
+function restoreQuestionState(keep) {
+  Object.entries(keep).forEach(([pid, st]) => {
+    const c = document.querySelector(`#cards .acard[data-pid="${pid}"]`); if (!c) return;
+    st.on.forEach(k => { const [qi, oi] = k.split(':'); c.querySelector(`.opt[data-qi="${qi}"][data-oi="${oi}"]`)?.classList.add('on'); });
+    c.querySelectorAll('.other').forEach((i, n) => { i.value = st.other[n] || ''; });
+  });
+}
+function collectAnswers(card) {
+  const pm = S.perms.get(card.dataset.pid), answers = {};
+  (pm?.input?.questions || []).forEach((q, qi) => {
+    const picked = [...card.querySelectorAll(`.opt.on[data-qi="${qi}"]`)].map(o => q.options[+o.dataset.oi].label);
+    const other = card.querySelector(`.other[data-qi="${qi}"]`).value.trim();
+    const all = other ? [...picked, other] : picked;
+    if (all.length) answers[q.question] = all.join(', ');   // multi-selección: se unen con coma
+  });
+  return { answers, complete: (pm?.input?.questions || []).every(q => answers[q.question]) };
+}
+function updateSubmitButtons() {
+  document.querySelectorAll('#cards .acard[data-kind="question"]').forEach(c => { c.querySelector('[data-send-q]').disabled = !collectAnswers(c).complete; });
+}
+async function decide(pid, body) {
+  S.perms.delete(pid); renderCards(); renderHome();   // se saca ya: si falla, vuelve con el próximo refresco
+  try { await api('/api/permissions/' + pid, { method: 'POST', body: JSON.stringify(body) }); }
+  catch (err) { let m = err.message; try { m = JSON.parse(m).error || m; } catch {} toast('No se pudo enviar: ' + m); refreshPerms().catch(() => {}); }
+}
+$('#cards').addEventListener('click', e => {
+  const card = e.target.closest('.acard'); if (!card) return;
+  const key = e.target.closest('[data-key]');
+  if (key) { chatSend({ t: 'key', k: key.dataset.key }); setTimeout(() => refreshSessions().then(renderCards).catch(() => {}), 900); return; }
+  const t = e.target.closest('[data-trust]');
+  if (t) {
+    // El servidor lee qué opción está MARCADA y elige la correcta (antes se mandaba Enter a ciegas: en el aviso de
+    // «pre-aprueba permisos» lo marcado por defecto es «No, exit» y Enter hacía salir a claude).
+    card.querySelectorAll('button').forEach(b => b.disabled = true);
+    api('/api/m/trust/' + S.open, { method: 'POST', body: JSON.stringify({ accept: t.dataset.trust === 'yes' }) })
+      .catch(err => { let m = err.message; try { m = JSON.parse(m).error || m; } catch {} toast(m); })
+      .finally(() => { setTimeout(() => refreshSessions().then(renderCards).catch(() => {}), 1800); });
+    return;
+  }
+  const rs = e.target.closest('[data-restart]');
+  if (rs) return restartSession(S.open);
+  const opt = e.target.closest('.opt');
+  if (opt) {
+    const q = opt.closest('.q');
+    if (q.dataset.multi === 'true') opt.classList.toggle('on');
+    else { q.querySelectorAll('.opt').forEach(o => o.classList.toggle('on', o === opt)); q.querySelector('.other').value = ''; }
+    return updateSubmitButtons();
+  }
+  const d = e.target.closest('[data-d]')?.dataset.d; if (d) return decide(card.dataset.pid, { decision: d });
+  if (e.target.closest('[data-send-q]')) { const { answers, complete } = collectAnswers(card); if (complete) decide(card.dataset.pid, { decision: 'allow', answers }); }
+});
+$('#cards').addEventListener('input', e => {
+  if (!e.target.classList.contains('other')) return;
+  const q = e.target.closest('.q'); if (q.dataset.multi !== 'true' && e.target.value) q.querySelectorAll('.opt').forEach(o => o.classList.remove('on'));   // escribir "otra" anula la opción única
+  updateSubmitButtons();
+});
+
+// ============================================================ hojas: nueva sesión y menú
+const sheet = $('#sheet'), scrim = $('#scrim');
+function openSheet(html) { sheet.innerHTML = `<div class="grab"></div>${html}`; scrim.classList.add('on'); sheet.classList.add('on'); }
+function closeSheet() { scrim.classList.remove('on'); sheet.classList.remove('on'); }
+scrim.onclick = closeSheet;
+
+$('#cMenu').onclick = () => {
+  const s = S.sessions.get(S.open); if (!s) return;
+  openSheet(`<h2>${esc(leaf(s.cwd))}</h2><div class="body">
+    <a class="menuitem" href="/" style="text-decoration:none;color:var(--fg)">⌨ Abrir la terminal completa</a>
+    <button class="menuitem bad" type="button" id="closeSes">✕ Cerrar esta sesión</button></div>`);
+  $('#closeSes').onclick = () => { closeSheet(); closeSession(S.open); };
+};
+
+// ---- nueva sesión
+// Modelo con el que arranca la sesión (--model, solo esa sesión: NO cambia tu modelo por defecto de la cuenta).
+const MODELS = [{ v: '', l: 'Por defecto' }, { v: 'opus[1m]', l: 'Opus 1M' }, { v: 'opus', l: 'Opus' }, { v: 'sonnet', l: 'Sonnet' }, { v: 'haiku', l: 'Haiku' }];
+const NS = { profile: null, cwd: '', recent: [], filter: '', browse: null, model: '' };
+$('#fab').onclick = async () => {
+  NS.filter = ''; NS.cwd = ''; NS.browse = null; NS.profile = S.profiles[0]?.name || 'Work';
+  openSheet('<h2>Nueva sesión</h2><div class="body"><p class="hint">Cargando carpetas…</p></div>'); renderNewSession();
+  try { NS.recent = await api('/api/m/recent'); } catch { NS.recent = []; }
+  renderNewSession();
+};
+function renderNewSession() {
+  if (NS.browse) return renderBrowse();
+  const q = NS.filter.toLowerCase(), items = NS.recent.filter(f => !q || f.path.toLowerCase().includes(q));
+  sheet.innerHTML = `<div class="grab"></div><h2>Nueva sesión</h2><div class="body">
+    <div class="seg" id="nsProf">${S.profiles.map(p => `<button type="button" data-p="${esc(p.name)}" class="${p.name === NS.profile ? 'on' : ''}" style="${p.name === NS.profile ? `background:${p.color}` : ''}">${esc(p.label)}</button>`).join('')}</div>
+    <div class="mlabel">Modelo <small>(solo para esta sesión)</small></div>
+    <div class="seg wrap" id="nsModel">${MODELS.map(m => `<button type="button" data-m="${esc(m.v)}" class="${m.v === NS.model ? 'on' : ''}" style="${m.v === NS.model ? 'background:var(--accent)' : ''}">${esc(m.l)}</button>`).join('')}</div>
+    <input class="search" id="nsSearch" type="search" placeholder="Buscar carpeta…" value="${esc(NS.filter)}" autocomplete="off">
+    ${items.map(f => `<button type="button" class="fold ${f.path === NS.cwd ? 'on' : ''}" data-path="${esc(f.path)}" data-prof="${esc(f.profile)}"><span class="ic">📁</span><span class="tx"><b>${esc(f.name)}</b><small>${esc(f.path)}</small></span></button>`).join('') || '<p class="hint">No hay carpetas recientes que coincidan.</p>'}
+    <button type="button" class="fold" id="nsBrowse"><span class="ic">🔎</span><span class="tx"><b>Elegir otra carpeta…</b><small>Explorar el disco de la PC</small></span></button>
+    <div class="stick"><button type="button" class="btn main" id="nsGo" style="width:100%" ${NS.cwd ? '' : 'disabled'}>Abrir ${NS.cwd ? esc(leaf(NS.cwd)) : 'sesión'}</button></div></div>`;
+  sheet.querySelector('#nsProf').onclick = e => { const b = e.target.closest('[data-p]'); if (b) { NS.profile = b.dataset.p; renderNewSession(); } };
+  sheet.querySelector('#nsModel').onclick = e => { const b = e.target.closest('[data-m]'); if (b) { NS.model = b.dataset.m; renderNewSession(); } };
+  const s = sheet.querySelector('#nsSearch'); s.oninput = () => { NS.filter = s.value; const pos = s.selectionStart; renderNewSession(); const n = sheet.querySelector('#nsSearch'); n.focus(); n.setSelectionRange(pos, pos); };
+  sheet.querySelectorAll('.fold[data-path]').forEach(b => b.onclick = () => { NS.cwd = b.dataset.path; NS.profile = b.dataset.prof || NS.profile; renderNewSession(); });
+  sheet.querySelector('#nsBrowse').onclick = () => { NS.browse = { path: '', dirs: [] }; loadBrowse(''); };
+  sheet.querySelector('#nsGo').onclick = createSession;
+}
+async function loadBrowse(path) {
+  try { const r = await api('/api/dirs?path=' + encodeURIComponent(path)); NS.browse = { path: r.path, dirs: r.dirs, sep: r.sep || '\\', parent: r.parent }; }
+  catch (e) { toast('No se pudo abrir esa carpeta'); NS.browse = { path: path.replace(/[\\/][^\\/]*$/, '') || '', dirs: [] }; }
+  renderBrowse();
+}
+function renderBrowse() {
+  const b = NS.browse, join = n => b.path ? b.path.replace(/[\\/]+$/, '') + (b.sep || '\\') + n : n;
+  const up = b.path ? (b.parent || '') : null;
+  sheet.innerHTML = `<div class="grab"></div><h2>Elegir carpeta</h2><div class="body">
+    <div class="crumb">${esc(b.path || 'Unidades de la PC')}</div>
+    ${up !== null ? `<button type="button" class="fold" data-nav="${esc(up)}"><span class="ic">⬆</span><span class="tx"><b>Subir un nivel</b></span></button>` : ''}
+    ${b.dirs.map(d => `<button type="button" class="fold" data-nav="${esc(join(d))}"><span class="ic">📁</span><span class="tx"><b>${esc(d)}</b></span></button>`).join('') || '<p class="hint">Sin subcarpetas.</p>'}
+    <div class="stick"><div class="btns"><button type="button" class="btn" id="bkCancel">Volver</button><button type="button" class="btn main" id="bkUse" ${b.path ? '' : 'disabled'}>Usar esta carpeta</button></div></div></div>`;
+  sheet.querySelectorAll('[data-nav]').forEach(x => x.onclick = () => loadBrowse(x.dataset.nav));
+  sheet.querySelector('#bkCancel').onclick = () => { NS.browse = null; renderNewSession(); };
+  sheet.querySelector('#bkUse').onclick = async () => {
+    NS.cwd = b.path; NS.browse = null;
+    try { const sg = await api('/api/suggest?cwd=' + encodeURIComponent(NS.cwd)); if (sg.profile) NS.profile = sg.profile; } catch {}
+    renderNewSession();
+  };
+}
+async function createSession() {
+  const btn = sheet.querySelector('#nsGo'); btn.disabled = true; btn.textContent = 'Abriendo…';
+  try {
+    const s = await api('/api/sessions', { method: 'POST', body: JSON.stringify({ profile: NS.profile, cwd: NS.cwd, kind: 'claude', model: NS.model || undefined }) });
+    closeSheet(); S.sessions.set(s.id, { ...s, last: '', pending: 0, prompt: null, started: false, model: NS.model || null }); renderHome(); go(s.id);
+  } catch (e) { toast('No se pudo abrir: ' + e.message); btn.disabled = false; btn.textContent = 'Abrir'; }
+}
+// Una sesión sin conversación todavía (carpeta nueva, o claude arrancando) puede estar parada en un diálogo de arranque
+// («¿confiás en esta carpeta?») que no deja rastro en ningún archivo. Mientras no haya conversación se sigue mirando,
+// también si la abrís más tarde desde la lista (antes solo se miraba 30 s después de crearla).
+let watchTimer = 0;
+function watchStart(sid) {
+  clearInterval(watchTimer); let n = 0;
+  watchTimer = setInterval(async () => {
+    n++; if (n > 300 || S.open !== sid) return clearInterval(watchTimer);   // ~10 min como máximo
+    try { await refreshSessions(); renderCards(); } catch {}
+    if (S.sessions.get(sid)?.started) clearInterval(watchTimer);              // ya hay conversación: los pedidos llegan por hooks
+  }, 2000);
+}
+
+// ============================================================ eventos en vivo
+function connectEvents() {
+  const ws = S.evWs = new WebSocket(wsUrl('/ws/events')); let first = true;
+  ws.onopen = async () => {
+    $('#conn').className = 'conn'; $('#offline').classList.remove('on');
+    if (!first) checkBuild(); first = false;
+    try { await refreshSessions(); await refreshPerms(); route(); } catch {}
+    refreshUsage();
+  };
+  ws.onmessage = e => {
+    const m = JSON.parse(e.data);
+    if (m.t === 'changed') return changed();
+    if (m.t === 'state') {
+      const old = S.sessions.get(m.session.id) || {};
+      S.sessions.set(m.session.id, { ...old, ...m.session, screen: m.session.state === 'attention' ? old.screen : null });   // claude siguió: el texto de la terminal ya no vale
+      renderHome(); if (S.open === m.session.id) { renderChatHeader(); renderStatus(); renderCards(); }
+      if (m.session.state === 'attention') refreshSessions().then(renderCards).catch(() => {});   // trae lo que dice la terminal
+      if (m.session.state === 'done' && S.open !== m.session.id) refreshSessions().catch(() => {});   // trae el último mensaje
+    } else if (m.t === 'perm') {
+      S.perms.set(m.perm.id, m.perm); renderHome(); renderCards();
+      const s = S.sessions.get(m.perm.sid); buzz([120, 60, 120]);
+      if (S.open !== m.perm.sid) toast(`${prof(s?.profile).label} · ${leaf(s?.cwd || '')} ${m.perm.tool === 'AskUserQuestion' ? 'te pregunta algo' : 'pide permiso'} — tocá para verlo`, 9000, () => go(m.perm.sid));
+    } else if (m.t === 'perm_done') { S.perms.delete(m.id); renderHome(); renderCards(); }
+    else if (m.t === 'created') { S.sessions.set(m.session.id, { ...m.session, last: '', pending: 0, prompt: null }); renderHome(); }   // creada desde la PC
+    else if (m.t === 'closed') { S.sessions.delete(m.id); if (S.open === m.id) { if (location.hash) history.back(); else closeChat(); } renderHome(); }
+    else if (m.t === 'profiles') loadProfiles().then(renderUsage);
+    else if (m.t === 'usage') { S.usage = m.usage; renderUsage(); }
+  };
+  ws.onclose = () => { $('#conn').className = 'conn off'; $('#offline').classList.add('on'); setTimeout(connectEvents, 2000); };
+}
+// El servidor avisa "cambió algo" sin decir qué: se vuelve a pedir lo mínimo. Las ráfagas se juntan en un pedido.
+let changedTimer = 0;
+function changed() {
+  clearTimeout(changedTimer);
+  changedTimer = setTimeout(async () => {
+    const before = new Set(S.perms.keys());
+    try { await refreshSessions(); await refreshPerms(); } catch { return; }
+    refreshUsage();
+    for (const p of S.perms.values()) {   // un permiso nuevo en una sesión que no tenés abierta: aviso con vibración
+      if (before.has(p.id) || S.open === p.sid) continue;
+      const s = S.sessions.get(p.sid); buzz([120, 60, 120]);
+      toast(`${prof(s?.profile).label} · ${leaf(s?.cwd || '')} ${p.tool === 'AskUserQuestion' ? 'te pregunta algo' : 'pide permiso'} — tocá para verlo`, 9000, () => go(p.sid));
+    }
+    if (S.open) { renderChatHeader(); renderStatus(); renderCards(); }
+  }, 120);
+}
+async function loadProfiles() { try { S.profiles = await api('/api/profiles'); } catch {} }
+// Si el servidor tiene una versión nueva de esta app, se recarga sola (las sesiones siguen vivas en la PC).
+async function checkBuild() {
+  const mine = document.querySelector('meta[name="cpm-build"]')?.content;
+  try { const r = await api('/api/version?page=m.html'); if (mine && r.build !== mine) location.reload(); } catch {}
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkBuild(); refreshSessions().catch(() => {}); refreshPerms().catch(() => {}); refreshUsage(); } });
+
+(async () => { await loadProfiles(); connectEvents(); })();
+</script>
+</body>
+</html>

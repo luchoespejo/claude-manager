@@ -1,0 +1,23 @@
+@font-face{font-family:'CPM Nerd Mono';src:url('/static/fonts/MesloLGLNerdFontMono-Regular.ttf') format('truetype');font-weight:400;font-display:block}
+@font-face{font-family:'CPM Nerd Mono';src:url('/static/fonts/MesloLGLNerdFontMono-Bold.ttf') format('truetype');font-weight:700;font-display:block}
+:root{
+  --bg:#0f1115; --panel:#161922; --panel2:#1c2030; --line:#2a3042; --fg:#e4e7ee; --mute:#8b93a7; --dim:#5d6478;
+  --accent:#7aa2f7; --ok:#4fd18b; --warn:#ffb454; --bad:#ff5d6c; --hover:#222838; --sel:#26304a;
+  --term-bg:#0c0e13; --menu-bg:#1a1e2b; --menu-line:#333b52; --on-accent:#0b0e14;
+  --sans:'Figtree',system-ui,sans-serif; --mono:'JetBrains Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font:13.5px var(--sans);display:flex;flex-direction:column;overflow:hidden;user-select:none}
+button{font:inherit;color:inherit}
+input,textarea,select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--accent)}
+/* La sugerencia (placeholder) se tiene que distinguir de un valor escrito: más tenue y en cursiva, en cualquier tema. */
+input::placeholder,textarea::placeholder{color:color-mix(in srgb,var(--fg) 40%,transparent);font-style:italic;opacity:1}
+::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-thumb{background:#2b3245;border-radius:6px}::-webkit-scrollbar-track{background:transparent}
+/* Foco visible para quien navega con teclado: sin esto no se sabe dónde se está parado (los campos ya lo marcan con el borde). */
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none}
+/* Cifras de ancho fijo: los contadores y tiempos no bailan cuando cambian. */
+.mono,.ct,.t,.use{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}

@@ -1,0 +1,72 @@
+name: Windows
+
+# Lo único que necesita un Windows de verdad. No compila Rust: los programas se arman en la PC (scripts/empaquetar.sh) y acá se prueban.
+# Se lanza a mano, porque un minuto de Windows cuenta doble:
+#   gh workflow run windows.yml -f tag=v0.3.0         prueba la ventana y el instalador de ese release en borrador. Lleva además
+#                                                     pruebas-ventana.exe (empaquetar.sh pruebas-windows), que se saca antes de publicar
+#   gh workflow run windows.yml -f sombreadores=true  los regenera, al cambiar de versión de GPUI
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release (puede ser un borrador) con los .exe a probar
+      sombreadores:
+        description: Regenerar los sombreadores
+        type: boolean
+
+permissions:
+  contents: write # sin esto no se ven los releases en borrador
+
+jobs:
+  sombreadores:
+    if: inputs.sombreadores
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts\sombreadores-windows.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sombreadores
+          path: sombreadores
+
+  probar:
+    if: inputs.tag
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: gh release download $env:TAG -p claude-manager.exe -p claude-manager-nativa.exe -p pruebas-ventana.exe -p 'Claude-Manager-Setup-*.exe'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+      - name: Abrir la ventana y sacar capturas
+        run: scripts\probar-windows.ps1
+        timeout-minutes: 4
+      - name: Instalar, actualizar encima y desinstalar
+        timeout-minutes: 3
+        run: |
+          $setup = (Get-Item Claude-Manager-Setup-*.exe).FullName
+          $en = "$env:LOCALAPPDATA\Programs\Claude Manager"
+          function Correr($que, $con) {
+            $p = Start-Process $que $con -PassThru
+            if (-not $p.WaitForExit(60000)) { throw "$que no terminó" }
+            if ($p.ExitCode -ne 0) { throw "$que terminó con $($p.ExitCode)" }
+          }
+          foreach ($vez in 1, 2) {
+            Correr $setup '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART'
+            Start-Sleep 3
+            foreach ($f in 'claude-manager.exe', 'claude-manager-nativa.exe') { if (-not (Test-Path "$en\$f")) { throw "falta $f" } }
+            & "$en\claude-manager.exe" -abrir | Out-Null
+            Start-Sleep 4
+            Get-Process claude-manager* | Format-Table Name, Path -AutoSize
+            if (-not (Get-Process claude-manager-nativa -ErrorAction SilentlyContinue)) { throw 'instalada, la ventana no abre' }
+          }
+          Correr "$en\unins000.exe" '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART'
+          Start-Sleep 3
+          if (Test-Path "$en\claude-manager-nativa.exe") { throw 'quedó la ventana sin desinstalar' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capturas-windows
+          path: capturas

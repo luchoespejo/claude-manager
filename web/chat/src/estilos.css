@@ -1,0 +1,277 @@
+/* Estilos de la isla del chat. Todo cuelga de .cc para no tocar el resto del manager, y usa sus variables de tema (--bg, --panel,
+   --line, --fg, --mute, --accent…): con cualquier tema o acento del manager, el chat se ve igual que lo demás. */
+
+.cc { height: 100%; min-height: 0; display: flex; flex-direction: column; background: var(--bg); color: var(--fg); font: 14px/1.55 var(--sans); }
+.cc *, .cc *::before, .cc *::after { box-sizing: border-box; }
+/* El ancho de lectura lo elige cada uno en la ruedita (Vista.tsx); Cómodo (820px, ~80 caracteres) es el que menos cansa.
+   El tamaño del texto escala la columna entera con zoom. */
+.cc-columna { width: 100%; max-width: var(--cc-ancho, 820px); margin: 0 auto; padding: 0 20px; zoom: var(--cc-zoom, 1); }
+.cc-cuerpo { flex: 1; min-height: 0; position: relative; display: flex; }
+.cc-hilo { flex: 1; min-height: 0; overflow: auto; padding: 24px 0 16px; user-select: text; scroll-padding-top: 16px; }
+.cc-hilo .cc-columna { display: flex; flex-direction: column; gap: 18px; }
+/* Oculto pero ocupando su lugar: el scroll baja al final mientras llega el historial y aparece ya ahí. */
+.cc-hilo.cc-cargando { visibility: hidden; }
+.cc-hilo .cc-columna > * { overflow-anchor: none; }
+.cc-hilo .cc-columna > .cc-ancla { overflow-anchor: auto; height: 1px; flex: none; }
+.cc-turno { display: flex; flex-direction: column; gap: 14px; }
+.cc-vacio { color: var(--mute); text-align: center; margin: 48px 0; }
+
+.cc-usuario { align-self: flex-end; max-width: 80%; background: var(--panel2); border-radius: 14px; padding: 10px 14px;
+  white-space: pre-wrap; overflow-wrap: anywhere; }
+.cc-asistente { display: flex; flex-direction: column; gap: 10px; }
+
+.cc-plegado { align-self: flex-start; max-width: 100%; border: 0; background: none; color: var(--mute); font: 12.5px var(--sans); cursor: pointer;
+  padding: 3px 8px; margin-left: -8px; border-radius: 6px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cc-plegado:hover { background: var(--panel2); }
+.cc-plegado:hover { color: var(--fg); }
+.cc-plegado:focus-visible, .cc button:focus-visible, .cc textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.cc-interno { align-self: flex-start; max-width: 100%; color: var(--mute); font: 12px var(--sans); }
+.cc-interno > summary { cursor: pointer; padding: 3px 8px; margin-left: -8px; border-radius: 6px; list-style: none; }
+.cc-interno > summary::before { content: '— '; }
+.cc-interno > summary:hover { background: var(--panel2); color: var(--fg); }
+.cc-interno-texto { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 240px; overflow: auto; padding: 8px; border-radius: 6px; background: var(--panel2); }
+
+.cc-escribiendo { color: var(--mute); font-size: 13px; display: flex; align-items: center; gap: 8px; margin: 0; }
+.cc-escribiendo i { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: cc-pulso 1.2s ease-in-out infinite; }
+@keyframes cc-pulso { 50% { opacity: .3; } }
+.cc-pie-turno { color: var(--mute); font-size: 12.5px; margin: 0; }
+.cc-pie-error { color: var(--bad); }
+
+/* Herramientas: una línea plegable con el comando o el archivo; el detalle y la salida se abren a pedido. */
+.cc .herramienta { border-radius: 10px; }
+.cc .herramienta[open] { border: 1px solid var(--line); background: var(--panel); overflow: hidden; }
+.cc .herramienta summary { display: flex; align-items: baseline; gap: 10px; padding: 4px 8px; margin-left: -8px; border-radius: 8px; cursor: pointer;
+  font-size: 12.5px; color: var(--mute); list-style: none; }
+.cc .herramienta summary:hover { background: var(--panel2); }
+.cc .herramienta[open] summary { margin-left: 0; padding: 8px 12px; border-radius: 0; }
+.cc .herramienta summary::-webkit-details-marker { display: none; }
+.cc .herramienta-nombre { color: color-mix(in srgb, var(--fg) 80%, transparent); font-weight: 600; flex: none; }
+.cc .herramienta-resumen { font-family: var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.cc .herramienta-estado { margin-left: auto; flex: none; }
+.cc .herramienta-error { color: var(--bad); }
+.cc .codigo { margin: 0; padding: 10px 12px; font: 12.5px/1.6 var(--mono); background: var(--bg); max-height: 300px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cc .codigo-salida { color: var(--mute); border-top: 1px solid var(--line); }
+.cc .diff { font: 12.5px/1.6 var(--mono); max-height: 300px; overflow: auto; background: var(--bg); }
+.cc .diff-mas { padding: 0 12px; background: color-mix(in srgb, var(--ok) 14%, transparent); color: var(--ok); white-space: pre-wrap; }
+.cc .diff-menos { padding: 0 12px; background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--bad); white-space: pre-wrap; }
+
+/* Markdown de las respuestas. El HTML crudo no se interpreta (ver Markdown.tsx). */
+.cc .markdown { overflow-wrap: anywhere; }
+.cc .markdown > :first-child { margin-top: 0; }
+.cc .markdown > :last-child { margin-bottom: 0; }
+.cc .markdown p, .cc .markdown ul, .cc .markdown ol, .cc .markdown pre, .cc .markdown table, .cc .markdown blockquote { margin: 0 0 10px; }
+.cc .markdown ul, .cc .markdown ol { padding-left: 22px; }
+.cc .markdown h1, .cc .markdown h2, .cc .markdown h3, .cc .markdown h4 { margin: 16px 0 6px; font-weight: 600; line-height: 1.3; }
+.cc .markdown h1 { font-size: 18px; } .cc .markdown h2 { font-size: 16px; } .cc .markdown h3, .cc .markdown h4 { font-size: 14.5px; }
+.cc .markdown a { color: var(--accent); }
+.cc .markdown code { font: 12.5px var(--mono); background: var(--panel2); border-radius: 4px; padding: 1px 5px; }
+.cc .markdown pre { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; overflow-x: auto; }
+.cc-bloque { position: relative; }
+.cc-bloque pre { padding-right: 44px !important; }
+/* Se ve al pasar el mouse o al enfocarlo con Tab; en pantallas táctiles (sin hover) queda siempre visible. */
+.cc-copiar { position: absolute; top: 6px; right: 6px; width: 30px; height: 30px; border: 0; border-radius: 6px; display: grid; place-items: center;
+  background: var(--panel2); color: var(--mute); cursor: pointer; opacity: 0; transition: opacity .12s; }
+.cc-bloque:hover .cc-copiar, .cc-copiar:focus-visible, .cc-copiado { opacity: 1; }
+.cc-copiar:hover { color: var(--fg); }
+.cc-copiado { color: var(--ok, #6c6); }
+.cc-copiar svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@media (hover: none) { .cc-copiar { opacity: 1; } }
+.cc .markdown pre code { background: transparent; padding: 0; line-height: 1.6; }
+.cc .markdown blockquote { border-left: 3px solid var(--line); padding-left: 12px; color: var(--mute); }
+.cc .markdown table { border-collapse: collapse; display: block; overflow-x: auto; }
+.cc .markdown th, .cc .markdown td { border: 1px solid var(--line); padding: 4px 10px; text-align: left; }
+.cc .markdown hr { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
+
+/* Abajo: permisos fijos sobre la caja (no se pierden al subir el scroll), la caja y la línea de estado. */
+.cc-inferior { flex: none; padding: 6px 0 12px; background: var(--bg); }
+.cc-inferior .cc-columna { display: flex; flex-direction: column; gap: 8px; }
+.cc-aviso { margin: 0; color: var(--mute); font-size: 12.5px; }
+.cc-error { margin: 0; color: var(--bad); font-size: 12.5px; }
+
+.cc-permiso { border: 1px solid color-mix(in srgb, var(--warn) 55%, var(--line)); background: var(--panel); border-radius: 12px; padding: 12px 14px;
+  display: flex; flex-direction: column; gap: 8px; max-height: 50vh; overflow: auto; }
+.cc-permiso h3 { margin: 0; font: 600 13.5px var(--sans); color: var(--warn); }
+.cc-permiso-detalle { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.cc-permiso-desc { margin: 0; color: var(--mute); font-size: 12.5px; }
+.cc-permiso-botones { display: flex; gap: 8px; flex-wrap: wrap; }
+.cc-permiso-botones code { font: 11.5px var(--mono); opacity: .8; margin-left: 4px; }
+.cc-pregunta { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.cc-pregunta legend { font-weight: 600; margin-bottom: 6px; }
+.cc-op { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+.cc-op-on { border-color: var(--accent); }
+.cc-op span { display: flex; flex-direction: column; }
+.cc-op small { color: var(--mute); }
+
+.cc-primario, .cc-boton { min-height: 34px; padding: 0 14px; border-radius: 8px; font: 600 13px var(--sans); cursor: pointer; }
+.cc-primario { border: 0; background: var(--accent); color: #fff; }
+.cc-boton { border: 1px solid var(--line); background: var(--panel2); color: var(--fg); }
+.cc-boton:hover { background: var(--hover); }
+.cc-peligro { color: var(--bad); }
+.cc-parar { color: var(--bad); }
+.cc-primario:disabled, .cc-boton:disabled { opacity: .5; cursor: default; }
+
+.cc-compositor { border: 1px solid var(--line); border-radius: 16px; background: var(--panel); padding: 12px 12px 8px 14px; display: flex; flex-direction: column;
+  gap: 8px; box-shadow: 0 4px 18px rgb(0 0 0 / .18); transition: border-color .15s; }
+.cc-compositor:focus-within { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+/* El foco se ve en el borde de la caja: el textarea no lleva contorno propio (eran dos bordes). */
+.cc .cc-compositor textarea, .cc .cc-compositor textarea:focus-visible { width: 100%; border: 0; background: none; color: var(--fg); font: 14px/1.5 var(--sans);
+  resize: none; outline: none; padding: 0; min-height: 22px; }
+.cc-compositor textarea::placeholder { color: var(--mute); }
+.cc-compositor-pie { display: flex; align-items: center; gap: 4px; }
+.cc-chips { flex: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 2px; min-width: 0; }
+
+/* Imágenes adjuntas: miniaturas arriba del texto, con su número y una ✕ para quitarlas. */
+.cc-adjuntos { display: flex; flex-wrap: wrap; gap: 8px; }
+.cc-adjunto { position: relative; width: 84px; height: 64px; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); background: var(--bg); }
+.cc-adjunto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cc-adjunto-n { position: absolute; left: 4px; bottom: 4px; font: 600 10.5px var(--sans); color: #fff; background: rgb(0 0 0 / .6); border-radius: 4px; padding: 1px 5px; }
+.cc-adjunto-x { position: absolute; right: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: rgb(0 0 0 / .6); color: #fff;
+  cursor: pointer; display: grid; place-items: center; }
+.cc-adjunto-x svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.cc-adjunto-x:hover { background: var(--bad); }
+.cc-usuario-caja { align-self: flex-end; max-width: 80%; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.cc-usuario-caja .cc-usuario { max-width: 100%; }
+.cc-usuario-imgs { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.cc-usuario-imgs img { display: block; max-width: 220px; max-height: 160px; border-radius: 10px; border: 1px solid var(--line); }
+.cc-img-etiqueta { font-size: 12.5px; color: var(--mute); background: var(--panel2); border-radius: 8px; padding: 4px 10px; }
+
+/* Aro de uso del contexto y su desglose. */
+.cc-uso { position: relative; }
+.cc-aro svg { width: 20px; height: 20px; }
+.cc-aro .cc-aro-fondo { fill: none; stroke: color-mix(in srgb, var(--mute) 35%, transparent); stroke-width: 2.4; }
+.cc-aro .cc-aro-lleno { fill: none; stroke: var(--mute); stroke-width: 2.4; stroke-linecap: round; transition: stroke-dasharray .3s; }
+.cc-aro-medio .cc-aro-lleno { stroke: var(--warn); }
+.cc-aro-alto .cc-aro-lleno { stroke: var(--bad); }
+.cc-uso-panel { position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 5; width: 280px; padding: 14px 16px; border: 1px solid var(--line);
+  border-radius: 12px; background: var(--panel); box-shadow: 0 10px 30px rgb(0 0 0 / .35); font-size: 12.5px; }
+.cc-uso-cab { display: flex; justify-content: space-between; margin-bottom: 8px; }
+.cc-uso-cab span { color: var(--mute); font-family: var(--mono); }
+.cc-uso-barra { height: 5px; border-radius: 3px; background: var(--panel2); overflow: hidden; margin-bottom: 10px; }
+.cc-uso-barra i { display: block; height: 100%; background: var(--warn); border-radius: 3px; }
+.cc-uso-panel ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.cc-uso-panel li { display: flex; justify-content: space-between; color: var(--fg); }
+.cc-uso-panel li span:last-child { color: var(--mute); font-family: var(--mono); }
+.cc-uso-nota { margin: 10px 0 4px; color: var(--mute); font-size: 11.5px; }
+.cc-uso-dif li { color: var(--mute); }
+
+/* Menú de permisos: un ícono (con el nombre si no es el de siempre) y la lista hacia arriba. */
+.cc-permisos { position: relative; }
+.cc-icono.cc-permisos-boton { width: auto; min-width: 34px; padding: 0 8px; border-radius: 17px; gap: 6px; display: inline-flex; align-items: center; justify-content: center;
+  font: 12.5px var(--sans); }
+.cc-permisos-activo { color: var(--fg); }
+.cc-permisos-boton.cc-peligro, .cc-menu-item.cc-peligro { color: var(--warn); }
+.cc-menu { position: absolute; left: 0; bottom: calc(100% + 8px); z-index: 5; width: 300px; padding: 6px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--panel); box-shadow: 0 10px 30px rgb(0 0 0 / .35); display: flex; flex-direction: column; gap: 2px; }
+.cc-menu-item { display: flex; gap: 10px; align-items: flex-start; text-align: left; padding: 8px 10px; border: 0; border-radius: 8px; background: none;
+  color: var(--fg); cursor: pointer; font: 13px var(--sans); }
+.cc-menu-item:hover, .cc-menu-item:focus-visible { background: var(--panel2); outline: none; }
+.cc-menu-on { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.cc-menu-item svg { width: 17px; height: 17px; flex: none; margin-top: 1px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.cc-menu-item span { display: flex; flex-direction: column; gap: 2px; }
+.cc-menu-item b { font-weight: 600; }
+.cc-menu-item small { color: var(--mute); font-size: 11.5px; line-height: 1.35; }
+.cc-chip { font: 12.5px var(--sans); color: var(--mute); white-space: nowrap; }
+/* Modelo y esfuerzo como texto con una flechita (como Orca): se abren como un select nativo, con teclado. */
+.cc-chip-sel { position: relative; display: inline-flex; align-items: center; min-width: 0; max-width: 220px; border-radius: 8px; }
+.cc-chip-sel:hover { background: var(--panel2); color: var(--fg); }
+.cc-chip-sel:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+.cc-chip-sel:first-child { color: var(--fg); }
+.cc-chip-sel::after { content: ''; position: absolute; right: 9px; top: 50%; width: 5px; height: 5px; margin-top: -4px;
+  border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); pointer-events: none; opacity: .7; }
+.cc-chip-sel select { appearance: none; border: 0; background: none; color: inherit; font: inherit; min-height: 30px; padding: 0 22px 0 8px;
+  cursor: pointer; outline: none; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  field-sizing: content; /* el ancho de lo elegido, no el de la opción más larga */ }
+.cc-chip-sel select:disabled { cursor: default; opacity: .6; }
+.cc-chip-sel select option { background: var(--panel); color: var(--fg); }
+
+.cc-icono { width: 34px; height: 34px; border-radius: 50%; border: 0; background: none; color: var(--mute); cursor: pointer; display: grid; place-items: center; }
+.cc-icono:hover { background: var(--panel2); color: var(--fg); }
+.cc-icono svg, .cc-permisos-boton svg, .cc-enviar svg, .cc-bajar svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* Dictado: barra con el punto que late, el tiempo y un medidor de volumen (5 barras escaladas por --nivel, que se escribe
+   directo en el estilo sin re-renderizar). */
+.cc-dictado { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 10px; background: color-mix(in srgb, var(--bad) 10%, transparent);
+  color: var(--fg); font-size: 12.5px; }
+.cc-dictado-punto { width: 8px; height: 8px; border-radius: 50%; background: var(--bad); animation: cc-pulso 1.2s ease-in-out infinite; }
+.cc-dictado-nivel { --nivel: 0; display: inline-flex; align-items: center; gap: 2px; height: 16px; }
+.cc-dictado-nivel i { width: 3px; height: 16px; border-radius: 2px; background: var(--fg); transform-origin: center; transition: transform .08s;
+  transform: scaleY(calc(.15 + var(--nivel) * var(--k))); }
+.cc-dictado-nivel i:nth-child(1), .cc-dictado-nivel i:nth-child(5) { --k: .5; }
+.cc-dictado-nivel i:nth-child(2), .cc-dictado-nivel i:nth-child(4) { --k: .75; }
+.cc-dictado-nivel i:nth-child(3) { --k: .85; }
+.cc-dictado-nota { color: var(--mute); }
+.cc-dictado-hueco { flex: 1; }
+.cc-dictado-boton { border: 0; border-radius: 8px; padding: 4px 10px; background: none; color: var(--mute); font: inherit; cursor: pointer; }
+.cc-dictado-boton:hover { background: var(--panel2); color: var(--fg); }
+.cc-dictado-listo { background: var(--fg); color: var(--bg); }
+.cc-dictado-listo:hover { background: var(--fg); color: var(--bg); opacity: .85; }
+.cc-mic-on, .cc-mic-on:hover { background: var(--bad); color: #fff; }
+.cc-icono:disabled { opacity: .5; cursor: default; }
+.cc-enviar { width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--accent); color: var(--on-accent, #fff); cursor: pointer;
+  display: grid; place-items: center; transition: opacity .15s, transform .1s; }
+.cc-enviar:active:not(:disabled) { transform: scale(.94); }
+.cc-enviar:disabled { opacity: .35; cursor: default; }
+.cc-enviar.cc-parar { background: var(--fg); color: var(--bg); }
+.cc-enviar.cc-parar svg { fill: currentColor; stroke: none; }
+
+/* Botón para bajar: aparece cuando subiste a leer. */
+.cc-bajar { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); width: 36px; height: 36px; border-radius: 50%;
+  border: 1px solid var(--line); background: var(--panel); color: var(--fg); cursor: pointer; display: grid; place-items: center; box-shadow: 0 4px 14px rgb(0 0 0 / .25); }
+.cc-bajar:hover { background: var(--panel2); }
+
+/* Mapa de la conversación: rayas a la derecha; la vista previa sale a la izquierda. */
+/* Alto acotado: con muchos mensajes las rayas se achican (flex-shrink) para entrar, en vez de ocupar toda la altura del hilo. */
+.cc-mapa { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column;
+  max-height: min(40%, 260px); overflow: visible; z-index: 2; }
+.cc-mapa-raya { width: 22px; height: 11px; flex: 0 1 11px; min-height: 0; border: 0; background: none; padding: 0; cursor: pointer;
+  display: flex; justify-content: flex-end; align-items: center; }
+.cc-mapa-raya::before { content: ''; width: 12px; height: 2px; max-height: 100%; min-height: 1px; border-radius: 1px; background: color-mix(in srgb, var(--mute) 55%, transparent); transition: width .12s, background .12s; }
+.cc-mapa-raya:hover::before, .cc-mapa-raya:focus-visible::before { width: 18px; background: var(--fg); }
+.cc-mapa-actual::before { width: 18px; background: var(--fg); }
+.cc-mapa-raya:focus-visible { outline: none; }
+.cc-mapa-vista { position: absolute; right: 30px; top: 50%; transform: translateY(-50%); width: 280px; padding: 12px 14px; border: 1px solid var(--line);
+  border-radius: 12px; background: var(--panel); box-shadow: 0 8px 28px rgb(0 0 0 / .35); pointer-events: none; }
+.cc-mapa-vista p { margin: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; font-size: 12.5px; line-height: 1.45; }
+.cc-mapa-pregunta { color: var(--fg); -webkit-line-clamp: 2; }
+.cc-mapa-respuesta { color: var(--mute); -webkit-line-clamp: 3; margin-top: 6px !important; }
+@media (max-width: 700px) { .cc-mapa { display: none; } }
+
+.cc-estado { display: flex; gap: 14px; flex-wrap: wrap; color: var(--mute); font-size: 11.5px; padding: 0 6px; }
+.cc-mono { font-family: var(--mono); }
+.cc-punto { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+
+@media (prefers-reduced-motion: reduce) { .cc-escribiendo i { animation: none; } .cc-enviar, .cc-mapa-raya::before, .cc-compositor, .cc-dictado-nivel i { transition: none; } .cc-dictado-punto { animation: none; } }
+
+/* Ruedita de vista: arriba a la derecha del hilo, con el menú hacia abajo. */
+.cc-vista { position: absolute; top: 8px; right: 10px; z-index: 4; }
+.cc-vista-boton { opacity: .7; }
+.cc-vista-boton:hover, .cc-vista-boton[aria-expanded='true'] { opacity: 1; }
+.cc-vista-menu { position: absolute; right: 0; top: calc(100% + 6px); width: 270px; padding: 6px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--panel); box-shadow: 0 8px 28px rgb(0 0 0 / .35); }
+.cc-vista-menu hr { border: 0; border-top: 1px solid var(--line); margin: 6px 4px; }
+.cc-vista-titulo { display: flex; justify-content: space-between; margin: 4px 8px 4px; color: var(--mute); font-size: 11.5px; font-weight: 600; }
+.cc-vista-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 8px; border: 0; border-radius: 8px; background: none;
+  color: var(--fg); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.cc-vista-item:hover:not(:disabled), .cc-vista-item:focus-visible { background: var(--panel2); outline: none; }
+.cc-vista-item:disabled { color: var(--mute); cursor: default; }
+.cc-vista-item svg { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.cc-vista-item span:not(.cc-vista-punto) { flex: 1; }
+.cc-vista-item kbd { color: var(--mute); font: 11px var(--mono); }
+.cc-vista-punto { width: 15px; text-align: center; font-size: 9px; color: var(--accent); }
+
+/* Buscador de «/»: arriba de la caja, con la lista filtrada. Nombre en mono, origen como etiqueta y la descripción en una línea. */
+.cc-compositor { position: relative; }
+.cc-barra { position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); z-index: 6; max-height: 320px; overflow: auto; padding: 6px;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: 0 8px 28px rgb(0 0 0 / .35); }
+.cc-barra-nota { margin: 6px 8px; color: var(--mute); font-size: 12.5px; }
+.cc-barra-item { display: grid; grid-template-columns: auto auto 1fr; align-items: baseline; gap: 4px 10px; width: 100%; padding: 7px 10px; border: 0;
+  border-radius: 8px; background: none; color: var(--fg); font: inherit; text-align: left; cursor: pointer; }
+.cc-barra-sel { background: var(--panel2); }
+.cc-barra-nombre { font: 13px var(--mono); white-space: nowrap; }
+.cc-barra-nombre i { color: var(--mute); font-style: normal; }
+.cc-barra-origen { color: var(--mute); font-size: 11px; border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; }
+.cc-barra-desc { color: var(--mute); font-size: 12.5px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; min-width: 0; }
+
+/* Ruta de archivo en el texto: se abre con clic (Markdown.tsx → «cm:abrir-ruta»). */
+.cc .cc-ruta { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+.cc .cc-ruta:hover { color: var(--accent); text-decoration-style: solid; }

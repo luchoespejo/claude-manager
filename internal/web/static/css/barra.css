@@ -1,0 +1,27 @@
+/* ---------- barra superior */
+.top{height:40px;flex:none;display:flex;align-items:center;gap:8px;padding:0 8px;background:var(--panel2);border-bottom:1px solid var(--line)}
+.brand{font:700 13px var(--sans);letter-spacing:.2px;display:flex;align-items:center;gap:7px;margin-right:6px;white-space:nowrap}
+.brand i{width:9px;height:9px;border-radius:2px;background:var(--accent);display:inline-block;transform:rotate(45deg)}
+.brand small{font:600 10px var(--mono);color:var(--mute);border:1px solid var(--line);border-radius:4px;padding:1px 4px}
+.ib{height:28px;min-width:28px;padding:0 8px;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:transparent;border:1px solid transparent;border-radius:6px;color:var(--mute);cursor:pointer;font:600 12px var(--sans)}
+.ib:hover{background:var(--hover);color:var(--fg)}
+.ib.on{color:var(--fg);background:var(--sel)}
+.ib svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.crumb{font:600 12.5px var(--sans);color:var(--mute);display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap;overflow:hidden}
+.crumb b{color:var(--fg);font-weight:600}
+.seg{display:flex;border:1px solid var(--line);border-radius:7px;overflow:hidden;flex:none}
+.seg button{border:0;background:transparent;color:var(--mute);height:26px;padding:0 10px;font:600 12px var(--sans);cursor:pointer}
+.seg button.on{background:var(--sel);color:var(--fg)}
+.grow{flex:1}
+/* Con la ventana angosta la barra no entra y los botones se partían en dos líneas. Los botones no se parten, y lo que sobra se suelta
+   de menos a más importante: la versión, luego la ruta y el nombre de la app. */
+.top{container-type:inline-size}
+.top button{white-space:nowrap}
+.top .primary,.top .btn,.top .seg{flex:none}
+@container (max-width:1000px){.top .brand small{display:none}}
+@container (max-width:820px){.top .crumb,.top .brand .lbl{display:none}}
+.acct{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 9px;border:1px solid var(--line);border-radius:13px;font:600 11.5px var(--mono);color:var(--fg);background:var(--panel);cursor:pointer;white-space:nowrap}
+.acct i{width:8px;height:8px;border-radius:50%}
+.acct span{color:var(--mute)}
+.primary{height:28px;padding:0 12px;border-radius:6px;border:0;background:var(--accent);color:var(--on-accent);font:700 12.5px var(--sans);cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.primary:hover{filter:brightness(1.08)}

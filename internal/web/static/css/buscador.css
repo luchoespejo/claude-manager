@@ -1,0 +1,49 @@
+/* Buscador «Saltar a…» (ui/buscador.js) y su caja fija arriba del panel izquierdo, como en Orca. */
+.bsc-caja{flex:none;display:flex;align-items:center;gap:8px;margin:8px 8px 6px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;
+  background:var(--bg);color:var(--mute);font:13px var(--sans);cursor:text;text-align:left}
+.bsc-caja:hover,.bsc-caja:focus-visible{border-color:var(--accent);color:var(--fg);outline:none}
+.bsc-caja svg{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.bsc-caja span{flex:1}
+.bsc-caja kbd,.bsc-pie kbd,.bsc-num{font:10.5px var(--mono);color:var(--mute);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+
+.bsc-veil{align-items:flex-start;padding-top:10vh}
+.modal.bsc{width:min(900px,96vw);max-height:76vh}
+.bsc-top{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.bsc-top>svg{width:17px;height:17px;flex:none;fill:none;stroke:var(--mute);stroke-width:2;stroke-linecap:round}
+.bsc-q{flex:1;min-width:0;border:0;background:none;color:var(--fg);font:15px var(--sans);outline:none}
+.bsc-filtro{border:1px solid var(--line);border-radius:6px;background:none;color:var(--mute);font:12px var(--sans);padding:4px 10px;cursor:pointer}
+.bsc-filtro:hover{color:var(--fg)}
+.bsc-lista{flex:1;min-height:0;overflow:auto;padding:6px 8px 10px}
+.bsc-sec{padding:12px 8px 6px;font:700 11px var(--sans);letter-spacing:.6px;text-transform:uppercase;color:var(--mute)}
+.bsc-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;cursor:pointer;font:13.5px var(--sans);min-width:0}
+.bsc-item.on{background:var(--sel)}
+.bsc-item>svg{width:16px;height:16px;flex:none;fill:none;stroke:var(--mute);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bsc-tit{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:45%}
+.bsc-at,.bsc-sub{color:var(--mute);font-size:12px;white-space:nowrap}
+.bsc-sub{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.bsc-marca{font-size:11px;color:var(--mute);border:1px solid var(--line);border-radius:5px;padding:0 6px}
+.bsc-chip{font:11.5px var(--mono);color:var(--fg);background:var(--panel2);border-radius:6px;padding:2px 8px;white-space:nowrap;max-width:240px;overflow:hidden;text-overflow:ellipsis}
+.bsc-dot{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none;margin:0 4px}
+.bsc-dot.wt{background:var(--accent)}
+.bsc-ws{width:9px;height:9px;border-radius:2px;flex:none;margin:0 3px}
+.bsc-mas{margin:4px 10px;border:1px solid var(--line);border-radius:6px;background:none;color:var(--mute);font:12px var(--sans);padding:3px 10px;cursor:pointer}
+.bsc-mas:hover{color:var(--fg)}
+.bsc-vacio{display:flex;flex-direction:column;gap:4px;padding:28px 16px;color:var(--mute);font:13px var(--sans);text-align:center}
+.bsc-vacio b{color:var(--fg)}
+.bsc-pie{display:flex;align-items:center;justify-content:flex-end;gap:6px;padding:8px 14px;border-top:1px solid var(--line);color:var(--mute);font:12px var(--sans)}
+.bsc-pie span{margin-right:8px}
+
+/* Fila de arriba del panel izquierdo: «Buscar» y, si hay PCs guardadas, el acceso a otra PC (ui/otras-pcs-rapido.js). */
+.bsc-fila{flex:none;display:flex;align-items:stretch;gap:6px;margin:8px 8px 6px}
+.bsc-fila .bsc-caja{flex:1;min-width:0;margin:0}
+.pcr{flex:none;display:flex;align-items:center;gap:6px;max-width:45%;padding:0 10px;border:1px solid var(--line);border-radius:8px;
+  background:var(--bg);color:var(--mute);font:13px var(--sans);cursor:pointer;position:relative}
+.pcr[hidden]{display:none}
+.pcr:hover,.pcr:focus-visible{border-color:var(--accent);color:var(--fg);outline:none}
+.pcr svg{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pcr span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pcr.on{color:var(--fg)}
+.pcr-punto{width:7px;height:7px;flex:none;border-radius:50%;background:var(--ok)}
+.pcr.cargando{opacity:.6;cursor:progress}
+/* Con el botón de la PC al lado no entra el atajo: queda en el tooltip de «Buscar». */
+.bsc-fila:has(.pcr:not([hidden])) .bsc-caja kbd{display:none}

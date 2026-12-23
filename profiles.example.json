@@ -1,0 +1,18 @@
+{
+  "profiles": [
+    {
+      "name": "Trabajo",
+      "label": "TRABAJO",
+      "configDir": "~/.claude",
+      "color": "#ff8a3d",
+      "extraEnv": {}
+    },
+    {
+      "name": "Personal",
+      "label": "PERSONAL",
+      "configDir": "~/.claude-personal",
+      "color": "#4fb3ff",
+      "extraEnv": {}
+    }
+  ]
+}

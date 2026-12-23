@@ -1,0 +1,10 @@
+/* ---------- menú contextual */
+.menu{position:fixed;z-index:100;min-width:220px;background:var(--menu-bg);border:1px solid var(--menu-line);border-radius:8px;padding:4px;box-shadow:0 12px 32px rgba(0,0,0,.5);font-size:13px}
+.menu .it{display:flex;align-items:center;gap:10px;height:30px;padding:0 10px;border-radius:5px;cursor:pointer;position:relative;white-space:nowrap}
+.menu .it:hover,.menu .it.open{background:var(--sel)}
+.menu .it .k{margin-left:auto;color:var(--dim);font:11px var(--mono);padding-left:16px}
+.menu .it.danger{color:#ff8a94}
+.menu .it.off{opacity:.4;pointer-events:none}
+.menu .it .sq{width:10px;height:10px;border-radius:3px;flex:none}
+.menu .sep{height:1px;background:var(--line);margin:4px 2px}
+.menu .hd{padding:6px 10px 4px;font:700 10.5px var(--sans);letter-spacing:.6px;text-transform:uppercase;color:var(--dim);max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

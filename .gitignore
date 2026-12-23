@@ -1,0 +1,37 @@
+# ---- Nada de cada máquina entra al repositorio: tiene claves, sesiones o datos de cuentas.
+.runtime*/
+profiles.json
+profiles.*.json
+!profiles.example.json
+settings.json
+.env
+.env.*
+*.local.*
+
+# ---- Binarios que salen de compilar (el servicio instalado y las copias de trabajo).
+/claude-manager
+/claude-manager.*
+/dist/
+/claude-manager-nativa*
+/capturas/
+/sombreadores/
+*.apk
+*.aab
+
+# ---- Estado del flujo de historias de Claude Code y restos de trabajo local.
+.project-lifecycle/
+*.bak*
+*.log
+*.test
+*.out
+coverage.*
+
+# ---- Editores y sistema.
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# ---- Dependencias de la isla del chat (se compila a internal/web/static/chat, que sí se versiona).
+web/chat/node_modules/

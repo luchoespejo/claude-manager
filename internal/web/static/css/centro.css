@@ -1,0 +1,40 @@
+/* ---------- centro */
+.center{flex:1;display:flex;flex-direction:column;min-width:0}
+.tabs{height:38px;flex:none;display:flex;align-items:stretch;gap:3px;padding:5px 8px 0;background:var(--panel);border-bottom:1px solid var(--line);overflow-x:auto;overflow-y:hidden}
+.tabs::-webkit-scrollbar{height:4px}
+.tab{display:flex;align-items:center;gap:7px;padding:0 10px 0 12px;border:1px solid transparent;border-bottom:0;border-radius:10px 10px 0 0;font:600 12.5px var(--sans);color:var(--mute);cursor:pointer;white-space:nowrap;max-width:240px;position:relative}
+.tab:hover{color:var(--fg);background:var(--hover)}
+.tab.sel{color:var(--fg);font-weight:700;background:color-mix(in srgb,var(--sc,var(--accent)) 14%,var(--bg));border-color:color-mix(in srgb,var(--sc,var(--accent)) 45%,var(--line))}
+.tab .x{opacity:.35;border:0;background:transparent;cursor:pointer;color:var(--mute);padding:0 2px;font-size:14px;line-height:1}
+.tab:hover .x,.tab.sel .x,.tab .x:focus-visible{opacity:.9}
+.tab .nm{overflow:hidden;text-overflow:ellipsis}
+.stage{flex:1;min-height:0;position:relative;background:var(--bg)}
+.grid{position:absolute;inset:0;display:grid;gap:6px;padding:6px}
+.pane{isolation:isolate;position:relative;display:flex;flex-direction:column;min-width:0;min-height:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--term-bg)}
+.single .pane{border:0;border-radius:14px}
+/* El color propio de cada sesión (--sc) enmarca la terminal en la que se escribe: si te equivocás de ventana, el marco lo delata
+   antes de teclear. Es un overlay y no un borde para que también valga con una sola terminal (sin borde) y no la achique. */
+.pane::after{content:'';position:absolute;inset:0;border:2px solid var(--sc,var(--accent));border-radius:inherit;pointer-events:none;z-index:6;opacity:0}
+.pane.focus::after,.single .pane::after{opacity:1}
+.phd{height:48px;flex:none;display:flex;align-items:center;gap:12px;padding:0 10px 0 12px;background:var(--panel);border-bottom:1px solid var(--line);font:600 12px var(--sans);color:var(--mute);cursor:pointer}
+.phd b{color:var(--fg);font-weight:700;font-size:16px}
+.phd .av{width:30px;height:30px;border-radius:8px;background:var(--sc,var(--accent));color:#0b0e14;font:800 16px var(--sans);display:flex;align-items:center;justify-content:center;flex:none}
+.phd .cw{font:12.5px var(--mono);color:var(--mute)}
+.phd .cpath{height:34px;min-width:34px}
+/* La cabecera tiene más cosas que ancho cuando el panel ocupa media pantalla o un cuarto: en vez de cortar lo de la derecha, se van
+   soltando de lo menos a lo más importante (ruta, etiqueta de la cuenta, estado). El nombre, la rama y los botones se quedan. */
+.pane{container-type:inline-size}
+.phd .prof{flex:none}
+@container (max-width:900px){.phd .cw,.phd .prof{display:none}}
+@container (max-width:680px){.phd .st{display:none}}
+@container (max-width:520px){.phd{gap:8px;padding-right:6px}.phd .av{display:none}}
+.phd .cpath.ok{color:var(--ok)}
+.term{flex:1;min-height:0}
+/* El margen va en .xterm y no en .term: FitAddon mide el contenedor y solo resta el padding de .xterm. Con el margen afuera calculaba
+   de más (~1 fila y ~2 columnas) y la última fila se metía en el margen, pegada al borde del panel. */
+.term .xterm{height:100%;padding:4px 10px 10px 6px}
+.hidden-terms{position:absolute;width:0;height:0;overflow:hidden;visibility:hidden}
+.empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--mute);padding:16px}
+.empty h2{margin:0;font:700 18px var(--sans);color:var(--fg)}
+.empty p{margin:0;max-width:420px;text-align:center;line-height:1.5}
+kbd{font:600 11px var(--mono);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:1px 5px;color:var(--fg)}

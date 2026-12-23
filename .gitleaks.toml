@@ -1,0 +1,11 @@
+# Falsos positivos conocidos: ninguno es una credencial.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Conversación grabada para los tests (los api_message_id no son claves), librerías minificadas y una cookie inventada"
+paths = [
+  '''web/chat/src/fixtures/eventos\.ndjson$''',
+  '''internal/web/static/vendor/xterm/.*\.js$''',
+]
+regexes = ['''SESION123''']

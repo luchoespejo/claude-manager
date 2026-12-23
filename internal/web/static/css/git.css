@@ -1,0 +1,33 @@
+/* ---------- git (mismo orden que Alethe: repo, rama, commit, cambios, entrantes, grafo) */
+.g-head{display:flex;align-items:center;gap:4px;padding:6px 6px 6px 12px;border-bottom:1px solid var(--line)}
+.g-head .rn{font:700 13px var(--sans);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.g-branch{display:flex;align-items:center;gap:8px;padding:8px 12px;font:600 12.5px var(--mono);border-bottom:1px solid var(--line)}
+.g-branch .up{color:var(--mute);font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
+.g-branch .ab{display:inline-flex;gap:6px;font-weight:600}
+.g-branch .ab b{font-weight:600}.g-branch .ab .o{color:var(--ok)}.g-branch .ab .i{color:var(--warn)}
+.g-commit{padding:10px 12px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+.g-commit textarea{resize:vertical;min-height:54px;max-height:200px;font:12.5px/1.45 var(--mono);user-select:text}
+.g-commit .row{display:flex;gap:6px;align-items:center}
+.g-commit .primary{flex:1;justify-content:center}
+.g-commit .primary[disabled]{opacity:.5;cursor:default}
+.g-sec{border-bottom:1px solid var(--line)}
+.g-sh{display:flex;align-items:center;gap:6px;height:30px;padding:0 6px 0 8px;cursor:pointer;font:700 11px var(--sans);letter-spacing:.6px;text-transform:uppercase;color:var(--mute)}
+.g-sh:hover{background:var(--hover)}
+.g-sh .chev{width:13px;height:13px;stroke:var(--mute);fill:none;stroke-width:2;transition:transform .12s}
+.g-sec.closed .chev{transform:rotate(-90deg)}
+.g-sec.closed .g-sb{display:none}
+.g-sh .n{font:600 11px var(--mono);color:var(--dim);text-transform:none;letter-spacing:0;background:var(--panel2);border-radius:8px;padding:0 6px}
+.g-sh .acts{margin-left:auto;display:flex;gap:2px;opacity:0}
+.g-sh:hover .acts{opacity:1}
+.g-sb{padding:0 6px 6px}
+.g-row{display:flex;align-items:center;gap:6px;height:24px;padding-right:4px;border-radius:5px;cursor:pointer;font:12.5px var(--mono);white-space:nowrap}
+.g-row:hover{background:var(--hover)}
+.g-row .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.g-row .dir{color:var(--mute)}
+.g-row .acts{display:none;gap:1px}
+.g-row:hover .acts{display:flex}
+.g-row .acts button{height:20px;min-width:20px;padding:0 4px;font-size:13px}
+.g-row .st{width:14px;text-align:center;font-weight:700;flex:none}
+.g-row .tw{width:12px;flex:none;color:var(--dim);font-size:10px;text-align:center}
+.st.C{color:var(--bad)}
+.g-empty{padding:8px 12px 12px;color:var(--mute);font-size:12.5px}

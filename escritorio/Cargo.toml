@@ -1,0 +1,38 @@
+[package]
+name = "claude-manager-escritorio"
+version = "0.1.0"
+edition = "2024"
+license = "AGPL-3.0-or-later"
+publish = false
+
+[dependencies]
+gpui = "=0.3.0"
+gpui_platform = { version = "=0.3.0", features = ["wayland", "x11"] }
+# La copia de tty7 del motor de Alacritty: calcula bien el ancho de los emojis con variante (⚠️ ❤️, si no la línea se corre) y no
+# se cae con programas que abren muchos modos de teclado. Volver a la publicada cuando esos arreglos lleguen allá.
+alacritty_terminal = { git = "https://github.com/l0ng-ai/alacritty", rev = "fe249ca805b4813940fbaee3974357b7e73df30a" }
+anyhow = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+ureq = { version = "3", default-features = false, features = ["json"] }
+futures = "0.3"
+async-tungstenite = "0.35.0"
+smol = "2.0.2"
+pulldown-cmark = { version = "0.13.6", default-features = false }
+qrcodegen = "1.8.0"
+
+[build-dependencies]
+winresource = "0.1"
+
+# Un unwrap que falla cierra la ventana entera. En los tests se puede (clippy.toml).
+[lints.clippy]
+unwrap_used = "warn"
+too_many_lines = "warn"
+
+# Las dependencias se optimizan también al desarrollar: sin esto el dibujado va lento y la medición engaña.
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.release]
+lto = "thin"
+strip = true
