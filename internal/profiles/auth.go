@@ -39,23 +39,26 @@ func Auth(p Profile) (AuthInfo, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, bin, "auth", "status", "--json")
-	cmd.Env = append(os.Environ(), "CLAUDE_CONFIG_DIR="+p.ConfigDir)
-	out, err := cmd.Output()
-	if err != nil {
-		return AuthInfo{}, err
-	}
+	cmd.Env = withConfigDir(os.Environ(), p)
+	out, runErr := cmd.Output()
 	var raw struct {
 		LoggedIn bool   `json:"loggedIn"`
 		Email    string `json:"email"`
 		OrgName  string `json:"orgName"`
 		Sub      string `json:"subscriptionType"`
 	}
+	// Sin sesión iniciada claude contesta igual, pero sale con error: manda lo que dijo, no el código de salida.
 	if err := json.Unmarshal(out, &raw); err != nil {
+		if runErr != nil {
+			return AuthInfo{}, runErr
+		}
 		return AuthInfo{}, err
 	}
 	info := AuthInfo{Plan: raw.Sub, Email: raw.Email, Org: raw.OrgName, Logged: raw.LoggedIn, at: time.Now()}
-	authMu.Lock()
-	authCache[p.ConfigDir] = info
-	authMu.Unlock()
+	if info.Logged { // si falta iniciar sesión no se guarda: recién hecho el /login seguiría diciendo que falta
+		authMu.Lock()
+		authCache[p.ConfigDir] = info
+		authMu.Unlock()
+	}
 	return info, nil
 }

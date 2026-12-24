@@ -94,16 +94,16 @@ func Catalog(configDir string) (models []Option, current string, fetched int64, 
 // Aliases es la lista de una cuenta que nunca abrió claude (sin catálogo): los alias base más los modelos extra que la
 // cuenta guarda en .claude.json, limitados por availableModels del settings.json si existe. También devuelve el modelo
 // que la cuenta tiene elegido.
-func Aliases(configDir string) (models []Option, current string) {
+func Aliases(p model.Profile) (models []Option, current string) {
 	var settings struct {
 		Model           string   `json:"model"`
 		AvailableModels []string `json:"availableModels"`
 	}
-	readJSONFile(filepath.Join(configDir, "settings.json"), &settings)
+	readJSONFile(filepath.Join(p.ConfigDir, "settings.json"), &settings)
 	var state struct {
 		Extra []Option `json:"additionalModelOptionsCache"`
 	}
-	readJSONFile(filepath.Join(configDir, ".claude.json"), &state)
+	readJSONFile(p.StateFile(), &state)
 
 	list := []Option{
 		{Value: "opus", Label: "Opus", Description: "La última versión de Opus", Section: "main"},

@@ -9,6 +9,10 @@ respaldo donde la nativa no esté instalada.
 
 En **Ajustes › Acerca de** se ve qué versión corre la ventana, cuál el servidor y con qué está hecho todo.
 
+Cuando se publica una versión nueva, su número aparece al lado de «Ajustes» en la ventana, y en el celular un punto en el engranaje y una fila arriba
+de Ajustes con la descarga. No se instala sola. Para saberlo, el servidor le pregunta a GitHub como mucho dos veces por día, sin mandar datos tuyos;
+si compilaste el programa vos, no pregunta.
+
   - Izquierda: workspaces con sus sesiones. Cada sesión tiene su carpeta y su cuenta. Se pueden
     arrastrar entre workspaces, y el estado (trabajando, terminó, te espera) se ve en el punto de color.
   - Derecha: Git, Archivos, Notas por workspace y la ficha de la sesión (modelo y contexto usado).
@@ -110,7 +114,11 @@ Usa [GitHub CLI](https://cli.github.com) (`gh`) con la sesión que ya tengas ini
 
 ## Recursos por sesión
 
-Un botón en la barra superior muestra la RAM total de las sesiones. Abierto, lista cada sesión con su RAM, CPU y cuántos procesos (y MCP) tiene, marca las que pasan de 2,5 GB y avisa si Whisper está cargado. El servidor lo mide bajo demanda leyendo `/proc` (solo Linux por ahora). Ver `recursos.go`.
+Un botón en la barra superior muestra la RAM total de las sesiones. Abierto, lista cada sesión con su RAM, CPU y cuántos procesos (y MCP) tiene, marca las que pasan del tope y dice si Whisper está cargado. Las columnas muestran la última hora de cada una y, si viene creciendo, cuánto subió.
+
+El servidor mide cuando alguien mira el panel y, además, una vez por minuto. Si una sesión se queda por encima del tope en dos mediciones seguidas,
+avisa en la ventana, en el escritorio y en el celular, según lo elegido en **Ajustes › Avisos**. No repite el aviso hasta que baje del 90 % del tope. De
+fábrica son 2,5 GB. La historia vive en memoria: se pierde al reiniciar el servidor. Linux y Windows. Ver `internal/resources` y `recursos.go`.
 
 ## App del celular (Flutter)
 

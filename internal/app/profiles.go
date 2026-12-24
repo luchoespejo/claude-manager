@@ -41,6 +41,9 @@ func (a *App) apiProfiles(w http.ResponseWriter, r *http.Request) {
 		if store.IsExtra(p.Name) {
 			m["extra"] = "1" // se puede quitar desde la interfaz
 		}
+		if p.Implicit {
+			m["implicit"] = "1" // no está en ningún archivo
+		}
 		if profiles.IsDefaultConfigDir(p.ConfigDir) {
 			m["default"] = "1" // la que usa `claude` sin CLAUDE_CONFIG_DIR
 		}

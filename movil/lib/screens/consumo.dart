@@ -59,7 +59,11 @@ class Consumo extends StatelessWidget {
                 Expanded(child: Text(T.consumoTitulo, style: tt.titleLarge)),
                 IconButton(
                   tooltip: T.ajustes,
-                  icon: Icon(Icons.settings_outlined, color: C.mute),
+                  icon: Badge(
+                    isLabelVisible: controlador.versionNueva != null,
+                    backgroundColor: C.accent,
+                    child: Icon(Icons.settings_outlined, color: C.mute),
+                  ),
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder: (_) => Ajustes(

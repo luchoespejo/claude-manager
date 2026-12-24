@@ -26,6 +26,7 @@ type Config struct {
 	OnDone        bool   `json:"onDone"`        // avisar cuando termina
 	OnAttention   bool   `json:"onAttention"`   // avisar cuando te necesita
 	OnError       bool   `json:"onError"`       // avisar cuando falla
+	MemMB         int    `json:"memMb"`         // avisar si una sesión pasa de estos MB; 0 = no avisar
 	OnlyUnfocused bool   `json:"onlyUnfocused"` // la notificación del escritorio solo si no estás mirando la ventana
 	Phone         bool   `json:"phone"`         // aviso al celular por ntfy
 	NtfyServer    string `json:"ntfyServer"`
@@ -35,7 +36,7 @@ type Config struct {
 
 // Defaults es la configuración inicial: avisos del escritorio activos y el celular apagado.
 func Defaults() Config {
-	return Config{Native: true, OnDone: true, OnAttention: true, OnError: true, OnlyUnfocused: true,
+	return Config{Native: true, OnDone: true, OnAttention: true, OnError: true, MemMB: 2560, OnlyUnfocused: true,
 		NtfyServer: "https://ntfy.sh", PhoneDetail: true}
 }
 
@@ -51,13 +52,16 @@ func (c *Config) Validate() error {
 	if !ntfyTopicRe.MatchString(c.NtfyTopic) {
 		return errors.New("el tema de ntfy solo admite letras, números, guion y guion bajo")
 	}
+	if c.MemMB != 0 && (c.MemMB < 256 || c.MemMB > 1<<20) {
+		return errors.New("el tope de memoria va de 256 MB a 1 TB, o 0 para no avisar")
+	}
 	if c.Phone && c.NtfyTopic == "" {
 		return errors.New("falta el tema de ntfy")
 	}
 	return nil
 }
 
-// Wants dice si el tipo de aviso (done, attention, error) está activado.
+// Wants dice si el tipo de aviso (done, attention, error, memory) está activado.
 func (c Config) Wants(kind string) bool {
 	switch kind {
 	case "done":
@@ -66,13 +70,15 @@ func (c Config) Wants(kind string) bool {
 		return c.OnAttention
 	case "error":
 		return c.OnError
+	case "memory":
+		return c.MemMB > 0
 	}
 	return true
 }
 
 var (
-	phoneTags    = map[string]string{"done": "white_check_mark", "attention": "warning", "error": "x", "jira": "ticket"}
-	phoneGeneric = map[string]string{"done": "Una sesión de Claude terminó", "attention": "Una sesión de Claude te necesita", "error": "Una sesión de Claude falló", "jira": "Hay novedades en Jira"}
+	phoneTags    = map[string]string{"done": "white_check_mark", "attention": "warning", "error": "x", "jira": "ticket", "memory": "warning"}
+	phoneGeneric = map[string]string{"done": "Una sesión de Claude terminó", "attention": "Una sesión de Claude te necesita", "error": "Una sesión de Claude falló", "jira": "Hay novedades en Jira", "memory": "Una sesión de Claude usa mucha memoria"}
 )
 
 // Desktop usa la notificación del sistema. Una que falla nunca tira el servidor.

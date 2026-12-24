@@ -10,9 +10,6 @@ Lo que viene, en orden de prioridad. Es una guía, no una promesa: se reordena s
 
 ## Corto plazo: liviano y estable
 
-- **`/api/state` más chico.** Hoy lleva unos 290 KB por los workers del orquestador. Mandar un resumen y pedir el detalle de un job solo cuando se abre.
-- **Consumo por sesión con historial corto** (últimas horas), para ver qué sesión crece de a poco.
-- **Aviso de consumo alto** (una sesión pasa de un tope) como notificación.
 - **Dictado del celular:** mostrar «la PC está transcribiendo» con botón de cancelar cuando Groq falla y se cae al Whisper local, y bajar el modelo local por defecto a uno más liviano para CPU.
 
 ## Mediano plazo: ordenar el código

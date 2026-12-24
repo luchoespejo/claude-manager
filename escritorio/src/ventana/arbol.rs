@@ -76,6 +76,11 @@ impl Ventana {
     }
 
     pub(super) fn arbol(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let a_la_derecha = self.cartel_publicada(cx).unwrap_or_else(|| {
+            let apagado = cx.global::<Tema>().apagado;
+            let atajo = div().flex_none().text_size(med(11.)).text_color(apagado).child("Ctrl+,");
+            atajo.into_any_element()
+        });
         let filas: Vec<AnyElement> = self.estado.workspaces.iter().flat_map(|w| self.workspace(w, cx)).collect();
         let servicios = self.servicios(cx);
         let t = cx.global::<Tema>();
@@ -149,7 +154,7 @@ impl Ventana {
                     fila("ajustes".into(), med(30.), med(8.), self.centro == Centro::Ajustes, t)
                         .child(icono("ajustes", t.apagado).size(med(15.)))
                         .child(nombre(tr!("Ajustes")))
-                        .child(div().flex_none().text_size(med(11.)).text_color(t.apagado).child("Ctrl+,"))
+                        .child(a_la_derecha)
                         .on_click(cx.listener(|v, _, window, cx| v.ver_ajustes(window, cx))),
                 ),
             )

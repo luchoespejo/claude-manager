@@ -18,6 +18,7 @@ func TestAlertsValidate(t *testing.T) {
 		"servidor sin esquema": func(c *Config) { c.NtfyServer = "ntfy.sh" },
 		"servidor file://":     func(c *Config) { c.NtfyServer = "file:///etc/passwd" },
 		"tema con barra":       func(c *Config) { c.NtfyTopic = "a/b" },
+		"tope negativo":        func(c *Config) { c.MemMB = -1 },
 		"celular sin tema":     func(c *Config) { c.Phone = true },
 	} {
 		c := Defaults()

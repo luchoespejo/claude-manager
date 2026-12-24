@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"runtime/debug"
 
 	"github.com/luchoespejo/claude-manager/internal/commands"
 	"github.com/luchoespejo/claude-manager/internal/recent"
@@ -120,7 +121,7 @@ func (a *App) pageHandler(name string) http.HandlerFunc {
 	}
 }
 
-// apiVersion: huella de la página. Si el servidor tiene una versión nueva de la app del celular, ésta se
+// apiVersion: huella de la página y última versión publicada (cada quien la compara con la suya). Si el servidor tiene una versión nueva de la app del celular, ésta se
 // recarga sola (las sesiones siguen vivas en la PC).
 func (a *App) apiVersion(w http.ResponseWriter, r *http.Request) {
 	page := "index.html"
@@ -129,7 +130,12 @@ func (a *App) apiVersion(w http.ResponseWriter, r *http.Request) {
 	}
 	b, _ := staticFS.ReadFile("static/" + page)
 	h := sha256.Sum256(b)
-	writeJSON(w, map[string]string{"build": hex.EncodeToString(h[:6])})
+	out := map[string]string{"build": hex.EncodeToString(h[:6])}
+	// Quien compila por su cuenta ya sabe qué tiene: solo se pregunta desde una versión publicada.
+	if info, _ := debug.ReadBuildInfo(); compiled(info).Version != "" {
+		out["latest"] = a.latest.get(r.Context(), releasesURL)
+	}
+	writeJSON(w, out)
 }
 
 func (a *App) manifest(w http.ResponseWriter, r *http.Request) {

@@ -9,6 +9,8 @@ import 'idioma.dart';
 import 'modelos.dart';
 import 'modelos_orq.dart';
 import 'registro.dart';
+import 'textos.dart';
+import 'version.dart';
 
 /// La persona no se identificó cuando la app se lo pidió (huella): no es un error, simplemente no se aprueba.
 class SinConfirmar implements Exception {
@@ -23,6 +25,7 @@ class Controlador extends ChangeNotifier {
     this.esperaBase = const Duration(seconds: 2),
     Guardado? guardado,
     this.cuentasCada = const Duration(seconds: 60),
+    this.version = T.numeroVersion,
   }) : _guardado = guardado ?? GuardadoPrefs();
 
   final Api api;
@@ -32,6 +35,10 @@ class Controlador extends ChangeNotifier {
   /// Las cuentas y el consumo cambian despacio: no hace falta pedirlos en cada aviso del servidor.
   final Duration cuentasCada;
   DateTime? _cuentasPedidasAl;
+
+  /// La de esta app, y la publicada si es más nueva. La PC se la pregunta a GitHub y la guarda: acá solo se lee.
+  final String version;
+  String? versionNueva;
   String? _ultimoGuardado;
 
   /// Se consulta antes de aprobar algo (permiso o respuesta). Con huella activada pide identificarse; por defecto deja pasar.
@@ -197,7 +204,18 @@ class Controlador extends ChangeNotifier {
   /// El consumo y las cuentas se piden a la vez, y cada uno por su lado: si uno falla, el otro igual se actualiza y se
   /// queda con lo último que se supo del que falló.
   Future<void> _refrescarCuentas() =>
-      Future.wait([_pedirConsumo(), _pedirCuentas()]);
+      Future.wait([_pedirConsumo(), _pedirCuentas(), _pedirVersion()]);
+
+  Future<void> _pedirVersion() async {
+    if (version.isEmpty) return;
+    try {
+      final v = await api.obtener('/api/version');
+      final n = v is Map ? v['latest'] : null;
+      if (n is String) versionNueva = versionMasNueva(n, version) ? n : null;
+    } catch (_) {
+      // se queda con lo último que se supo
+    }
+  }
 
   Future<void> _pedirConsumo() async {
     try {

@@ -7,7 +7,7 @@
 A Go server keeps your sessions alive. A native Rust window and an Android app show them.<br>
 Close the window, switch accounts or carry on from your phone, and Claude keeps working.
 
-[![Download](https://img.shields.io/badge/download-v0.4.1-2ea44f)](https://github.com/luchoespejo/claude-manager/releases/latest)
+[![Download](https://img.shields.io/badge/download-v0.5.0-2ea44f)](https://github.com/luchoespejo/claude-manager/releases/latest)
 ![Server](https://img.shields.io/badge/server-Go-00ADD8?logo=go&logoColor=white)
 ![Window](https://img.shields.io/badge/window-Rust%20%2B%20GPUI-B7410E?logo=rust&logoColor=white)
 ![Phone](https://img.shields.io/badge/phone-Flutter-02569B?logo=flutter&logoColor=white)
@@ -127,7 +127,7 @@ The server only listens on `127.0.0.1`. The phone comes in through a single filt
 
 ## Install
 
-You need [Claude Code](https://claude.com/claude-code), signed in on every account. Everything is in the
+You need [Claude Code](https://claude.com/claude-code). Everything is in the
 [latest release](https://github.com/luchoespejo/claude-manager/releases/latest).
 
 **Linux.** Extract it into a folder that will stay put, because the service runs from there:
@@ -142,7 +142,9 @@ warns you the first time, and **More info → Run anyway** continues.
 
 **Android.** Install `claude-manager.apk` and link it from **Ajustes › Celular y remoto** (settings, phone and remote) on your computer.
 
-Then list your accounts in `~/.config/claude-manager/profiles.json` (on Windows, `%AppData%\claude-manager\profiles.json`):
+When you open it, the account you already use with Claude Code is there. Add the others in **Settings › Claude accounts**.
+
+If you'd rather list them in a file, it goes in `~/.config/claude-manager/profiles.json` (on Windows, `%AppData%\claude-manager\profiles.json`):
 
 ```json
 { "profiles": [

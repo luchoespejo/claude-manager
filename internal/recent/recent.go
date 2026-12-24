@@ -27,7 +27,7 @@ func isDir(p string) bool {
 
 // knownDirs son las carpetas que la cuenta ya conoce (las de sus proyectos) y que todavía existen.
 func knownDirs(p model.Profile) []string {
-	b, err := os.ReadFile(filepath.Join(p.ConfigDir, ".claude.json"))
+	b, err := os.ReadFile(p.StateFile())
 	if err != nil {
 		return nil
 	}
@@ -139,8 +139,8 @@ func SuggestProfile(ps []model.Profile, cwd string) string {
 
 // Trusted dice si Claude Code ya tiene aceptado el diálogo de confianza para esa carpeta o alguna de las de arriba, según lo
 // que guarda en la carpeta de la cuenta. Lee solo ese dato de cada proyecto.
-func Trusted(configDir, dir string) bool {
-	b, err := os.ReadFile(filepath.Join(configDir, ".claude.json"))
+func Trusted(p model.Profile, dir string) bool {
+	b, err := os.ReadFile(p.StateFile())
 	if err != nil {
 		return false
 	}

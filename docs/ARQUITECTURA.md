@@ -97,7 +97,7 @@ Los archivos de `internal/app/` se agrupan así:
 
 | Tema | Archivos | Qué hace |
 |---|---|---|
-| Arranque | `app.go`, `http.go`, `install.go`, `open.go`, `system.go`, `about.go` | Flags, rutas HTTP, instalación como servicio, abrir la ventana, reinicio y versión |
+| Arranque | `app.go`, `http.go`, `install.go`, `open.go`, `system.go`, `about.go`, `latest.go` | Flags, rutas HTTP, instalación como servicio, abrir la ventana, reinicio, versión y aviso de versión nueva |
 | Sesiones | `session.go`, `store.go`, `sessions_api.go`, `workspaces.go`, `ws.go` | La sesión (une `term`, `activity` y `launch`), el estado guardado, su API y los WebSocket |
 | Hooks de Claude | `hook.go`, `statusline.go`, `perms.go`, `alerts.go` | Eventos que Claude manda al servidor: estado, permisos y avisos |
 | Cuentas | `profiles.go`, `models_http.go`, `settings.go`, `library.go` | Cuentas, modelos, ajustes y valores de fábrica |
@@ -131,7 +131,7 @@ El servidor la busca al lado suyo (`claude-manager-nativa`), después en el `PAT
 - **Hooks:** cada sesión arranca con hooks de Claude Code que le avisan al servidor (`SessionStart`, `UserPromptSubmit`, `PostToolUse`, `Stop`,
   `Notification`, permisos). De ahí salen los estados *trabajando*, *terminó* y *te espera*.
 - **Chat del celular:** `/ws/chat` lee en vivo el `.jsonl` de la conversación que Claude escribe en disco.
-- **Estado liviano:** el celular pide `/api/state?lite=1`, sin los workers del orquestador.
+- **Estado liviano:** la ventana y el celular piden `/api/state?lite=1`, sin los workers del orquestador, que pesan cientos de KB.
 
 ## Los dos idiomas
 

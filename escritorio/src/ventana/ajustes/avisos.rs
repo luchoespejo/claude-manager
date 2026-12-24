@@ -1,6 +1,12 @@
 //! Cuándo avisar y por dónde.
 use super::*;
-use crate::piezas::{Llave, ajuste, chico, llave, subtitulo};
+use crate::{
+    menu::Item,
+    piezas::{Llave, ajuste, chico, desplegable, llave, subtitulo},
+    ventana::consumo::memoria,
+};
+
+const TOPES: [u32; 6] = [1024, 1536, 2560, 4096, 6144, 8192]; // MB
 
 /// Clave en el servidor, título y detalle.
 pub(super) const LLAVES: [(&str, &str, &str); 7] = [
@@ -23,6 +29,7 @@ impl Ventana {
         let si = |k: &str| d.alerts.get(k).is_some_and(|v| v == true);
         let texto = |k: &str| d.alerts.get(k).and_then(Value::as_str).unwrap_or_default().to_string();
         let (servidor, canal) = (texto("ntfyServer"), texto("ntfyTopic"));
+        let tope = d.alerts.get("memMb").and_then(Value::as_u64).unwrap_or_default() as u32;
         let una = |i: usize| {
             let (clave, titulo, detalle) = LLAVES[i];
             let l = Llave {
@@ -66,6 +73,12 @@ impl Ventana {
             .flex_col()
             .px_5()
             .children((0..3).map(una))
+            .child(ajuste(
+                tr!("Cuando una sesión usa mucha memoria"),
+                tr!("Cuenta también lo que lanzó: MCP, tests, servidores. Avisa si se queda arriba más de un minuto."),
+                self.elegir_tope(tope, cx),
+                t,
+            ))
             .child(subtitulo(tr!("En esta PC")))
             .children((3..5).map(una))
             .child(subtitulo(tr!("En el celular")))
@@ -79,15 +92,40 @@ impl Ventana {
             .into_any_element()
     }
 
+    fn elegir_tope(&self, tope: u32, cx: &Context<Self>) -> Stateful<Div> {
+        let nombre = |mb: u32| match mb {
+            0 => tr!("No avisar").to_string(),
+            _ => trf!("Más de {}", "Over {}", memoria(mb as f32)),
+        };
+        desplegable("av-memoria", "", nombre(tope), cx.global::<Tema>()).on_click(cx.listener(
+            move |v, e: &gpui::ClickEvent, window, cx| {
+                let items = [0]
+                    .into_iter()
+                    .chain(TOPES)
+                    .map(|mb| {
+                        let poner = move |v: &mut Self, _: &mut Window, cx: &mut Context<Self>| v.guardar_aviso("memMb", mb.into(), cx);
+                        Item::new(nombre(mb), poner).marcado(mb == tope)
+                    })
+                    .collect();
+                v.abrir_menu(tr!("Memoria de una sesión").into(), items, e.position(), window, cx);
+            },
+        ))
+    }
+
     fn poner_aviso(&mut self, clave: &'static str, cx: &mut Context<Self>) {
-        let Some(Ok(d)) = &mut self.pantalla.datos else { return };
+        let Some(Ok(d)) = &self.pantalla.datos else { return };
         let si = !d.alerts.get(clave).is_some_and(|v| v == true);
-        d.alerts.insert(clave.into(), si.into());
+        self.guardar_aviso(clave, si.into(), cx);
+    }
+
+    fn guardar_aviso(&mut self, clave: &'static str, valor: Value, cx: &mut Context<Self>) {
+        let Some(Ok(d)) = &mut self.pantalla.datos else { return };
+        d.alerts.insert(clave.into(), valor.clone());
         self.ajustes.alerts = serde_json::from_value(d.alerts.clone().into()).unwrap_or_default(); // los de esta ventana cambian ya
         cx.notify();
-        let cuerpo = json!({"alerts": {clave: si}});
+        let cuerpo = json!({"alerts": {clave: valor}});
         let volver = cx.weak_entity();
-        // Si no se pudo, la llave vuelve a como está en el servidor.
+        // Si no se pudo, el ajuste vuelve a como está en el servidor.
         let si_falla = move |cx: &mut Context<Self>| {
             cx.defer(move |cx| {
                 volver.update(cx, |v, cx| v.leer_ajustes(cx)).ok();

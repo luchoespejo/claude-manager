@@ -112,6 +112,7 @@ impl Nueva {
                 match (explorar, filtro.is_empty()) {
                     (true, true) => tr!("No tiene carpetas adentro. Se puede usar igual: ya está elegida."),
                     (true, false) => tr!("Ninguna carpeta de acá coincide."),
+                    (false, true) => tr!("Todavía no hay carpetas recientes. En Explorar se llega a cualquiera."),
                     _ => tr!("Ningún proyecto coincide. En Explorar se llega a cualquier carpeta."),
                 },
                 t,

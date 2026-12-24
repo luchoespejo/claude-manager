@@ -564,15 +564,21 @@ class T {
   static String get tocaParaCambiar =>
       tr('Tocá para cambiar a esta PC', 'Tap to switch to this PC');
   /// La pone scripts/empaquetar.sh; vacía es una compilación a mano.
-  static const _version = String.fromEnvironment('CM_VERSION');
-  static String get version => _version.isEmpty
+  static const numeroVersion = String.fromEnvironment('CM_VERSION');
+  static String versionNueva(String v) =>
+      tr('Hay una versión nueva: $v', 'There\'s a new version: $v');
+  static String versionNuevaDetalle(String tuya) => tr(
+    'Tenés la $tuya. Tocá para ver qué trae y bajarla.',
+    'You have $tuya. Tap to see what it brings and download it.',
+  );
+  static String get version => numeroVersion.isEmpty
       ? tr(
           'Claude Manager móvil · versión de desarrollo',
           'Claude Manager mobile · development version',
         )
       : tr(
-          'Claude Manager móvil · $_version',
-          'Claude Manager mobile · $_version',
+          'Claude Manager móvil · $numeroVersion',
+          'Claude Manager mobile · $numeroVersion',
         );
 
   // Nueva sesión

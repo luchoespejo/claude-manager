@@ -5,8 +5,10 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -21,6 +23,7 @@ import (
 type ClaudeVersion struct {
 	Installed string `json:"installed"`
 	Latest    string `json:"latest,omitempty"` // vacío si no hay nada más nuevo (o no se pudo consultar)
+	Missing   bool   `json:"missing"`          // el servidor no encuentra claude (la terminal podría: carga otro PATH)
 	CanUpdate bool   `json:"canUpdate"`        // claude lo instaló mise y mise está disponible
 }
 
@@ -65,6 +68,16 @@ func claudeViaMise() bool {
 	return strings.Contains(filepath.ToSlash(p), "/mise/")
 }
 
+// withLocalBin suma ~/.local/bin al final del PATH si no está: ahí deja claude su instalador, y el servicio se queda con el PATH
+// que había al instalarlo. Va al final para no pisar el claude que la persona ya usa.
+func withLocalBin(path, home string) string {
+	dir := filepath.Join(home, ".local", "bin")
+	if home == "" || slices.Contains(filepath.SplitList(path), dir) {
+		return path
+	}
+	return path + string(os.PathListSeparator) + dir
+}
+
 func installedClaude(ctx context.Context) string {
 	out, err := exec.CommandContext(ctx, "claude", "--version").Output()
 	if err != nil {
@@ -76,7 +89,8 @@ func installedClaude(ctx context.Context) string {
 func (a *App) apiClaudeVersion(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
 	defer cancel()
-	v := ClaudeVersion{Installed: installedClaude(ctx), CanUpdate: claudeViaMise()}
+	_, err := exec.LookPath("claude")
+	v := ClaudeVersion{Installed: installedClaude(ctx), Missing: err != nil, CanUpdate: claudeViaMise()}
 	if v.CanUpdate {
 		if out, err := exec.CommandContext(ctx, "mise", "outdated", "claude", "--json").Output(); err == nil {
 			if _, latest := parseMiseOutdated(out); latest != "" && latest != v.Installed {

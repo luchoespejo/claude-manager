@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -96,29 +97,50 @@ func (s *Store) saveExtra(ps []Profile) error {
 	return os.WriteFile(s.extraPath(), b, 0o600)
 }
 
-// Load devuelve las cuentas del archivo base más las agregadas desde la interfaz (la base gana si el nombre se repite).
-func (s *Store) Load() ([]Profile, error) {
+// ImplicitName es el nombre de la cuenta implícita. Las sesiones lo guardan: no se puede cambiar.
+const ImplicitName = "claude"
+
+// implicit es la cuenta de quien no declaró ninguna: la que Claude Code ya usa en esta PC.
+func implicit() Profile {
+	return Profile{Name: ImplicitName, Label: "Claude", Color: "#ff8a3d", ConfigDir: "~/.claude", Implicit: true}
+}
+
+// base son las cuentas del archivo. Sin archivo no hay error: alcanza con la implícita, y nadie tiene que escribir un JSON para
+// empezar. Si CPM3_PROFILES nombra uno que no está, en cambio, algo está mal puesto y se avisa.
+func (s *Store) base() ([]Profile, error) {
 	b, err := os.ReadFile(s.Path())
+	if errors.Is(err, fs.ErrNotExist) && os.Getenv("CPM3_PROFILES") == "" {
+		return []Profile{implicit()}, nil
+	}
 	if err != nil {
-		return nil, fmt.Errorf("no hay archivo de cuentas (%s): copiá profiles.example.json", s.Path())
+		return nil, fmt.Errorf("no se pudo leer el archivo de cuentas: %w", err)
 	}
 	var data file
 	if err := json.Unmarshal(b, &data); err != nil {
-		return nil, fmt.Errorf("archivo de cuentas inválido: %w", err)
+		return nil, fmt.Errorf("archivo de cuentas inválido (%s): %w", s.Path(), err)
+	}
+	return data.Profiles, nil
+}
+
+// Load devuelve las cuentas del archivo base más las agregadas desde la interfaz (la base gana si el nombre se repite).
+func (s *Store) Load() ([]Profile, error) {
+	ps, err := s.base()
+	if err != nil {
+		return nil, err
 	}
 	for _, e := range s.loadExtra() {
 		dup := false
-		for _, p := range data.Profiles {
+		for _, p := range ps {
 			dup = dup || p.Name == e.Name
 		}
 		if !dup {
-			data.Profiles = append(data.Profiles, e)
+			ps = append(ps, e)
 		}
 	}
-	for i := range data.Profiles {
-		data.Profiles[i].ConfigDir = Expand(data.Profiles[i].ConfigDir)
+	for i := range ps {
+		ps[i].ConfigDir = Expand(ps[i].ConfigDir)
 	}
-	return data.Profiles, nil
+	return ps, nil
 }
 
 func (s *Store) Get(name string) (Profile, error) {
@@ -129,6 +151,14 @@ func (s *Store) Get(name string) (Profile, error) {
 	for _, p := range ps {
 		if p.Name == name {
 			return p, nil
+		}
+	}
+	// Quien empezó sin archivo y después lo escribió tiene sesiones guardadas con la implícita: siguen con la que usa su carpeta.
+	if name == ImplicitName {
+		for _, p := range ps {
+			if IsDefaultConfigDir(p.ConfigDir) {
+				return p, nil
+			}
 		}
 	}
 	return Profile{}, fmt.Errorf("cuenta desconocida: %s", name)
@@ -157,7 +187,10 @@ func (s *Store) Add(name, label, color string, share bool) error {
 	case !colorRe.MatchString(color):
 		return inputErr("color inválido")
 	}
-	known, _ := s.Load()
+	known, err := s.Load()
+	if err != nil {
+		return err // guardarla igual la dejaría invisible: la lista entera no se puede leer
+	}
 	for _, p := range known {
 		if strings.EqualFold(p.Name, name) {
 			return ErrDuplicate
@@ -212,7 +245,7 @@ func Env(p Profile, sessionID, token string) []string {
 		}
 		env = append(env, kv)
 	}
-	env = append(env, "CLAUDE_CONFIG_DIR="+p.ConfigDir, "TERM=xterm-256color", "COLORTERM=truecolor")
+	env = append(withConfigDir(env, p), "TERM=xterm-256color", "COLORTERM=truecolor")
 	for k, v := range p.ExtraEnv {
 		env = append(env, k+"="+v)
 	}
@@ -223,6 +256,20 @@ func Env(p Profile, sessionID, token string) []string {
 		}
 	}
 	return append(env, "CPM_SESSION="+sessionID, "CPM_TOKEN="+token)
+}
+
+// withConfigDir deja en env la carpeta de esa cuenta y ninguna otra. La implícita va sin la variable (ver model.Profile).
+func withConfigDir(env []string, p Profile) []string {
+	out := make([]string, 0, len(env)+8)
+	for _, kv := range env {
+		if !strings.HasPrefix(kv, "CLAUDE_CONFIG_DIR=") {
+			out = append(out, kv)
+		}
+	}
+	if p.Implicit {
+		return out
+	}
+	return append(out, "CLAUDE_CONFIG_DIR="+p.ConfigDir)
 }
 
 // MCPFiles: el archivo común de MCP y los propios de la cuenta. Los que no existen se saltean,
@@ -239,9 +286,13 @@ func MCPFiles(p Profile) []string {
 	return out
 }
 
-// Expand resuelve variables de entorno y el ~/ inicial de una ruta.
+// Expand resuelve variables de entorno y el ~ inicial de una ruta.
 func Expand(path string) string {
 	path = os.ExpandEnv(path)
+	if path == "~" {
+		home, _ := os.UserHomeDir()
+		return home
+	}
 	if strings.HasPrefix(path, "~/") || strings.HasPrefix(path, `~\`) {
 		home, _ := os.UserHomeDir()
 		path = filepath.Join(home, path[2:])

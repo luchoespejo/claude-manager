@@ -20,6 +20,6 @@ func (a *App) apiModels(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]any{"source": "catalog", "current": current, "fetchedAt": fetched, "models": list})
 		return
 	}
-	list, current := models.Aliases(p.ConfigDir)
+	list, current := models.Aliases(p)
 	writeJSON(w, map[string]any{"source": "alias", "current": current, "models": list})
 }

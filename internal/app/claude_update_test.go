@@ -1,6 +1,21 @@
 package app
 
-import "testing"
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func TestWithLocalBin(t *testing.T) {
+	home := t.TempDir()
+	dir, sep := filepath.Join(home, ".local", "bin"), string(os.PathListSeparator)
+	if got := withLocalBin("/usr/bin", home); got != "/usr/bin"+sep+dir {
+		t.Errorf("va al final: %q", got)
+	}
+	if ya := dir + sep + "/usr/bin"; withLocalBin(ya, home) != ya {
+		t.Error("si ya está no se repite ni cambia de lugar")
+	}
+}
 
 func TestParseMiseOutdated(t *testing.T) {
 	cur, latest := parseMiseOutdated([]byte(`{"claude":{"name":"claude","requested":"latest","current":"2.1.304","latest":"2.1.319"}}`))

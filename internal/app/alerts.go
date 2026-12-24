@@ -19,6 +19,11 @@ func (a *App) alert(s *Session, kind, text string) {
 	}
 	where := s.Profile + " · " + filepath.Base(s.Cwd)
 	msg := map[string]string{"done": "✔ Terminó · " + where, "error": "✖ Falló · " + where, "attention": "❗ " + where + ": " + text}[kind]
+	a.send(cfg, kind, msg)
+}
+
+// send traduce y manda por los canales activados.
+func (a *App) send(cfg notify.Config, kind, msg string) {
 	ingles := a.ingles()
 	msg = idioma.Decir(ingles, msg)
 	if cfg.Native && !(cfg.OnlyUnfocused && a.Hub.FocusedWindows() > 0) {

@@ -7,7 +7,7 @@
 Un servidor en Go mantiene vivas tus sesiones. Una ventana nativa en Rust y una app de Android las muestran.<br>
 Cerrás la ventana, cambiás de cuenta o seguís desde el celular, y Claude sigue trabajando.
 
-[![Descargar](https://img.shields.io/badge/descargar-v0.4.1-2ea44f)](https://github.com/luchoespejo/claude-manager/releases/latest)
+[![Descargar](https://img.shields.io/badge/descargar-v0.5.0-2ea44f)](https://github.com/luchoespejo/claude-manager/releases/latest)
 ![Servidor](https://img.shields.io/badge/servidor-Go-00ADD8?logo=go&logoColor=white)
 ![Ventana](https://img.shields.io/badge/ventana-Rust%20%2B%20GPUI-B7410E?logo=rust&logoColor=white)
 ![Celular](https://img.shields.io/badge/celular-Flutter-02569B?logo=flutter&logoColor=white)
@@ -128,7 +128,7 @@ en [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md).
 
 ## Instalar
 
-Necesitás [Claude Code](https://claude.com/claude-code) instalado y con la sesión iniciada en cada cuenta. Todo está en la
+Necesitás [Claude Code](https://claude.com/claude-code) instalado. Todo está en la
 [última versión](https://github.com/luchoespejo/claude-manager/releases/latest).
 
 **Linux.** Descomprimilo en una carpeta fija, porque el servicio corre desde ahí:
@@ -143,7 +143,9 @@ vez SmartScreen avisa, y se sigue con **Más información → Ejecutar de todas 
 
 **Android.** Instalá `claude-manager.apk` y vinculalo desde **Ajustes › Celular y remoto** en la PC.
 
-Después contale tus cuentas en `~/.config/claude-manager/profiles.json` (en Windows, `%AppData%\claude-manager\profiles.json`):
+Al abrirla ya está la cuenta que usás con Claude Code. Las demás se agregan en **Ajustes › Cuentas de Claude**.
+
+Si preferís declararlas en un archivo, va en `~/.config/claude-manager/profiles.json` (en Windows, `%AppData%\claude-manager\profiles.json`):
 
 ```json
 { "profiles": [

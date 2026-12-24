@@ -84,11 +84,11 @@ func TestTrustedMiraLaCarpetaYLasDeArriba(t *testing.T) {
 		otro:                                  false,
 		filepath.Join(base, "repo-worktrees"): false,
 	} {
-		if got := Trusted(cfg, dir); got != want {
+		if got := Trusted(model.Profile{ConfigDir: cfg}, dir); got != want {
 			t.Errorf("Trusted(%q) = %v, quería %v", dir, got, want)
 		}
 	}
-	if Trusted(t.TempDir(), repo) {
+	if Trusted(model.Profile{ConfigDir: t.TempDir()}, repo) {
 		t.Error("sin archivo de la cuenta no hay confianza")
 	}
 }

@@ -56,7 +56,11 @@ Instalá `claude-manager.apk`. Android pide permiso para instalar aplicaciones q
 
 ## Tus cuentas de Claude
 
-Cada cuenta es una carpeta de configuración de Claude Code, con su propio inicio de sesión e historial. Se cuentan en un archivo:
+Cada cuenta es una carpeta de configuración de Claude Code, con su propio inicio de sesión e historial. Para empezar no hay que configurar nada:
+aparece sola la que ya usás con Claude Code, con el nombre «Claude». Las demás se agregan desde **Ajustes › Cuentas de Claude**, que crea la carpeta
+y, si querés, comparte tus skills, agentes y comandos.
+
+También se pueden declarar en un archivo, que reemplaza a la cuenta automática. Sirve para ponerles nombre y color a todas, o variables de entorno:
 
 - Linux: `~/.config/claude-manager/profiles.json`
 - Windows: `%AppData%\claude-manager\profiles.json`
@@ -76,8 +80,8 @@ Cada cuenta es una carpeta de configuración de Claude Code, con su propio inici
 | `color` | Con qué color se la reconoce |
 | `extraEnv` | Opcional: variables de entorno para sus sesiones |
 
-Si usás una sola cuenta, dejá una sola línea. Las siguientes se pueden agregar desde **Ajustes › Cuentas de Claude**, que crea la carpeta y, si
-querés, comparte tus skills, agentes y comandos.
+Una cuenta del archivo se abre con `CLAUDE_CONFIG_DIR`, y ahí Claude Code lee el `.claude.json` de adentro de esa carpeta, no `~/.claude.json`. Si
+declarás `~/.claude` después de usarla suelta, vas a tener que volver a agregar los MCP de usuario. La cuenta automática no tiene ese problema.
 
 El archivo no lleva contraseñas, pero es tuyo: no lo subas a ningún repositorio.
 
@@ -192,7 +196,8 @@ El servidor busca `claude-manager-nativa` a su lado, en el `PATH` y en `~/.local
 
 ## Si algo no anda
 
-- **«no hay archivo de cuentas»:** falta el `profiles.json` de [más arriba](#tus-cuentas-de-claude).
+- **«no se pudo leer el archivo de cuentas»** o **«archivo de cuentas inválido»:** revisá el `profiles.json` de
+  [más arriba](#tus-cuentas-de-claude). Si lo borrás, vuelve la cuenta automática.
 - **No encuentra `claude`:** el servicio no hereda nada de tu terminal, y el instalador le copia el `PATH` de ese momento. Si cambiaste `claude`
   de lugar, volvé a correr `-instalar`.
 - **Ver qué pasó, en Linux:** `journalctl --user -u claude-manager -f`.

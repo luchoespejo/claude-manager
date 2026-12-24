@@ -15,6 +15,7 @@ mod grilla;
 mod jira;
 mod lateral;
 mod novedades;
+mod primera;
 mod prs;
 mod remotas;
 mod saltar;
@@ -122,6 +123,8 @@ pub struct Ventana {
     frente: Option<(Entity<Visor>, Option<FocusHandle>)>, // con quién tenía el foco
     cierra_igual: bool,
     version_nueva: Option<PathBuf>, // en el disco hay otra: con qué se reabre
+    publicada: Option<String>,      // en internet hay una más nueva que esta
+    sin_claude: bool,               // no está instalado, o el servidor no lo encuentra
     dictado: Option<dictado::Dictado>,
     conversa: Option<conversa::Conversa>,
     vueltas: usize,      // cuántas conversaciones se empezaron
@@ -159,6 +162,7 @@ impl Ventana {
         });
         let mide = consumo::medir(serv.clone(), window, cx);
         let version = version::vigilar(window, cx);
+        let publicada = version::preguntar(serv.clone(), cx);
         // Con la ventana enfocada el servidor no manda avisos al escritorio, y el tamaño de la terminal lo pone esta ventana.
         let avisar = move |v: &mut Self, window: &mut Window, cx: &mut Context<Self>| {
             let activa = window.is_window_active();
@@ -169,6 +173,9 @@ impl Ventana {
             }
             if activa {
                 v.leer_pcs(cx); // la lista también se cambia desde la otra ventana
+                if v.sin_claude {
+                    v.buscar_claude(cx); // puede volver de instalarlo
+                }
             }
             cx.notify();
         };
@@ -230,6 +237,8 @@ impl Ventana {
             frente: None,
             cierra_igual: false,
             version_nueva: None,
+            publicada: None,
+            sin_claude: false,
             dictado: None,
             conversa: None,
             vueltas: 0,
@@ -242,10 +251,11 @@ impl Ventana {
             cortada: false,
             foco: cx.focus_handle(),
             inicio: std::env::var_os("CM_MEDIR").map(|_| inicio),
-            _tareas: vec![red, lee, mide, version],
+            _tareas: vec![red, lee, mide, version, publicada],
         };
         v.actualizar(estado, cx);
         v.leer_pcs(cx);
+        v.buscar_claude(cx);
         window.focus(&v.foco, cx);
         // Si se cierra lo que tenía el foco (la sesión que se miraba), sin esto no llegan más teclas ni andan los atajos.
         cx.on_focus_lost(window, |v, window, cx| {
@@ -262,7 +272,13 @@ impl Ventana {
             while pulsos.next().await.is_some() {
                 while pulsos.try_recv().is_ok() {}
                 let s = s.clone();
-                let pedido = async move { (s.leer::<Estado>("/api/state"), s.leer("/api/usage"), s.leer("/api/permissions")) };
+                let pedido = async move {
+                    (
+                        s.leer::<Estado>(crate::api::ESTADO),
+                        s.leer("/api/usage"),
+                        s.leer("/api/permissions"),
+                    )
+                };
                 let (e, uso, permisos) = cx.background_executor().spawn(pedido).await;
                 let vivo = this.update_in(cx, |v: &mut Self, window, cx| {
                     if let Ok(p) = permisos {
@@ -458,7 +474,7 @@ impl Ventana {
             // La sesión ya existe: si la tarjeta no se puede vincular se avisa, pero no se da por fallida.
             let ruta = format!("/api/sessions/{}/jira", nueva.id);
             let falla = jira.and_then(|j| s.enviar("PUT", &ruta, j).err());
-            Ok::<_, anyhow::Error>((nueva.id, s.leer::<Estado>("/api/state")?, falla))
+            Ok::<_, anyhow::Error>((nueva.id, s.leer::<Estado>(crate::api::ESTADO)?, falla))
         });
         cx.spawn_in(window, async move |this, cx| {
             let r = t.await;
@@ -697,18 +713,7 @@ impl Render for Ventana {
                         }),
                 )
                 .children(self.panel_abajo(&s, window, cx)),
-            _ => {
-                let t = cx.global::<Tema>();
-                derecha.child(
-                    div()
-                        .flex_1()
-                        .flex()
-                        .items_center()
-                        .justify_center()
-                        .text_color(t.apagado)
-                        .child(tr!("Elegí una sesión de la izquierda o creá una con Ctrl+Shift+N")),
-                )
-            }
+            _ => derecha.child(self.sin_sesion(cx)),
         };
         let arbol = (!self.acomodo.oculto && !self.solo).then(|| self.arbol(cx).into_any_element());
         let lateral = self.con_derecho(window);

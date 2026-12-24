@@ -94,6 +94,7 @@ class Atencion extends StatelessWidget {
             conectada: c.conectada,
             actualizando: c.actualizando,
             alAjustes: alAjustes,
+            hayVersion: c.versionNueva != null,
           ),
           _TotalAgentes(sesiones: c.estado?.sesiones ?? const []),
           Expanded(
@@ -232,6 +233,7 @@ class _Cabecera extends StatelessWidget {
     required this.conectada,
     this.actualizando = false,
     this.alAjustes,
+    this.hayVersion = false,
   });
 
   final bool conectada;
@@ -239,6 +241,7 @@ class _Cabecera extends StatelessWidget {
   /// Se ve lo último guardado y aún no llegó nada nuevo: ni «conectada» ni «sin conexión» sería cierto.
   final bool actualizando;
   final VoidCallback? alAjustes;
+  final bool hayVersion;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -267,7 +270,11 @@ class _Cabecera extends StatelessWidget {
           IconButton(
             tooltip: T.ajustes,
             onPressed: alAjustes,
-            icon: Icon(Icons.settings_outlined, size: 20, color: C.mute),
+            icon: Badge(
+              isLabelVisible: hayVersion,
+              backgroundColor: C.accent,
+              child: Icon(Icons.settings_outlined, size: 20, color: C.mute),
+            ),
             constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
           ),
       ],

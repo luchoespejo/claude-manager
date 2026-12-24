@@ -4,6 +4,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/luchoespejo/claude-manager/internal/model"
 )
 
 func write(t *testing.T, path, body string) {
@@ -36,13 +38,13 @@ func TestCatalogTakesNewestAndFilters(t *testing.T) {
 
 func TestAliasesFallback(t *testing.T) {
 	dir := t.TempDir()
-	list, cur := Aliases(dir)
+	list, cur := Aliases(model.Profile{ConfigDir: dir})
 	if len(list) != 3 || cur != "" {
 		t.Fatalf("sin archivos van los 3 alias base: %+v %q", list, cur)
 	}
 	write(t, filepath.Join(dir, ".claude.json"), `{"additionalModelOptionsCache":[{"value":"opus","label":"dup"},{"value":"extra-1","label":"Extra"},{"value":"mal id","label":"x"}]}`)
 	write(t, filepath.Join(dir, "settings.json"), `{"model":"sonnet","availableModels":["Sonnet","extra-1"]}`)
-	list, cur = Aliases(dir)
+	list, cur = Aliases(model.Profile{ConfigDir: dir})
 	if cur != "sonnet" || len(list) != 2 || list[0].Value != "sonnet" || list[1].Value != "extra-1" {
 		t.Fatalf("filtrado por availableModels: %+v %q", list, cur)
 	}

@@ -9,13 +9,47 @@ use crate::{
 };
 
 const PASO: Duration = Duration::from_secs(5);
-const MUCHO: f32 = 2560.; // MB: una sesión que pasa de acá se marca
+const HORA: usize = 60; // mediciones guardadas, una por minuto
+
+/// Cuánto subió desde la primera medición guardada, si es para mirarlo: lo que sube y baja al trabajar no cuenta.
+fn subio(hist: &[f32], mb: f32) -> Option<(f32, usize)> {
+    let primera = *hist.first()?;
+    let mas = mb - primera;
+    (hist.len() >= 5 && mas >= 300. && mas >= primera * 0.3).then_some((mas, hist.len()))
+}
+
+/// La última hora en columnas, de a dos minutos. La escala es la misma para todas las sesiones: así también se comparan entre sí.
+fn historia(g: &Gasto, mayor: f32, tope: f32, t: &Tema) -> Div {
+    let mut alturas: Vec<f32> = g.hist.rchunks(2).rev().map(|p| p.iter().copied().fold(0., f32::max)).collect();
+    alturas.push(g.mb);
+    let faltan = (HORA / 2 + 1).saturating_sub(alturas.len());
+    let ultima = alturas.len() - 1;
+    let columnas = alturas.into_iter().enumerate().map(move |(i, mb)| {
+        let c = if pasa(mb, tope) { t.aviso } else { t.acento };
+        let alto = (mb / mayor * 24.).clamp(2., 24.);
+        div().flex_1().h(med(alto)).bg(c).when(i != ultima, |d| d.opacity(0.45)) // la de ahora se distingue de lo que ya pasó
+    });
+    let vacias = (0..faltan).map(move |_| div().flex_1().h(med(2.)).bg(t.linea));
+    div()
+        .flex()
+        .flex_none()
+        .items_end()
+        .gap(gpui::px(1.))
+        .w(med(124.))
+        .h(med(24.))
+        .children(vacias)
+        .children(columnas)
+}
+
+fn pasa(mb: f32, tope: f32) -> bool {
+    tope > 0. && mb >= tope
+}
 
 fn ahora() -> f64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0., |d| d.as_secs_f64())
 }
 
-fn memoria(mb: f32) -> String {
+pub(super) fn memoria(mb: f32) -> String {
     if mb >= 1024. {
         format!("{} GB", crate::idioma::decimal(f64::from(mb) / 1024., 1))
     } else {
@@ -56,8 +90,7 @@ pub(super) fn medir(serv: Servidor, window: &mut Window, cx: &mut Context<Ventan
                         .await;
                     let poner = |v: &mut Ventana, cx: &mut Context<Ventana>| {
                         if let Ok(r) = r {
-                            v.recursos = Some(r);
-                            cx.notify();
+                            v.poner_recursos(r, cx);
                         }
                     };
                     if this.update(cx, poner).is_err() {
@@ -76,6 +109,19 @@ impl Ventana {
         let mut v: Vec<&Cuenta> = self.cuentas.values().collect();
         v.sort_by(|a, b| a.name.cmp(&b.name));
         v
+    }
+
+    /// Avisa cuando una sesión pasa el tope de memoria. Al abrir no avisa de las que ya estaban pasadas.
+    fn poner_recursos(&mut self, r: Recursos, cx: &mut Context<Self>) {
+        let pasadas = |r: &Recursos| r.sessions.iter().filter(|s| s.high).map(|s| s.id.clone()).collect::<HashSet<_>>();
+        if let Some(antes) = self.recursos.as_ref().map(pasadas)
+            && let Some(s) = r.sessions.iter().find(|s| s.high && !antes.contains(&s.id))
+        {
+            let (nombre, cuanto) = (&s.name, memoria(s.mb));
+            self.avisar(trf!("{nombre} usa {cuanto} de memoria", "{nombre} is using {cuanto} of memory"), cx);
+        }
+        self.recursos = Some(r);
+        cx.notify();
     }
 
     /// Avisa cuando una cuenta llega al tope. Compara con la lectura anterior: al abrir no avisa de lo que ya estaba agotado.
@@ -120,7 +166,7 @@ impl Ventana {
         };
         let mut v = vec![];
         if let Some(r) = self.recursos.as_ref().filter(|r| r.supported) {
-            let c = if r.sessions.iter().any(|s| s.mb >= MUCHO) {
+            let c = if r.sessions.iter().any(|s| pasa(s.mb, r.limit_mb)) {
                 t.aviso
             } else {
                 t.apagado
@@ -176,7 +222,11 @@ impl Ventana {
 
     pub(super) fn desplegado(&self, p: Panel, cx: &mut Context<Self>) -> AnyElement {
         let (titulo, detalle, cuerpo) = match p {
-            Panel::Recursos => (tr!("Recursos por sesión"), tr!("Se actualiza cada 5 s"), self.recursos(cx)),
+            Panel::Recursos => (
+                tr!("Recursos por sesión"),
+                tr!("Las columnas son la última hora"),
+                self.recursos(cx),
+            ),
             Panel::Consumo => (
                 tr!("Consumo de las cuentas"),
                 tr!("Se actualiza cuando una sesión responde"),
@@ -190,7 +240,7 @@ impl Ventana {
             .absolute()
             .top(med(44.))
             .right(med(8.))
-            .w(med(520.))
+            .w(med(if p == Panel::Recursos { 640. } else { 520. })) // con lugar para cuánto subió cada una
             .max_w(gpui::relative(0.96))
             .max_h(gpui::relative(0.85))
             .flex()
@@ -256,7 +306,7 @@ impl Ventana {
             .child(total(tr!("Libre en la PC"), r.free_mb));
         let mayor = r.sessions.iter().map(|s| s.mb).fold(1., f32::max);
         let mut v = vec![totales.into_any_element()];
-        v.extend(r.sessions.iter().map(|g| self.fila_gasto(g, mayor, cx)));
+        v.extend(r.sessions.iter().map(|g| self.fila_gasto(g, mayor, r.limit_mb, cx)));
         if r.sessions.is_empty() {
             v.push(vacia(tr!("No hay sesiones abiertas"), t));
         }
@@ -281,10 +331,9 @@ impl Ventana {
         v
     }
 
-    fn fila_gasto(&self, g: &Gasto, mayor: f32, cx: &Context<Self>) -> AnyElement {
+    fn fila_gasto(&self, g: &Gasto, mayor: f32, tope: f32, cx: &Context<Self>) -> AnyElement {
         let t = cx.global::<Tema>();
         let s = self.estado.sessions.iter().find(|s| s.id == g.id);
-        let c = if g.mb >= MUCHO { t.aviso } else { t.acento };
         let (id, encima) = (g.id.clone(), t.encima);
         let procesos = if g.procs == 1 {
             tr!("proceso", "process")
@@ -309,10 +358,19 @@ impl Ventana {
                     div()
                         .text_size(med(12.))
                         .text_color(t.apagado)
-                        .child(format!("{} {procesos} · {} MCP", g.procs, g.mcp)),
+                        .flex()
+                        .gap_2()
+                        .child(div().flex_none().child(format!("{} {procesos} · {} MCP", g.procs, g.mcp)))
+                        .children(subio(&g.hist, g.mb).map(|(mas, min)| {
+                            let mas = memoria(mas);
+                            div()
+                                .truncate()
+                                .text_color(acercar(t.aviso, t))
+                                .child(trf!("subió {mas} en {min} min", "up {mas} in {min} min"))
+                        })),
                 ),
             )
-            .child(barra(g.mb / mayor * 100., c, t).w(med(110.)).flex_none())
+            .child(historia(g, mayor, tope, t))
             .child(div().w(med(60.)).flex_none().text_right().child(memoria(g.mb)))
             .child(
                 div()
@@ -438,5 +496,25 @@ pub(super) fn cuantas_abiertas(n: usize) -> String {
     match n {
         1 => tr!("1 sesión abierta").into(),
         n => trf!("{n} sesiones abiertas", "{n} open sessions"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn solo_se_cuenta_lo_que_crece_de_verdad() {
+        assert_eq!(subio(&[200.; 10], 900.), Some((700., 10)));
+        assert_eq!(subio(&[200.; 10], 450.), None, "poco");
+        assert_eq!(subio(&[4000.; 10], 4400.), None, "poco para lo que ya usaba");
+        assert_eq!(subio(&[200.; 2], 900.), None, "recién abierta: arrancar no es crecer");
+        assert_eq!(subio(&[], 900.), None);
+    }
+
+    #[test]
+    fn sin_tope_no_se_marca_nada() {
+        assert!(pasa(3000., 2560.));
+        assert!(!pasa(3000., 0.));
     }
 }

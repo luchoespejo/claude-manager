@@ -227,6 +227,9 @@ fn buscar_runtime(puerto: u16) -> Option<PathBuf> {
     None
 }
 
+/// Sin los workers del orquestador: pesan cientos de KB, se pide con cada cambio y esta ventana no los muestra.
+pub const ESTADO: &str = "/api/state?lite=1";
+
 #[derive(Clone, Default, Deserialize)]
 #[serde(default)]
 pub struct Estado {
@@ -393,6 +396,7 @@ pub struct Recursos {
     pub total_mb: f32,
     pub manager_mb: f32,
     pub free_mb: f32,
+    pub limit_mb: f32, // desde cuánto se avisa; 0 si no se avisa
     pub whisper: Whisper,
 }
 
@@ -413,6 +417,8 @@ pub struct Gasto {
     pub cpu: f32,
     pub procs: usize,
     pub mcp: usize,
+    pub hist: Vec<f32>, // MB de la última hora, uno por minuto
+    pub high: bool,     // pasó el tope y todavía no bajó
 }
 
 #[derive(Clone, Default, Deserialize)]
@@ -431,6 +437,7 @@ pub struct Cuenta {
     pub label: String,
     pub color: String,
     extra: String,
+    implicit: String,
 }
 
 impl Cuenta {
@@ -442,6 +449,11 @@ impl Cuenta {
     /// Las que vienen del archivo de cuentas se editan a mano: el servidor solo quita las agregadas desde la ventana.
     pub fn se_puede_quitar(&self) -> bool {
         self.extra == "1"
+    }
+
+    /// Nadie la declaró: es la que Claude Code ya usaba en la PC.
+    pub fn es_la_de_siempre(&self) -> bool {
+        self.implicit == "1"
     }
 }
 

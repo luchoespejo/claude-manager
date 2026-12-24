@@ -61,8 +61,7 @@ impl Ventana {
                 (partes.into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" · "), false)
             }
             Some(Some(_)) => (tr!("Sin iniciar sesión").into(), true),
-            // claude contesta igual si no hay sesión iniciada que si falla: no se puede afirmar cuál de las dos es.
-            Some(None) => (tr!("Sin iniciar sesión, o claude no respondió").into(), true),
+            Some(None) => (tr!("Claude Code no respondió: fijate si está instalado").into(), false),
         };
         let detalle = format!("{quien} · {}", cuantas_abiertas(self.abiertas_de(&c.name)));
         let (c1, c2, c3, cuenta) = (c.clone(), c.clone(), c.clone(), c.name.clone());
@@ -103,6 +102,7 @@ impl Ventana {
     fn menu_claude(&mut self, c: &Cuenta, donde: gpui::Point<gpui::Pixels>, window: &mut Window, cx: &mut Context<Self>) {
         let (cuenta, quitar) = (c.name.clone(), c.clone());
         let impide = match (c.se_puede_quitar(), self.abiertas_de(&c.name)) {
+            (false, _) if c.es_la_de_siempre() => Some(tr!("Quitar: es la que ya usa Claude Code")),
             (false, _) => Some(tr!("Quitar: está en el archivo de cuentas")),
             (true, 1..) => Some(tr!("Quitar: primero cerrá sus sesiones")),
             _ => None,

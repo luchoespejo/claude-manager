@@ -111,8 +111,13 @@ impl Nueva {
             }
             Some(rutas)
         };
-        let poner = |n: &mut Self, r: Vec<String>, _: &mut Context<Self>| {
+        let poner = |n: &mut Self, r: Vec<String>, cx: &mut Context<Self>| {
             n.recientes = r.into_iter().filter(|r| !n.conocidas.iter().any(|c| c.ruta == *r)).collect();
+            // Sin nada reciente esta lista está vacía: se muestran las carpetas de la PC, salvo que ya se haya elegido algo.
+            let nada = n.recientes.is_empty() && n.conocidas.is_empty();
+            if nada && n.vista == Vista::EnUso && n.carpeta == "~" && n.filtro(cx).is_empty() {
+                n.entrar(if n.inicio.is_empty() { "~".into() } else { n.inicio.clone() }, cx);
+            }
         };
         self.traer(pedir, poner, cx);
     }

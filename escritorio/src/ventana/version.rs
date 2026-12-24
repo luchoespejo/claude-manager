@@ -10,6 +10,8 @@ use super::*;
 use crate::medida::med;
 
 const CADA: Duration = Duration::from_secs(15);
+const AL_ABRIR: Duration = Duration::from_secs(5); // después de lo que hace falta para empezar a trabajar
+const CADA_TANTO: Duration = Duration::from_secs(6 * 3600);
 
 /// El programa como estaba al arrancar. La ruta se toma ahí porque en Linux, una vez reemplazado, el sistema ya no la da limpia.
 struct Programa {
@@ -62,7 +64,71 @@ pub(super) fn vigilar(window: &mut Window, cx: &mut Context<Ventana>) -> Task<()
     })
 }
 
+/// Un número limpio (v0.4.1). Con algo atrás (v0.5.0-beta.1) es anterior a la misma sin nada.
+fn numero(v: &str) -> Option<(u32, u32, u32, bool)> {
+    let (n, resto) = v.strip_prefix('v')?.split_once('-').unwrap_or((v.strip_prefix('v')?, ""));
+    let mut p = n.split('.').map(|x| x.parse().ok());
+    let r = (p.next()??, p.next()??, p.next()??, resto.is_empty());
+    p.next().is_none().then_some(r)
+}
+
+/// Si esta ventana no es una versión publicada, no hay con qué comparar y no se avisa nada.
+fn mas_nueva(otra: &str, esta: &str) -> bool {
+    matches!((numero(otra), numero(esta)), (Some(o), Some(e)) if o > e)
+}
+
+#[derive(Default, Deserialize)]
+#[serde(default)]
+struct Publicada {
+    latest: String, // vacía si no se sabe, o si el servidor es de antes
+}
+
+/// El que le pregunta a internet es el servidor, y guarda la respuesta: acá alcanza con consultarlo de vez en cuando.
+pub(super) fn preguntar(s: Servidor, cx: &mut Context<Ventana>) -> Task<()> {
+    cx.spawn(async move |this, cx| {
+        let mut espera = AL_ABRIR;
+        while numero(env!("CM_VERSION")).is_some() {
+            cx.background_executor().timer(espera).await;
+            espera = CADA_TANTO;
+            let s = s.clone();
+            let t = cx.background_executor().spawn(async move { s.leer::<Publicada>("/api/version") });
+            let Ok(p) = t.await else { continue };
+            let nueva = Some(p.latest).filter(|v| mas_nueva(v, env!("CM_VERSION")));
+            let sigue = this.update(cx, |v, cx| {
+                if v.publicada != nueva {
+                    v.publicada = nueva;
+                    cx.notify();
+                }
+            });
+            if sigue.is_err() {
+                return;
+            }
+        }
+    })
+}
+
 impl Ventana {
+    /// Va en la fila de Ajustes, en el lugar del atajo: está siempre a la vista y no interrumpe.
+    pub(super) fn cartel_publicada(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let nueva = self.publicada.clone()?;
+        let t = cx.global::<Tema>();
+        let ir = cx.listener(|v, _, window, cx| {
+            cx.stop_propagation(); // la fila de abajo abre Ajustes donde había quedado
+            v.ver_ajustes_en(ajustes::Seccion::Acerca, window, cx);
+        });
+        Some(
+            div()
+                .id("publicada")
+                .flex_none()
+                .text_size(med(11.))
+                .text_color(acercar(t.acento, t))
+                .child(trf!("{nueva} disponible", "{nueva} available"))
+                .tooltip(cartel(tr!("Hay una versión nueva: ver qué trae")))
+                .on_click(ir)
+                .into_any_element(),
+        )
+    }
+
     pub(super) fn boton_version(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         self.version_nueva.as_ref()?;
         let t = cx.global::<Tema>();
@@ -122,6 +188,17 @@ mod tests {
         assert_eq!(de(&["--puerto", "8790"], Some("b")), "--puerto 8790 --sesion b");
         assert_eq!(de(&["--sesion", "a", "--remoto", "otra"], Some("b")), "--remoto otra --sesion b");
         assert_eq!(de(&["--puerto", "8790", "--sesion"], None), "--puerto 8790");
+    }
+
+    #[test]
+    fn avisa_solo_si_la_publicada_es_mas_nueva() {
+        assert!(mas_nueva("v0.10.0", "v0.9.3"));
+        assert!(mas_nueva("v0.5.0", "v0.5.0-beta.1"));
+        assert!(!mas_nueva("v0.4.1", "v0.4.1"));
+        assert!(!mas_nueva("v0.4.0", "v0.4.1"));
+        assert!(!mas_nueva("v0.5.0", ""), "compilada a mano: no hay con qué comparar");
+        assert!(!mas_nueva("", "v0.4.1"));
+        assert!(!mas_nueva("v0.5.0.1", "v0.4.1"));
     }
 
     #[test]

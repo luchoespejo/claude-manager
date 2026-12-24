@@ -227,7 +227,7 @@ func (a *App) createSession(in createIn) (SessionView, int, error) {
 	// El worktree es un clon de un repo en el que la cuenta ya confía: no hace falta que la persona conteste el diálogo de
 	// confianza de la carpeta nueva (y desde el celular ni se veía).
 	if wt != nil && in.Kind == "claude" {
-		if p, err := a.profile(in.Profile); err == nil && recent.Trusted(p.ConfigDir, wt.Root) {
+		if p, err := a.profile(in.Profile); err == nil && recent.Trusted(p, wt.Root) {
 			go s.autoTrust()
 		}
 	}

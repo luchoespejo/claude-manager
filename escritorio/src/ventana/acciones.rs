@@ -617,7 +617,7 @@ impl Ventana {
         let s = self.serv.clone();
         let t = cx.background_executor().spawn(async move {
             let nueva: Sesion = s.pedir("POST", &ruta, cuerpo)?;
-            anyhow::Ok((nueva.id, s.leer::<Estado>("/api/state")?))
+            anyhow::Ok((nueva.id, s.leer::<Estado>(crate::api::ESTADO)?))
         });
         cx.spawn_in(window, async move |this, cx| {
             let r = t.await;

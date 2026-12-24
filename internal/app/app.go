@@ -63,6 +63,8 @@ type App struct {
 
 	remotoMu   sync.Mutex      // protege remotoOpen
 	remotoOpen map[string]bool // PCs remotas con ventana abierta (ver remotos.go)
+
+	latest latestRelease // última versión publicada (ver latest.go)
 }
 
 // Main es el punto de entrada del servidor: lee los flags y arranca. cmd/claude-manager solo lo llama.
@@ -89,6 +91,8 @@ func Main() {
 		os.Exit(openCmd(*port))
 	}
 
+	home, _ := os.UserHomeDir()
+	os.Setenv("PATH", withLocalBin(os.Getenv("PATH"), home))
 	root := exeDir()
 	runtimeDir := runtimeFor(*port)
 	if err := os.MkdirAll(runtimeDir, 0o700); err != nil {
@@ -109,6 +113,7 @@ func Main() {
 	app.State = openStore(app)
 	app.State.restore()
 	go app.jiraLoop()
+	go app.memLoop()
 
 	ln, err := listenRetry(fmt.Sprintf("127.0.0.1:%d", *port), 10*time.Second)
 	if err != nil {

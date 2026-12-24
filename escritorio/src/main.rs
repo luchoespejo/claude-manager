@@ -188,7 +188,7 @@ fn main() {
     // Lo primero que hace falta dibujar se pide mientras arranca el motor gráfico, no después.
     let previo = std::thread::spawn({
         let serv = serv.clone();
-        move || (serv.leer("/api/settings"), serv.leer("/api/state"), serv.leer("/api/profiles"))
+        move || (serv.leer("/api/settings"), serv.leer(api::ESTADO), serv.leer("/api/profiles"))
     });
     gpui_platform::application()
         .with_assets(Recursos)

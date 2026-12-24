@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../api.dart';
 import '../controlador.dart';
+import '../enlaces.dart';
 import '../escala_texto.dart';
 import '../groq.dart';
 import '../idioma.dart';
@@ -13,6 +14,7 @@ import '../registro.dart';
 import '../seguridad.dart';
 import '../textos.dart';
 import '../theme.dart';
+import '../version.dart';
 import '../widgets.dart';
 import 'prs_repos.dart';
 
@@ -136,6 +138,21 @@ class _AjustesState extends State<Ajustes> {
                   ],
                 ),
               ),
+              if (controlador.versionNueva case final v?)
+                ListTile(
+                  key: const Key('version-nueva'),
+                  leading: Icon(
+                    Icons.system_update_outlined,
+                    color: C.accent,
+                    size: 20,
+                  ),
+                  title: Text(T.versionNueva(v)),
+                  subtitle: Text(
+                    T.versionNuevaDetalle(controlador.version),
+                    style: tt.bodySmall,
+                  ),
+                  onTap: () => abrirEnNavegador(Uri.parse(paginaDescargas)),
+                ),
               _Seccion(T.apariencia),
               const _TamanoLetra(),
               const _SelectorTema(),

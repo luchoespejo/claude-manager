@@ -134,6 +134,7 @@ pub(super) struct Pantalla {
     cuentas: Vec<jira::CuentaJira>,
     /// De las cuentas de Claude. Sin plan, claude no pudo decir con quién se inició sesión.
     planes: HashMap<String, Option<Plan>>,
+    sin_cuentas: Option<String>, // por qué no se pudieron leer
     arranque: bool,
     claude: sistema::Claude,
     servidor: Option<Option<acerca::Compilado>>, // nada hasta que contesta; adentro, nada si no sabe
@@ -155,6 +156,7 @@ impl Pantalla {
             datos: None,
             cuentas: vec![],
             planes: HashMap::new(),
+            sin_cuentas: None,
             arranque: false,
             claude: sistema::Claude::default(),
             servidor: None,
@@ -201,7 +203,8 @@ impl Ventana {
         let t = cx.background_executor().spawn(async move {
             let todo = s.leer::<Value>("/api/settings")?;
             let cuentas = s.leer::<Option<Vec<jira::CuentaJira>>>("/api/jira/accounts")?;
-            let claude = s.leer::<Vec<Cuenta>>("/api/profiles")?;
+            // Aparte: si el archivo de cuentas está roto, el resto de los ajustes se tiene que poder usar igual.
+            let claude = s.leer::<Vec<Cuenta>>("/api/profiles").map_err(|e| format!("{e:#}"));
             let arranque = s.leer::<Value>("/api/autostart").is_ok_and(|v| v["on"] == true);
             anyhow::Ok((
                 serde_json::from_value(todo.clone())?,
@@ -218,7 +221,13 @@ impl Ventana {
                     Ok((datos, ajustes, cuentas, claude, arranque)) => {
                         let p = &mut v.pantalla;
                         (p.datos, p.cuentas, p.arranque) = (Some(Ok(datos)), cuentas.unwrap_or_default(), arranque);
-                        v.cuentas = claude.into_iter().map(|c| (c.name.clone(), c)).collect();
+                        v.pantalla.sin_cuentas = match claude {
+                            Ok(c) => {
+                                v.cuentas = c.into_iter().map(|c| (c.name.clone(), c)).collect();
+                                None
+                            }
+                            Err(e) => Some(e),
+                        };
                         if v.pantalla.seccion == Seccion::Claude {
                             v.leer_planes(cx);
                         }
@@ -264,6 +273,9 @@ impl Ventana {
             (_, None) => vec![vacia(tr!("Leyendo los ajustes…"), cx.global::<Tema>())],
             (_, Some(Err(e))) => vec![falla(e.clone(), cx.global::<Tema>()).into_any_element()],
             (Seccion::Terminal, Some(Ok(d))) => vec![self.ajustes_terminal(d, window, cx)],
+            (Seccion::Claude, _) if let Some(e) = &self.pantalla.sin_cuentas => {
+                vec![falla(e.clone(), cx.global::<Tema>()).into_any_element()]
+            }
             (Seccion::Claude, _) => vec![self.ajustes_claude(cx)],
             (Seccion::Jira, _) => vec![self.ajustes_jira(cx)],
             (Seccion::Revisores, Some(Ok(d))) => vec![self.ajustes_revisores(d, cx)],

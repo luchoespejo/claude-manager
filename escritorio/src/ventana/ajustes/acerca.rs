@@ -88,6 +88,13 @@ impl Ventana {
             Some(None) => tr!("Es anterior a esta ventana. Se actualiza instalando la versión nueva y reiniciándolo.").into(),
             Some(Some(c)) => format!("{} · {}", c.contar(), c.sistema),
         };
+        let novedad = match &self.publicada {
+            Some(n) => trf!(
+                "Hay una versión nueva: {n}. Ahí está qué trae y cómo actualizar.",
+                "There's a new version: {n}. See what it brings and how to update."
+            ),
+            None => tr!("Qué trajo cada versión y sus instaladores.").into(),
+        };
         let de_ventana = format!("{} · {}", ventana.contar(), ventana.sistema);
         let datos = trf!(
             "Claude Manager\nVentana: {de_ventana}\nServidor: {servidor}",
@@ -122,12 +129,7 @@ impl Ventana {
             .child(presenta)
             .child(ajuste(tr!("Esta ventana"), de_ventana, copiar, t))
             .child(ajuste(tr!("El servidor"), servidor, div(), t))
-            .child(ajuste(
-                tr!("Descargas y novedades"),
-                tr!("Qué trajo cada versión y sus instaladores."),
-                ver,
-                t,
-            ))
+            .child(ajuste(tr!("Descargas y novedades"), novedad, ver, t))
             .child(ajuste(
                 tr!("Código fuente"),
                 tr!("Software libre, con licencia AGPL-3.0."),
