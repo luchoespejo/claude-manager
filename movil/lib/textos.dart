@@ -563,10 +563,17 @@ class T {
   );
   static String get tocaParaCambiar =>
       tr('Tocá para cambiar a esta PC', 'Tap to switch to this PC');
-  static String get version => tr(
-    'Claude Manager móvil · versión de prueba',
-    'Claude Manager mobile · test version',
-  );
+  /// La pone scripts/empaquetar.sh; vacía es una compilación a mano.
+  static const _version = String.fromEnvironment('CM_VERSION');
+  static String get version => _version.isEmpty
+      ? tr(
+          'Claude Manager móvil · versión de desarrollo',
+          'Claude Manager mobile · development version',
+        )
+      : tr(
+          'Claude Manager móvil · $_version',
+          'Claude Manager mobile · $_version',
+        );
 
   // Nueva sesión
   static String get nuevaSesion => tr('Nueva sesión', 'New session');

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -62,6 +63,15 @@ class App extends StatefulWidget {
 }
 
 class _AppState extends State<App> with WidgetsBindingObserver {
+  late final Seguridad _seguridad = widget.seguridad ?? Seguridad();
+  bool _lista = false;
+
+  /// Hasta la primera huella las pestañas no se arman: al armarse piden el permiso de avisos, que taparía el de la huella.
+  final _entro = ValueNotifier(false);
+
+  bool _conHuella() =>
+      widget.api.vinculada && _seguridad.preferencias.bloquearAlAbrir;
+
   @override
   void initState() {
     super.initState();
@@ -75,6 +85,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
     TemaApp.elegido.removeListener(_cambioTema);
     Idioma.elegido.removeListener(_cambioTema);
     WidgetsBinding.instance.removeObserver(this);
+    _entro.dispose();
     super.dispose();
   }
 
@@ -119,11 +130,24 @@ class _AppState extends State<App> with WidgetsBindingObserver {
       title: T.appNombre,
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
+      builder: (_, pantallas) => Bloqueo(
+        seguridad: _seguridad,
+        activo: _conHuella,
+        lista: _lista,
+        alDestapar: () => _entro.value = true,
+        child: pantallas!,
+      ),
       home: Raiz(
         api: widget.api,
         fabrica: widget.fabrica,
-        seguridad: widget.seguridad,
+        seguridad: _seguridad,
         escanear: widget.escanear,
+        entro: _entro,
+        alCargar: () {
+          if (!mounted) return;
+          _entro.value = !_conHuella();
+          setState(() => _lista = true);
+        },
       ),
     );
   }
@@ -135,13 +159,19 @@ class Raiz extends StatefulWidget {
   const Raiz({
     super.key,
     required this.api,
+    required this.seguridad,
+    required this.entro,
+    required this.alCargar,
     this.fabrica,
-    this.seguridad,
     this.escanear,
   });
 
   final Api api;
-  final Seguridad? seguridad;
+  final Seguridad seguridad;
+  final ValueListenable<bool> entro;
+
+  /// Ya se leyó lo guardado en el teléfono: recién ahí se sabe si hay que pedir la huella.
+  final VoidCallback alCargar;
   final Controlador Function(Api)? fabrica;
   final Future<String?> Function(BuildContext)? escanear;
 
@@ -152,7 +182,7 @@ class Raiz extends StatefulWidget {
 class _RaizState extends State<Raiz> {
   bool _cargada = false;
   Controlador? _controlador;
-  late final Seguridad _seguridad = widget.seguridad ?? Seguridad();
+  Seguridad get _seguridad => widget.seguridad;
 
   @override
   void initState() {
@@ -164,7 +194,9 @@ class _RaizState extends State<Raiz> {
       Groq.global.cargar(),
       EscalaTexto.global.cargar(),
     ]).whenComplete(() {
-      if (mounted) setState(() => _cargada = true);
+      if (!mounted) return;
+      setState(() => _cargada = true);
+      widget.alCargar();
     });
   }
 
@@ -192,9 +224,10 @@ class _RaizState extends State<Raiz> {
     final c = _controlador ??= (widget.fabrica ?? Controlador.new)(widget.api)
       ..confirmar = _seguridad.puedeAprobar
       ..iniciar();
-    return Bloqueo(
-      seguridad: _seguridad,
-      activo: () => _seguridad.preferencias.bloquearAlAbrir,
+    return ValueListenableBuilder(
+      valueListenable: widget.entro,
+      builder: (_, entro, shell) =>
+          entro ? shell! : const Scaffold(body: SizedBox.shrink()),
       child: Shell(
         // La clave por PC: al cambiar de host el Shell se rehace entero (pestaña, avisos y pantallas abiertas), no se
         // reutiliza con el estado de la otra.
@@ -272,22 +305,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     if (estado == AppLifecycleState.resumed) {
       Avisos.limpiar();
       Avisos.visto();
-      _soltarTecladoFantasma();
     }
-  }
-
-  /// Al volver a la app, Android a veces no le avisa a Flutter que el teclado ya se cerró: la pantalla queda achicada
-  /// como si siguiera abierto y la caja del chat flota a media altura. Abrir y cerrar el teclado lo arreglaba a mano. Acá
-  /// se hace lo mismo solo: si después de volver todavía hay espacio reservado para el teclado, se le pide al sistema que
-  /// lo cierre, y Android manda la medida nueva. Si el teclado estaba de verdad abierto se cierra; se abre de nuevo con un
-  /// toque en la caja.
-  void _soltarTecladoFantasma() {
-    Future.delayed(const Duration(milliseconds: 400), () {
-      if (!mounted) return;
-      if (View.of(context).viewInsets.bottom <= 0) return;
-      FocusManager.instance.primaryFocus?.unfocus();
-      SystemChannels.textInput.invokeMethod<void>('TextInput.hide');
-    });
   }
 
   /// Un aviso trae el id de la sesión: se abre esa. Si el estado todavía no llegó (la app estaba cerrada), se lo pide.

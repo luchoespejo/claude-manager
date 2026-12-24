@@ -7,7 +7,7 @@
 A Go server keeps your sessions alive. A native Rust window and an Android app show them.<br>
 Close the window, switch accounts or carry on from your phone, and Claude keeps working.
 
-[![Download](https://img.shields.io/badge/download-v0.4.0-2ea44f)](https://github.com/luchoespejo/claude-manager/releases/latest)
+[![Download](https://img.shields.io/badge/download-v0.4.1-2ea44f)](https://github.com/luchoespejo/claude-manager/releases/latest)
 ![Server](https://img.shields.io/badge/server-Go-00ADD8?logo=go&logoColor=white)
 ![Window](https://img.shields.io/badge/window-Rust%20%2B%20GPUI-B7410E?logo=rust&logoColor=white)
 ![Phone](https://img.shields.io/badge/phone-Flutter-02569B?logo=flutter&logoColor=white)

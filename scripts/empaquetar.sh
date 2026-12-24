@@ -73,7 +73,13 @@ pruebas_windows() {
 
 apk() { # Flutter ya está en la PC. Firmado con la clave de debug de acá: siempre la misma, y así una versión se instala sobre la otra.
   local con=(); command -v mise >/dev/null && con=(mise x "flutter@$FLUTTER" --)
-  (cd "$SRC/movil" && "${con[@]}" flutter pub get && "${con[@]}" flutter build apk --release)
+  # Sin tag queda la versión de pubspec.yaml. El número tiene que crecer siempre: Android no instala encima uno menor.
+  local ver=() a b c
+  if [ -n "$TAG" ]; then
+    IFS=. read -r a b c <<< "${VERSION%%-*}"
+    ver=("--build-name=$VERSION" "--build-number=$((a * 10000 + b * 100 + c))" "--dart-define=CM_VERSION=$TAG")
+  fi
+  (cd "$SRC/movil" && "${con[@]}" flutter pub get && "${con[@]}" flutter build apk --release "${ver[@]}")
   cp "$SRC/movil/build/app/outputs/flutter-apk/app-release.apk" dist/claude-manager.apk
 }
 

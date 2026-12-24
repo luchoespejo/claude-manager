@@ -1,5 +1,6 @@
 import 'package:claude_manager_v3/api.dart';
 import 'package:claude_manager_v3/controlador.dart';
+import 'package:claude_manager_v3/main.dart';
 import 'package:claude_manager_v3/modelos.dart';
 import 'package:claude_manager_v3/preferencias.dart';
 import 'package:claude_manager_v3/screens/ajustes.dart';
@@ -48,6 +49,13 @@ class _ApiPc extends Api {
     enviados.add('$metodo $ruta $cuerpo');
     return null;
   }
+}
+
+/// No sale a la red ni deja relojes andando.
+class _Quieto extends Controlador {
+  _Quieto(super.api);
+  @override
+  Future<void> iniciar() async {}
 }
 
 Permiso _perm() => Permiso.desde({
@@ -216,6 +224,90 @@ void main() {
       await t.pump();
       expect(h2.pedidos, 1);
       expect(find.text('c2'), findsOneWidget);
+    });
+  });
+
+  group('Bloqueo de la app entera', () {
+    Future<_Huella> abrir(WidgetTester t, {required bool acepta}) async {
+      SharedPreferences.setMockInitialValues({
+        'seg_bloquear': true,
+        'base': 'http://x:1',
+        'cookie': 'c=1',
+      });
+      final h = _Huella(acepta: acepta);
+      await t.pumpWidget(
+        App(
+          api: _ApiPc(),
+          fabrica: _Quieto.new,
+          seguridad: Seguridad(huella: h),
+        ),
+      );
+      await t.pumpAndSettle();
+      return h;
+    }
+
+    Future<void> irseUnRato(WidgetTester t) async {
+      for (final e in const [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        t.binding.handleAppLifecycleStateChanged(e);
+      }
+      await t.pump();
+      await t.pump();
+    }
+
+    testWidgets('al abrir no arma las pestañas hasta identificarse', (t) async {
+      final h = await abrir(t, acepta: false);
+      expect(h.pedidos, 1);
+      expect(find.text(T.bloqueada), findsOneWidget);
+      expect(find.byType(Shell, skipOffstage: false), findsNothing);
+      h.acepta = true;
+      await t.tap(find.text(T.desbloquear));
+      await t.pump();
+      await t.pump();
+      expect(find.byType(Shell), findsOneWidget);
+      await t.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('tapa también la pantalla abierta encima, y vuelve a ella', (
+      t,
+    ) async {
+      final h = _Huella();
+      final nav = GlobalKey<NavigatorState>();
+      await t.pumpWidget(
+        MaterialApp(
+          navigatorKey: nav,
+          builder: (_, w) => Bloqueo(
+            seguridad: Seguridad(huella: h),
+            activo: () => true,
+            gracia: Duration.zero,
+            child: w!,
+          ),
+          home: const Text('inicio'),
+        ),
+      );
+      await t.pump();
+      nav.currentState!.push(
+        MaterialPageRoute<void>(
+          builder: (_) => const Scaffold(body: TextField()),
+        ),
+      );
+      await t.pumpAndSettle();
+      await t.enterText(find.byType(TextField), 'borrador');
+      h.acepta = false;
+      await irseUnRato(t);
+      expect(find.byType(TextField), findsNothing);
+      expect(find.text(T.bloqueada), findsOneWidget);
+      expect(t.testTextInput.isVisible, isFalse);
+      h.acepta = true;
+      await t.tap(find.text(T.desbloquear));
+      await t.pumpAndSettle();
+      expect(find.text('borrador'), findsOneWidget);
     });
   });
 
