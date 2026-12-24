@@ -124,7 +124,7 @@ impl EventEmitter<Pedir> for Bandeja {}
 impl Bandeja {
     pub fn new(serv: Servidor, costumbre: Costumbre, cx: &mut Context<Self>) -> Self {
         cx.observe_global::<Tema>(|v, _| v.tabla.estado.remeasure()).detach(); // con otro zoom cambian los altos
-        let buscador = cx.new(|cx| Campo::new("Buscar por título, número, rama, repo o autor", cx));
+        let buscador = cx.new(|cx| Campo::new(tr!("Buscar por título, número, rama, repo o autor"), cx));
         cx.subscribe(&buscador, |b: &mut Self, _, _: &Cambio, cx| b.armar(false, cx))
             .detach();
         let datos = guardada().and_then(|p| std::fs::read(p).ok());
@@ -292,11 +292,11 @@ impl Bandeja {
                 "owner" => p.owner.as_str(),
                 "none" => "",
                 "review" => match (p.draft, p.review.as_str()) {
-                    (true, _) => "Borradores",
-                    (_, "approved") => "Aprobados",
-                    (_, "changes") => "Con cambios pedidos",
-                    (_, "required") => "Falta revisión",
-                    _ => "Sin decisión",
+                    (true, _) => tr!("Borradores"),
+                    (_, "approved") => tr!("Aprobados"),
+                    (_, "changes") => tr!("Con cambios pedidos"),
+                    (_, "required") => tr!("Falta revisión"),
+                    _ => tr!("Sin decisión"),
                 },
                 _ => &p.repo,
             };
@@ -344,7 +344,8 @@ impl Bandeja {
                 // También si falló: así se vuelve a ver lo que de verdad quedó guardado.
                 este.update(cx, |b, cx| b.cargar(false, cx)).ok();
                 if let Err(e) = r {
-                    v.update(cx, |v, cx| v.avisar(format!("No se pudo guardar: {e:#}"), cx)).ok();
+                    v.update(cx, |v, cx| v.avisar(trf!("No se pudo guardar: {e:#}", "Couldn't save: {e:#}"), cx))
+                        .ok();
                 }
             })
             .detach();
@@ -418,7 +419,7 @@ impl Bandeja {
     fn quien(&self, login: &str) -> String {
         match login {
             "" => "—".into(),
-            l if l.eq_ignore_ascii_case(&self.datos.viewer) => "vos".into(),
+            l if l.eq_ignore_ascii_case(&self.datos.viewer) => tr!("vos", "you").into(),
             l => l.into(),
         }
     }
@@ -427,31 +428,31 @@ impl Bandeja {
         let t = cx.global::<Tema>();
         let d = &self.datos;
         let cuando = match (self.cargando(), d.at) {
-            (true, _) => "Consultando GitHub…".to_string(),
+            (true, _) => tr!("Consultando GitHub…").to_string(),
             (_, 0) => String::new(),
-            (_, at) => format!("Actualizado {}", fecha::hace(at / 1000)),
+            (_, at) => trf!("Actualizado {}", "Updated {}", fecha::hace(at / 1000)),
         };
         let agrupar = GRUPOS.iter().find(|g| g.0 == self.costumbre.agrupar).unwrap_or(&GRUPOS[0]).1;
         let visibles = d.owners.iter().filter(|o| !esta(&self.ajustes.prs.owners, o)).count();
         let (escondidos, total) = (self.ajustes.prs.repos.len(), d.owners.len());
         let que_se_ve = match (visibles == total, escondidos, self.ajustes.prs.only.is_empty()) {
-            (true, 0, true) => "todos".to_string(),
-            (true, 1, true) => "todos menos 1 repo".into(),
-            (true, n, true) => format!("todos menos {n} repos"),
-            (true, ..) => "elegidos".into(),
-            _ => format!("{visibles} de {total}"),
+            (true, 0, true) => tr!("todos", "all").to_string(),
+            (true, 1, true) => tr!("todos menos 1 repo").into(),
+            (true, n, true) => trf!("todos menos {n} repos", "all but {n} repos"),
+            (true, ..) => tr!("elegidos", "chosen").into(),
+            _ => trf!("{visibles} de {total}", "{visibles} of {total}"),
         };
         tabla::cabecera("Pull requests", None, cuando, t)
             .child(
                 desplegable("pr-duenos", "Repos:", que_se_ve, t).on_click(cx.listener(|b, e: &ClickEvent, _, cx| {
                     let (items, donde) = (b.items_duenos(cx), e.position());
                     Self::pedir(cx, move |v, window, cx| {
-                        v.abrir_menu("De quién se ven los pull requests".into(), items.clone(), donde, window, cx)
+                        v.abrir_menu(tr!("De quién se ven los pull requests").into(), items.clone(), donde, window, cx)
                     });
                 })),
             )
             .child(
-                desplegable("pr-agrupar", "Agrupar:", agrupar, t).on_click(cx.listener(|b, e: &ClickEvent, _, cx| {
+                desplegable("pr-agrupar", tr!("Agrupar:"), tr!(agrupar), t).on_click(cx.listener(|b, e: &ClickEvent, _, cx| {
                     let este = cx.weak_entity();
                     let items: Vec<Item> = GRUPOS
                         .iter()
@@ -460,12 +461,12 @@ impl Bandeja {
                             let elegir = move |_: &mut Ventana, _: &mut Window, cx: &mut Context<Ventana>| {
                                 este.update(cx, |b, cx| b.acomodar(|c| c.agrupar = id.to_string(), cx)).ok();
                             };
-                            Item::new(*texto, elegir).marcado(b.costumbre.agrupar == *id)
+                            Item::new(tr!(texto), elegir).marcado(b.costumbre.agrupar == *id)
                         })
                         .collect();
                     let donde = e.position();
                     Self::pedir(cx, move |v, window, cx| {
-                        v.abrir_menu("Agrupar por".into(), items.clone(), donde, window, cx)
+                        v.abrir_menu(tr!("Agrupar por").into(), items.clone(), donde, window, cx)
                     });
                 })),
             )
@@ -476,22 +477,22 @@ impl Bandeja {
                     .gap_1()
                     .child(
                         accion("pr-columnas", "columnas", t.apagado, t)
-                            .tooltip(cartel("Qué columnas se ven"))
+                            .tooltip(cartel(tr!("Qué columnas se ven")))
                             .on_click(cx.listener(|b, e: &ClickEvent, _, cx| {
                                 let (items, donde) = (b.items_columnas(cx), e.position());
                                 Self::pedir(cx, move |v, window, cx| {
-                                    v.abrir_menu("Columnas, si entran".into(), items.clone(), donde, window, cx)
+                                    v.abrir_menu(tr!("Columnas, si entran").into(), items.clone(), donde, window, cx)
                                 });
                             })),
                     )
                     .child(
                         accion("pr-actualizar", "reiniciar", t.apagado, t)
-                            .tooltip(cartel("Volver a consultar GitHub"))
+                            .tooltip(cartel(tr!("Volver a consultar GitHub")))
                             .on_click(cx.listener(|b, _, _, cx| b.cargar(true, cx))),
                     )
                     .child(
                         accion("pr-volver", "cerrar", t.apagado, t)
-                            .tooltip(cartel("Volver a la sesión (Esc)"))
+                            .tooltip(cartel(tr!("Volver a la sesión (Esc)")))
                             .on_click(cx.listener(|_, _, _, cx| Self::pedir(cx, |v, window, cx| v.ver_sesion(window, cx)))),
                     ),
             )
@@ -507,7 +508,7 @@ impl Bandeja {
                     let cambio = |x: &mut Costumbre| super::alternar(&mut x.columnas, c.id);
                     este.update(cx, |b, cx| b.acomodar(cambio, cx)).ok();
                 };
-                Item::new(c.titulo, alternar).marcado(esta(&self.costumbre.columnas, c.id))
+                Item::new(tr!(c.titulo), alternar).marcado(esta(&self.costumbre.columnas, c.id))
             })
             .collect()
     }
@@ -523,7 +524,7 @@ impl Bandeja {
             };
             v.push(Item::new(d.clone(), alternar).marcado(!esta(&self.ajustes.prs.owners, d)));
         }
-        let elegir = Item::new("Elegir los repos…", |v, window, cx| v.elegir_repos(window, cx)).icono("repo");
+        let elegir = Item::new(tr!("Elegir los repos…"), |v, window, cx| v.elegir_repos(window, cx)).icono("repo");
         v.push(if v.is_empty() { elegir.apagado(true) } else { elegir.raya() });
         let escondidos: Vec<Item> = self
             .ajustes
@@ -539,7 +540,7 @@ impl Bandeja {
             })
             .collect();
         let hay = !escondidos.is_empty();
-        v.push(Item::sub("Volver a mostrar", escondidos).icono("ojo").apagado(!hay));
+        v.push(Item::sub(tr!("Volver a mostrar"), escondidos).icono("ojo").apagado(!hay));
         v
     }
 
@@ -548,7 +549,7 @@ impl Bandeja {
         let cada = PESTANAS.iter().map(|(id, texto)| {
             let n = self.datos.prs.iter().filter(|p| self.entra(id, p)).count();
             let c = if *id == "review" && n > 0 { acercar(t.aviso, t) } else { t.apagado };
-            pestana(texto, self.costumbre.pestana == *id, t)
+            pestana(tr!(texto), self.costumbre.pestana == *id, t)
                 .flex_none()
                 .gap(med(6.))
                 .child(div().text_size(med(12.)).text_color(c).child(n.to_string()))
@@ -556,21 +557,21 @@ impl Bandeja {
         });
         let elegir: AnyElement = if self.ancho < ANGOSTO {
             let cual = PESTANAS.iter().find(|p| p.0 == self.costumbre.pestana).unwrap_or(&PESTANAS[0]).1;
-            desplegable("pr-filtro", "", cual, t)
+            desplegable("pr-filtro", "", tr!(cual), t)
                 .on_click(cx.listener(|b, e: &ClickEvent, _, cx| {
                     let (este, donde) = (cx.weak_entity(), e.position());
                     let items: Vec<Item> = PESTANAS
                         .iter()
                         .map(|(id, texto)| {
                             let este = este.clone();
-                            Item::new(*texto, move |_, _, cx| {
+                            Item::new(tr!(texto), move |_, _, cx| {
                                 este.update(cx, |b, cx| b.acomodar(|c| c.pestana = id.to_string(), cx)).ok();
                             })
                             .marcado(b.costumbre.pestana == *id)
                         })
                         .collect();
                     Self::pedir(cx, move |v, window, cx| {
-                        v.abrir_menu("Qué pull requests se ven".into(), items.clone(), donde, window, cx)
+                        v.abrir_menu(tr!("Qué pull requests se ven").into(), items.clone(), donde, window, cx)
                     });
                 }))
                 .into_any_element()
@@ -606,7 +607,7 @@ impl Bandeja {
                 .child(div().text_color(acercar(t.mal, t)).child(format!("−{}", p.deletions))),
             "checks" => match checks(&p.checks, t) {
                 Some((ic, x, c)) => d.child(icono(ic, c)).child(div().text_color(acercar(c, t)).child(x)),
-                None => d.text_color(t.tenue).child("Sin checks"),
+                None => d.text_color(t.tenue).child(tr!("Sin checks")),
             },
             "review" => {
                 let e = estados(p.draft, &p.review, p.mergeable == "conflicts", t);
@@ -664,7 +665,7 @@ impl Bandeja {
                             MouseButton::Right,
                             cx.listener(move |_, e: &MouseDownEvent, _, cx| {
                                 let (este, r, donde) = (cx.weak_entity(), repo.clone(), e.position);
-                                let ocultar = Item::new("Ocultar este repo", move |_, _, cx| {
+                                let ocultar = Item::new(tr!("Ocultar este repo"), move |_, _, cx| {
                                     este.update(cx, |b, cx| b.ocultar(|o| o.ocultar(&r), cx)).ok();
                                 });
                                 let (titulo, items) = (repo.to_string(), vec![ocultar.icono("ojo")]);
@@ -714,24 +715,28 @@ impl Bandeja {
     fn lista(&self, ancho: f32, cx: &mut Context<Self>) -> Div {
         let t = cx.global::<Tema>();
         let d = &self.datos;
-        let error = (!d.error.is_empty()).then(|| falla(format!("No se pudo consultar GitHub: {}", d.error), t));
+        let error = (!d.error.is_empty()).then(|| falla(trf!("No se pudo consultar GitHub: {}", "Couldn't reach GitHub: {}", d.error), t));
         let caja = div().flex().flex_col().h_full().children(error);
         if self.tabla.filas.is_empty() {
             let buscando = !self.buscador.read(cx).texto().trim().is_empty();
             let todos_ocultos = !d.owners.is_empty() && d.owners.iter().all(|o| esta(&self.ajustes.prs.owners, o));
             let nada = match self.costumbre.pestana.as_str() {
-                _ if d.at == 0 && self.cargando() => "Consultando GitHub…",
-                _ if d.at == 0 => "Todavía no se pudo traer nada.",
-                _ if buscando => "Ningún pull request coincide con la búsqueda.",
-                "review" => "Nadie te pidió revisión en los repos que se ven.",
-                "all" if todos_ocultos => "Todos los dueños están ocultos. Se eligen arriba, en «Repos».",
-                _ => "No hay pull requests abiertos acá.",
+                _ if d.at == 0 && self.cargando() => tr!("Consultando GitHub…"),
+                _ if d.at == 0 => tr!("Todavía no se pudo traer nada."),
+                _ if buscando => tr!("Ningún pull request coincide con la búsqueda."),
+                "review" => tr!("Nadie te pidió revisión en los repos que se ven."),
+                "all" if todos_ocultos => tr!("Todos los dueños están ocultos. Se eligen arriba, en «Repos»."),
+                _ => tr!("No hay pull requests abiertos acá."),
             };
             return caja.child(div().px_5().py_4().text_color(t.apagado).child(nada));
         }
         let elegidas = COLUMNAS.iter().filter(|c| esta(&self.costumbre.columnas, c.id));
-        let faltan = (d.truncated && self.costumbre.pestana == "all")
-            .then(|| tabla::al_pie("Algún dueño tiene más de 50 abiertos: de cada uno se ven los 50 más recientes.", t));
+        let faltan = (d.truncated && self.costumbre.pestana == "all").then(|| {
+            tabla::al_pie(
+                tr!("Algún dueño tiene más de 50 abiertos: de cada uno se ven los 50 más recientes."),
+                t,
+            )
+        });
         caja.child(tabla::titulos("Pull request", &que_entran(elegidas, ancho), t))
             .child(
                 div()
@@ -758,32 +763,33 @@ impl Bandeja {
                 .child(texto)
         });
         let volver = solo.then(|| {
-            boton("pr-lista", "izquierda", "Volver a la lista (Esc)").on_click(cx.listener(|b, _, window, cx| b.cerrar(window, cx)))
+            boton("pr-lista", "izquierda", tr!("Volver a la lista (Esc)")).on_click(cx.listener(|b, _, window, cx| b.cerrar(window, cx)))
         });
         let cabeza = tabla::cabeza_detalle(t)
             .child(
                 tabla::titulo_detalle(p.title.clone(), volver)
                     .child(
-                        boton("pr-link", "copiar", "Copiar el link").on_click(cx.listener(move |_, _, _, cx| {
+                        boton("pr-link", "copiar", tr!("Copiar el link")).on_click(cx.listener(move |_, _, _, cx| {
                             let u = u1.clone();
                             Self::pedir(cx, move |v, _, cx| v.copiar(&u, cx));
                         })),
                     )
                     .child(
-                        boton("pr-web", "afuera", "Abrir en GitHub").on_click(cx.listener(move |_, _, _, cx| {
+                        boton("pr-web", "afuera", tr!("Abrir en GitHub")).on_click(cx.listener(move |_, _, _, cx| {
                             let u = u2.clone();
                             Self::pedir(cx, move |v, _, cx| v.abrir_en("browser", &u, cx));
                         })),
                     )
                     .when(!solo, |d| {
                         d.child(
-                            boton("pr-cerrar", "cerrar", "Cerrar el detalle (Esc)")
+                            boton("pr-cerrar", "cerrar", tr!("Cerrar el detalle (Esc)"))
                                 .on_click(cx.listener(|b, _, window, cx| b.cerrar(window, cx))),
                         )
                     }),
             )
-            .child(div().text_color(t.apagado).child(format!(
+            .child(div().text_color(t.apagado).child(trf!(
                 "{} #{} · de {} · {} → {} · {}",
+                "{} #{} · by {} · {} → {} · {}",
                 p.repo,
                 p.number,
                 self.quien(&p.author),
@@ -807,8 +813,8 @@ impl Bandeja {
                             .map(|l| estado(l.name.clone(), color(&format!("#{}", l.color), t.apagado), t)),
                     ),
             )
-            .child(gente("Revisores", &p.reviewers, "Nadie todavía", t))
-            .when(!p.assignees.is_empty(), |d| d.child(gente("Asignados", &p.assignees, "", t)))
+            .child(gente(tr!("Revisores"), &p.reviewers, tr!("Nadie todavía"), t))
+            .when(!p.assignees.is_empty(), |d| d.child(gente(tr!("Asignados"), &p.assignees, "", t)))
             .child(self.que_hacer(p, cx));
         div()
             .flex()
@@ -828,21 +834,21 @@ impl Bandeja {
             .gap_2()
             .pt_2()
             .child(
-                desplegable("pr-revisar", "", "Revisar con Claude", t)
+                desplegable("pr-revisar", "", tr!("Revisar con Claude"), t)
                     .border_color(t.acento)
                     .on_click(cx.listener(move |_, e: &ClickEvent, _, cx| {
                         let (p, donde) = (revisar.clone(), e.position());
                         Self::pedir(cx, move |v, window, cx| {
                             let items = v.items_revisar(&p, cx);
-                            v.abrir_menu("Abrir una sesión que lo revise".into(), items, donde, window, cx)
+                            v.abrir_menu(tr!("Abrir una sesión que lo revise").into(), items, donde, window, cx)
                         });
                     })),
             )
             .child(
-                desplegable("pr-decidir", "", "Responder en GitHub", t).on_click(cx.listener(move |_, e: &ClickEvent, _, cx| {
+                desplegable("pr-decidir", "", tr!("Responder en GitHub"), t).on_click(cx.listener(move |_, e: &ClickEvent, _, cx| {
                     let (p, donde) = (decidir.clone(), e.position());
                     Self::pedir(cx, move |v, window, cx| {
-                        v.abrir_menu("Con tu usuario de GitHub".into(), v.items_decidir(&p), donde, window, cx)
+                        v.abrir_menu(tr!("Con tu usuario de GitHub").into(), v.items_decidir(&p), donde, window, cx)
                     });
                 })),
             )

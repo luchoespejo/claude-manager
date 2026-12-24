@@ -7,7 +7,7 @@
 A Go server keeps your sessions alive. A native Rust window and an Android app show them.<br>
 Close the window, switch accounts or carry on from your phone, and Claude keeps working.
 
-[![Download](https://img.shields.io/badge/download-v0.3.0-2ea44f)](https://github.com/luchoespejo/claude-manager/releases/latest)
+[![Download](https://img.shields.io/badge/download-v0.4.0-2ea44f)](https://github.com/luchoespejo/claude-manager/releases/latest)
 ![Server](https://img.shields.io/badge/server-Go-00ADD8?logo=go&logoColor=white)
 ![Window](https://img.shields.io/badge/window-Rust%20%2B%20GPUI-B7410E?logo=rust&logoColor=white)
 ![Phone](https://img.shields.io/badge/phone-Flutter-02569B?logo=flutter&logoColor=white)
@@ -19,7 +19,7 @@ Close the window, switch accounts or carry on from your phone, and Claude keeps 
 
 </div>
 
-> The interface and the docs are in Spanish for now. An English interface is the most useful contribution you could make.
+> The window, the server and the phone app speak English and Spanish: they follow your system, and you can choose in Settings. The docs are in Spanish for now.
 
 ## Why
 
@@ -175,7 +175,7 @@ install -m755 escritorio/target/release/claude-manager-escritorio claude-manager
 
 ## Contributing
 
-Pull requests are welcome. What would help most today is an English interface, trying it on Windows, and running it on macOS for the first time.
+Pull requests are welcome. What would help most today is trying it on Windows, running it on macOS for the first time, and fixing English that sounds off.
 [CONTRIBUTING.md](CONTRIBUTING.md) is in Spanish; issues and pull requests in English are fine. For vulnerabilities, see [SECURITY.md](SECURITY.md).
 
 ## License

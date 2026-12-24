@@ -42,13 +42,13 @@ fn preguntas(p: &Permiso) -> Vec<Pregunta> {
 
 fn titulo(herramienta: &str) -> String {
     match herramienta {
-        "Bash" => "Claude quiere ejecutar un comando".into(),
-        "Edit" | "MultiEdit" => "Claude quiere editar un archivo".into(),
-        "Write" => "Claude quiere escribir un archivo".into(),
-        "NotebookEdit" => "Claude quiere editar un notebook".into(),
-        "WebFetch" => "Claude quiere abrir una página".into(),
-        "AskUserQuestion" => "Claude te pregunta".into(),
-        otra => format!("Claude pide usar {otra}"),
+        "Bash" => tr!("Claude quiere ejecutar un comando").into(),
+        "Edit" | "MultiEdit" => tr!("Claude quiere editar un archivo").into(),
+        "Write" => tr!("Claude quiere escribir un archivo").into(),
+        "NotebookEdit" => tr!("Claude quiere editar un notebook").into(),
+        "WebFetch" => tr!("Claude quiere abrir una página").into(),
+        "AskUserQuestion" => tr!("Claude te pregunta").into(),
+        otra => trf!("Claude pide usar {otra}", "Claude wants to use {otra}"),
     }
 }
 
@@ -69,7 +69,7 @@ impl Chat {
                         c.pedidos.retain(|p| p.id != id);
                         c.rearmar(cx);
                     }
-                    Err(e) => c.fallo(format!("No se pudo contestar: {e:#}"), cx),
+                    Err(e) => c.fallo(trf!("No se pudo contestar: {e:#}", "Couldn't answer: {e:#}"), cx),
                 }
             })
             .ok();
@@ -124,31 +124,32 @@ impl Chat {
             .child(titulo(&p.tool));
         let cuerpo = if es_pregunta { self.pregunta(p, cx) } else { detalle(p, t) };
         let id = p.id.clone();
-        let negar = secundario("negar", if es_pregunta { "No responder" } else { "Denegar" }, t)
+        let negar = secundario("negar", if es_pregunta { tr!("No responder") } else { tr!("Denegar") }, t)
             .w(med(120.))
             .on_click(cx.listener(move |c, _, _, cx| c.contestar(&id, json!({"decision": "deny"}), cx)));
         let id = p.id.clone();
         let botones = if es_pregunta {
             let respuestas = self.elegidas(p);
             let faltan = respuestas.is_none();
-            let mandar = principal("responder", "Responder", ocupado || faltan, t).when(!faltan, |d| {
+            let mandar = principal("responder", tr!("Responder"), ocupado || faltan, t).when(!faltan, |d| {
                 d.on_click(cx.listener(move |c, _, _, cx| {
                     c.contestar(&id, json!({"decision": "allow", "answers": respuestas}), cx);
                 }))
             });
             div().child(mandar).child(negar)
         } else {
-            let permitir = principal("permitir", "Permitir", ocupado, t)
-                .when(i == 0, |d| d.tooltip(cartel("Permitir (Ctrl+Enter)")))
+            let permitir = principal("permitir", tr!("Permitir"), ocupado, t)
+                .when(i == 0, |d| d.tooltip(cartel(tr!("Permitir (Ctrl+Enter)"))))
                 .on_click(cx.listener(move |c, _, _, cx| c.contestar(&id, json!({"decision": "allow"}), cx)));
             let reglas = reglas_de_proyecto(&p.project);
             let siempre = reglas.first().map(|r| {
                 let id = p.id.clone();
-                let explica = format!(
+                let explica = trf!(
                     "Agrega {} a .claude/settings.local.json del proyecto: no vuelve a preguntar",
+                    "Adds {} to the project's .claude/settings.local.json: it won't ask again",
                     reglas.join(", ")
                 );
-                secundario("siempre", "Siempre en este proyecto", t)
+                secundario("siempre", tr!("Siempre en este proyecto"), t)
                     .w_auto()
                     .max_w(med(420.))
                     .flex_shrink(1.)
@@ -246,7 +247,12 @@ impl Chat {
                 .flex_col()
                 .child(div().pb_1().child(q.question))
                 .when(varias, |d| {
-                    d.child(div().text_size(med(12.)).text_color(t.apagado).child("Podés elegir más de una"))
+                    d.child(
+                        div()
+                            .text_size(med(12.))
+                            .text_color(t.apagado)
+                            .child(tr!("Podés elegir más de una")),
+                    )
                 })
                 .children(opciones)
         });
@@ -263,7 +269,10 @@ fn detalle(p: &Permiso, t: &Tema) -> Div {
             _ => t.encima,
         };
         let visto = match recortar(&texto) {
-            Some(c) => format!("{c}\n… sigue: desplegá la herramienta en la conversación para verlo entero"),
+            Some(c) => trf!(
+                "{c}\n… sigue: desplegá la herramienta en la conversación para verlo entero",
+                "{c}\n… continues: expand the tool in the conversation to see it all"
+            ),
             None => texto,
         };
         div().px_3().py_2().bg(fondo).child(visto)

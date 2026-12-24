@@ -209,7 +209,7 @@ impl Chat {
                     c.barra.subiendo -= 1;
                     match bytes {
                         Ok(b) => c.subir(Image::from_bytes(f, b), cx),
-                        Err(e) => c.fallo(format!("No se pudo leer la imagen: {e}"), cx),
+                        Err(e) => c.fallo(trf!("No se pudo leer la imagen: {e}", "Couldn't read the image: {e}"), cx),
                     }
                 })
                 .ok();
@@ -237,9 +237,10 @@ impl Chat {
                         let (n, nombre) = (c.numero, r.path.rsplit(['/', '\\']).next().unwrap_or_default().to_string());
                         c.imagenes.insert(nombre.clone(), Some(imagen.clone())); // ya está acá: al mandarla no hay que bajarla
                         c.adjuntos.push(Adjunto { nombre, n, imagen });
-                        c.editor.update(cx, |e, cx| e.insertar(&format!("[Imagen #{n}] "), cx));
+                        c.editor
+                            .update(cx, |e, cx| e.insertar(&trf!("[Imagen #{n}] ", "[Image #{n}] "), cx));
                     }
-                    Err(e) => c.fallo(format!("No se pudo guardar la imagen: {e:#}"), cx),
+                    Err(e) => c.fallo(trf!("No se pudo guardar la imagen: {e:#}", "Couldn't save the image: {e:#}"), cx),
                 }
                 cx.notify();
             })
@@ -251,7 +252,7 @@ impl Chat {
 
     fn quitar(&mut self, n: usize, cx: &mut Context<Self>) {
         self.adjuntos.retain(|a| a.n != n);
-        let marca = format!("[Imagen #{n}]");
+        let marca = trf!("[Imagen #{n}]", "[Image #{n}]");
         self.editor.update(cx, |e, cx| {
             let t = e.texto().replace(&format!("{marca} "), "").replace(&marca, "");
             e.poner(t, cx);
@@ -264,7 +265,7 @@ impl Chat {
             files: true,
             directories: false,
             multiple: true,
-            prompt: Some("Adjuntar".into()),
+            prompt: Some(tr!("Adjuntar").into()),
         });
         cx.spawn(async move |this, cx| {
             if let Ok(Ok(Some(rutas))) = r.await {
@@ -359,7 +360,7 @@ impl Chat {
                             .rounded_full()
                             .border_1()
                             .border_color(t.linea_flota)
-                            .tooltip(cartel("Quitar la imagen"))
+                            .tooltip(cartel(tr!("Quitar la imagen")))
                             .on_click(cx.listener(move |c, _, _, cx| c.quitar(n, cx))),
                     ),
                 )
@@ -386,11 +387,11 @@ impl Chat {
 
     fn avisos(&self, t: &Tema) -> Vec<AnyElement> {
         let conexion = match self.conexion {
-            Conexion::Cargando if self.estado.mensajes.is_empty() => Some("Cargando la conversación…"),
-            Conexion::Reconectando => Some("Se perdió la conexión. Reconectando…"),
+            Conexion::Cargando if self.estado.mensajes.is_empty() => Some(tr!("Cargando la conversación…")),
+            Conexion::Reconectando => Some(tr!("Se perdió la conexión. Reconectando…")),
             _ => None,
         };
-        let subiendo = (self.barra.subiendo > 0).then_some("Guardando la imagen…");
+        let subiendo = (self.barra.subiendo > 0).then_some(tr!("Guardando la imagen…"));
         let nota = [conexion, subiendo]
             .into_iter()
             .flatten()
@@ -408,7 +409,7 @@ impl Chat {
         let permisos = div()
             .text_color(tinta)
             .child(icono(modo.icono, tinta))
-            .child(div().min_w_0().truncate().child(modo.nombre));
+            .child(div().min_w_0().truncate().child(tr!(modo.nombre)));
         let modelo = div()
             .child(div().max_w(med(260.)).min_w_0().truncate().child(self.nombre_modelo()))
             .child(icono("abajo", t.apagado));
@@ -418,9 +419,9 @@ impl Chat {
         let puede = trabajando || !(vacio || self.barra.subiendo > 0 || self.conexion == Conexion::Cargando);
         // El mismo lugar y tamaño para mandar y para parar: nunca hacen falta los dos a la vez.
         let (ic, ayuda) = if trabajando {
-            ("parar", "Parar el turno (Esc)")
+            ("parar", tr!("Parar el turno (Esc)"))
         } else {
-            ("enviar", "Mandar (Enter)")
+            ("enviar", tr!("Mandar (Enter)"))
         };
         let mandar = redondo("mandar", ic, ayuda, puede, t).when(puede, |d| {
             d.on_click(cx.listener(|c, e: &gpui::ClickEvent, _, cx| {
@@ -437,7 +438,7 @@ impl Chat {
             redondo(
                 "conversar",
                 "conversar",
-                "Modo conversación: hablás, se manda solo y vuelve a escucharte",
+                tr!("Modo conversación: hablás, se manda solo y vuelve a escucharte"),
                 false,
                 t,
             )
@@ -448,10 +449,10 @@ impl Chat {
             mandar
         };
         let mas = piezas::accion("adjuntar", "mas", t.apagado, t)
-            .tooltip(cartel("Adjuntar imágenes"))
+            .tooltip(cartel(tr!("Adjuntar imágenes")))
             .on_click(cx.listener(|c, _, _, cx| c.elegir_imagenes(cx)));
         let dictar = piezas::accion("dictar", "microfono", t.apagado, t)
-            .tooltip(cartel("Dictar el mensaje (Ctrl+Shift+M)"))
+            .tooltip(cartel(tr!("Dictar el mensaje (Ctrl+Shift+M)")))
             .on_click(cx.listener(|_, _, _, cx| cx.emit(Suceso::Dictar(Dictar::Alternar))));
         let lectura = div().child(icono("letra", t.apagado).size(med(16.)));
         let permisos = self.boton_capa(Capa::Permisos, false, permisos, cx);
@@ -479,7 +480,7 @@ impl Chat {
         let pide = |d: Dictar| cx.listener(move |_, _: &gpui::ClickEvent, _, cx| cx.emit(Suceso::Dictar(d)));
         let fila = div().flex().items_center().gap_1().child(
             piezas::accion("voz-no", "cerrar", t.apagado, t)
-                .tooltip(cartel("Descartar lo dictado (Esc)"))
+                .tooltip(cartel(tr!("Descartar lo dictado (Esc)")))
                 .on_click(pide(Dictar::Descartar)),
         );
         let medio = div().flex_1().min_w_0().truncate();
@@ -489,30 +490,30 @@ impl Chat {
                     .h(med(30.))
                     .line_height(med(30.))
                     .text_color(t.apagado)
-                    .child("Transcribiendo…"),
+                    .child(tr!("Transcribiendo…")),
             );
         };
-        let aviso = (*mudo && *segundos >= 3).then_some("No se oye nada");
+        let aviso = (*mudo && *segundos >= 3).then_some(tr!("No se oye nada"));
         fila.child(onda(niveles, *segundos, t))
             .child(medio.text_color(t.aviso).children(aviso))
             .child(
                 piezas::accion("voz-si", "tilde", t.texto, t)
-                    .tooltip(cartel("Terminar y dejarlo escrito (Ctrl+Shift+M)"))
+                    .tooltip(cartel(tr!("Terminar y dejarlo escrito (Ctrl+Shift+M)")))
                     .on_click(pide(Dictar::Alternar)),
             )
             .child(div().w(med(4.)))
-            .child(redondo("voz-mandar", "enviar", "Terminar y mandar (Enter)", true, t).on_click(pide(Dictar::Mandar)))
+            .child(redondo("voz-mandar", "enviar", tr!("Terminar y mandar (Enter)"), true, t).on_click(pide(Dictar::Mandar)))
     }
 
     /// Se sale con el mismo botón con el que se entró. Parar a claude va aparte: es otra cosa y no apaga el modo.
     fn pie_conversando(&self, x: &Turno, cx: &Context<Self>) -> Div {
         let t = cx.global::<Tema>();
         let texto: SharedString = match x {
-            Turno::Oyendo(_) => "Te escucho · Esc para salir".into(),
-            Turno::Transcribiendo => "Transcribiendo… · Esc para salir".into(),
-            Turno::PorMandar(s) => format!("Se manda en {s} s · Esc lo frena").into(),
-            Turno::Esperando if !self.pedidos.is_empty() => "Claude espera tu permiso · Esc para salir".into(),
-            Turno::Esperando => "Claude está trabajando · Esc para salir".into(),
+            Turno::Oyendo(_) => tr!("Te escucho · Esc para salir").into(),
+            Turno::Transcribiendo => tr!("Transcribiendo… · Esc para salir").into(),
+            Turno::PorMandar(s) => trf!("Se manda en {s} s · Esc lo frena", "Sending in {s} s · Esc stops it").into(),
+            Turno::Esperando if !self.pedidos.is_empty() => tr!("Claude espera tu permiso · Esc para salir").into(),
+            Turno::Esperando => tr!("Claude está trabajando · Esc para salir").into(),
         };
         let onda = match x {
             Turno::Oyendo(n) => barras(n, t),
@@ -520,11 +521,11 @@ impl Chat {
         };
         let parar = (*x == Turno::Esperando && self.trabajando()).then(|| {
             piezas::accion("parar-turno", "parar", t.apagado, t)
-                .tooltip(cartel("Parar a Claude"))
+                .tooltip(cartel(tr!("Parar a Claude")))
                 .on_click(cx.listener(|c, _, _, cx| c.parar(cx)))
         });
         // El segundo clic de un doble clic al entrar cae acá: no tiene que apagarlo.
-        let salir = redondo("no-conversar", "conversar", "Salir del modo conversación (Esc)", true, t).on_click(cx.listener(
+        let salir = redondo("no-conversar", "conversar", tr!("Salir del modo conversación (Esc)"), true, t).on_click(cx.listener(
             |_, e: &gpui::ClickEvent, _, cx| {
                 if e.click_count() == 1 {
                     cx.emit(Suceso::Dictar(Dictar::Descartar));
@@ -547,8 +548,8 @@ impl Chat {
         let v = self.encontrados(cx);
         let nota = match (&self.barra.error, &self.barra.comandos) {
             (Some(e), _) => Some(e.clone()),
-            (_, None) => Some("Cargando los comandos…".into()),
-            _ if v.is_empty() => Some("Ningún comando coincide.".into()),
+            (_, None) => Some(tr!("Cargando los comandos…").into()),
+            _ if v.is_empty() => Some(tr!("Ningún comando coincide.").into()),
             _ => None,
         };
         let filas = v.into_iter().enumerate().map(|(i, c)| {

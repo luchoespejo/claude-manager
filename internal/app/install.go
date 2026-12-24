@@ -96,7 +96,7 @@ func runInstall(port int) int {
 	exe := service.SelfPath()
 	installEnv(exeDir())
 	if portUp(port) && !service.Active() && !service.LegacyActive() {
-		fmt.Fprintf(os.Stderr, "El puerto %d ya está ocupado por otra instancia (¿./lanzar.sh?). Cerrala y volvé a correr la instalación: dos servidores no pueden compartir el puerto.\n", port)
+		fmt.Fprint(os.Stderr, aviso("El puerto %d ya está ocupado por otra instancia (¿./lanzar.sh?). Cerrala y volvé a correr la instalación: dos servidores no pueden compartir el puerto.\n", port))
 		return 1
 	}
 	for _, m := range service.MigrateLegacy() {
@@ -124,10 +124,10 @@ func runInstall(port int) int {
 	}
 	exec.Command("update-desktop-database", filepath.Dir(desktopPath())).Run()
 	if !waitPort(port, 10*time.Second) {
-		fmt.Fprintf(os.Stderr, "El servicio no levantó en 10 s. Mirá: journalctl --user -u %s -e\n", service.Name)
+		fmt.Fprint(os.Stderr, aviso("El servicio no levantó en 10 s. Mirá: journalctl --user -u %s -e\n", service.Name))
 		return 1
 	}
-	fmt.Printf("Listo.\n  Servicio:  %s (activo, arranca con tu sesión)\n  Menú:      Claude Manager (%s)\n  Logs:      journalctl --user -u %s -f\n", service.Name, desktopPath(), service.Name)
+	fmt.Print(aviso("Listo.\n  Servicio:  %s (activo, arranca con tu sesión)\n  Menú:      Claude Manager (%s)\n  Logs:      journalctl --user -u %s -f\n", service.Name, desktopPath(), service.Name))
 	return 0
 }
 
@@ -140,7 +140,7 @@ func runUninstall() int {
 	}
 	exec.Command("systemctl", "--user", "daemon-reload").Run()
 	exec.Command("update-desktop-database", filepath.Dir(desktopPath())).Run()
-	fmt.Println("Servicio y entrada del menú quitados. El estado (.runtime-*) y los logins de las cuentas no se tocaron.")
+	fmt.Println(aviso("Servicio y entrada del menú quitados. El estado (.runtime-*) y los logins de las cuentas no se tocaron."))
 	return 0
 }
 
@@ -149,7 +149,7 @@ func runOpen(port int) int {
 	if !portUp(port) {
 		exec.Command("systemctl", "--user", "start", service.Name).Run()
 		if !waitPort(port, 15*time.Second) {
-			msg := fmt.Sprintf("Claude Manager no levantó. Mirá: journalctl --user -u %s -e", service.Name)
+			msg := aviso("Claude Manager no levantó. Mirá: journalctl --user -u %s -e", service.Name)
 			fmt.Fprintln(os.Stderr, msg)
 			exec.Command("notify-send", "Claude Manager", msg).Run()
 			return 1

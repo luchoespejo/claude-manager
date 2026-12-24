@@ -107,7 +107,7 @@ impl Ventana {
 
     fn dictar(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(s) = self.sesion().cloned().filter(|_| self.en_sesion()) else {
-            return self.avisar("Elegí una sesión para dictarle.".into(), cx);
+            return self.avisar(tr!("Elegí una sesión para dictarle.").into(), cx);
         };
         let abajo = self.abajo.get(&s.id).filter(|a| a.focus_handle(cx).is_focused(window));
         let destino = match (abajo, self.chat(), self.actual()) {
@@ -187,7 +187,7 @@ impl Ventana {
                     return v.conversa_oyo(r, cx);
                 }
                 match r {
-                    Ok(x) if x.is_empty() => v.avisar("No se entendió nada de lo dictado.".into(), cx),
+                    Ok(x) if x.is_empty() => v.avisar(tr!("No se entendió nada de lo dictado.").into(), cx),
                     Ok(x) => v.escribir_dictado(d, x, cx),
                     Err(e) => v.avisar(format!("{e:#}"), cx),
                 }
@@ -211,7 +211,14 @@ impl Ventana {
         };
         if r.is_err() {
             crate::portapapeles::copiar(texto, cx);
-            self.avisar(format!("«{}» ya no está abierta: lo dictado quedó copiado.", d.nombre), cx);
+            self.avisar(
+                trf!(
+                    "«{}» ya no está abierta: lo dictado quedó copiado.",
+                    "“{}” is no longer open: your dictation was copied.",
+                    d.nombre
+                ),
+                cx,
+            );
         }
     }
 
@@ -238,7 +245,7 @@ impl Ventana {
         let adentro = match d.voz() {
             Voz::Grabando { niveles, segundos, mudo } => {
                 let texto = if segundos >= 3 && mudo {
-                    div().text_color(t.aviso).child("No se oye nada")
+                    div().text_color(t.aviso).child(tr!("No se oye nada"))
                 } else {
                     div().text_color(t.apagado).child(d.nombre.clone())
                 };
@@ -252,8 +259,8 @@ impl Ventana {
                     .child(onda(&niveles, segundos, t))
                     .child(texto.flex_1().min_w_0().truncate())
                     .child(
-                        chico("d-listo", "Listo", t)
-                            .tooltip(cartel("Escribirlo en la sesión, sin mandarlo (Ctrl+Shift+M)"))
+                        chico("d-listo", tr!("Listo"), t)
+                            .tooltip(cartel(tr!("Escribirlo en la sesión, sin mandarlo (Ctrl+Shift+M)")))
                             .on_click(cx.listener(|v, _, _, cx| v.terminar_dictado(cx))),
                     )
             }
@@ -264,7 +271,7 @@ impl Ventana {
                 .items_center()
                 .gap_3()
                 .child(icono("microfono", t.apagado).size(med(16.)))
-                .child(div().flex_none().child("Transcribiendo…"))
+                .child(div().flex_none().child(tr!("Transcribiendo…")))
                 .child(div().flex_1().min_w_0().truncate().text_color(t.apagado).child(d.nombre.clone())),
         };
         let caja = div()
@@ -285,7 +292,7 @@ impl Ventana {
             .child(adentro)
             .child(
                 accion("d-no", "cerrar", t.apagado, t)
-                    .tooltip(cartel("Descartar (Esc)"))
+                    .tooltip(cartel(tr!("Descartar (Esc)")))
                     .on_click(cx.listener(|v, _, _, cx| v.cancelar_dictado(cx))),
             );
         let lista = if self.acomodo.oculto || self.solo { 0. } else { self.acomodo.ancho };

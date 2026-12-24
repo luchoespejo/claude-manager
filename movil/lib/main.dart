@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -7,6 +9,7 @@ import 'avisos.dart';
 import 'controlador.dart';
 import 'escala_texto.dart';
 import 'groq.dart';
+import 'idioma.dart';
 import 'modelos.dart';
 import 'modelos_orq.dart';
 import 'prs.dart';
@@ -29,6 +32,7 @@ import 'theme.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await TemaApp.cargar();
+  await Idioma.cargar();
   Avisos.preparar();
   runApp(App(api: Api()));
 }
@@ -63,11 +67,13 @@ class _AppState extends State<App> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     TemaApp.elegido.addListener(_cambioTema);
+    Idioma.elegido.addListener(_cambioTema);
   }
 
   @override
   void dispose() {
     TemaApp.elegido.removeListener(_cambioTema);
+    Idioma.elegido.removeListener(_cambioTema);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -78,9 +84,17 @@ class _AppState extends State<App> with WidgetsBindingObserver {
     if (TemaApp.elegido.value == 'sistema') _cambioTema();
   }
 
+  // Lo mismo con el idioma del teléfono, que se puede cambiar sin cerrar la app.
+  @override
+  void didChangeLocales(List<Locale>? locales) {
+    if (Idioma.elegido.value != Idioma.sistema) return;
+    unawaited(Idioma.aplicar());
+    _cambioTema();
+  }
+
   void _cambioTema() {
     setState(() {});
-    // Los colores C.* se leen al construir: hay que reconstruir también lo que no depende del tema.
+    // Los colores C.* y los textos T.* se leen al construir: hay que reconstruir también lo que no depende del tema.
     WidgetsBinding.instance.addPostFrameCallback((_) => redibujarTodo());
   }
 
@@ -399,7 +413,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
           ? FloatingActionButton.extended(
               onPressed: _nueva,
               icon: const Icon(Icons.add),
-              label: const Text(T.nuevaSesion),
+              label: Text(T.nuevaSesion),
             )
           : null,
       bottomNavigationBar: ListenableBuilder(
@@ -408,23 +422,23 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
           selectedIndex: _i,
           onDestinationSelected: (v) => setState(() => _i = v),
           destinations: [
-            const NavigationDestination(
+            NavigationDestination(
               icon: Icon(Icons.notifications_none),
               label: T.tabAtencion,
             ),
-            const NavigationDestination(
+            NavigationDestination(
               icon: Icon(Icons.terminal),
               label: T.tabCodigo,
             ),
-            const NavigationDestination(
+            NavigationDestination(
               icon: Icon(Icons.merge_type),
               label: T.tabPrs,
             ),
-            const NavigationDestination(
+            NavigationDestination(
               icon: Icon(Icons.confirmation_number_outlined),
               label: T.tabTarjetas,
             ),
-            const NavigationDestination(
+            NavigationDestination(
               icon: Icon(Icons.bar_chart),
               label: T.tabConsumo,
             ),

@@ -115,9 +115,9 @@ impl Prs {
             sesion: self.sesion.clone(),
         };
         let archivos = if u.files == 1 {
-            "1 archivo".into()
+            tr!("1 archivo", "1 file").into()
         } else {
-            format!("{} archivos", u.files)
+            trf!("{} archivos", "{} files", u.files)
         };
         let chips = estados(p.draft, &p.review, u.conflicts, t);
         let del_check = checks(&p.checks, t).map(|(ic, texto, c)| {
@@ -182,19 +182,19 @@ impl Render for Prs {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let t = cx.global::<Tema>();
         if !self.en_git {
-            let texto = "Esta carpeta no es un repositorio git, así que no tiene pull requests.";
-            return sin_nada("Sin repositorio", texto, t).into_any_element();
+            let texto = tr!("Esta carpeta no es un repositorio git, así que no tiene pull requests.");
+            return sin_nada(tr!("Sin repositorio"), texto, t).into_any_element();
         }
         let cargando = self.carga.as_ref().is_none_or(|c| !c.is_ready());
         let Some(d) = &self.datos else {
-            return sin_nada("Consultando GitHub…", "", t).into_any_element();
+            return sin_nada(tr!("Consultando GitHub…"), "", t).into_any_element();
         };
         let titulo = match d.prs.len() {
-            0 => "Ninguno abierto".to_string(),
-            n => format!("Abiertos · {n}"),
+            0 => tr!("Ninguno abierto").to_string(),
+            n => trf!("Abiertos · {n}", "Open · {n}"),
         };
         let cuando = match (cargando, d.at) {
-            (true, _) => "Consultando…".into(),
+            (true, _) => tr!("Consultando…").into(),
             (_, 0) => String::new(),
             (_, at) => fecha::hace(at / 1000),
         };
@@ -210,22 +210,22 @@ impl Render for Prs {
             .child(div().text_size(med(12.)).text_color(t.apagado).child(cuando))
             .child(
                 accion("prs-actualizar", "reiniciar", t.apagado, t)
-                    .tooltip(cartel("Volver a consultar GitHub"))
+                    .tooltip(cartel(tr!("Volver a consultar GitHub")))
                     .on_click(cx.listener(|p, _, _, cx| p.leer(true, cx))),
             );
         let error = (!d.error.is_empty()).then(|| {
-            div()
-                .px_5()
-                .pb_3()
-                .text_color(acercar(t.mal, t))
-                .child(format!("No se pudo consultar GitHub: {}", d.error))
+            div().px_5().pb_3().text_color(acercar(t.mal, t)).child(trf!(
+                "No se pudo consultar GitHub: {}",
+                "Couldn't reach GitHub: {}",
+                d.error
+            ))
         });
         let nada = d.prs.is_empty() && d.error.is_empty();
         let vacio = nada.then(|| {
             div()
                 .px_5()
                 .text_color(t.apagado)
-                .child("No hay pull requests abiertos en este repositorio.")
+                .child(tr!("No hay pull requests abiertos en este repositorio."))
         });
         let filas: Vec<_> = d.prs.iter().map(|u| self.fila(u, cx)).collect();
         div()

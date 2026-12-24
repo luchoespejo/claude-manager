@@ -109,7 +109,10 @@ impl Ventana {
 
     fn cortar_porque(&mut self, motivo: &str, cx: &mut Context<Self>) {
         self.cortar_conversa(cx);
-        self.avisar(format!("Se apagó el modo conversación: {motivo}"), cx);
+        self.avisar(
+            trf!("Se apagó el modo conversación: {motivo}", "Conversation mode turned off: {motivo}"),
+            cx,
+        );
     }
 
     fn escuchar(&mut self, cx: &mut Context<Self>) {
@@ -124,7 +127,7 @@ impl Ventana {
     fn paso_conversa(&mut self, cx: &mut Context<Self>) {
         let Some(c) = &self.conversa else { return };
         let Some(chat) = c.chat.upgrade().filter(|_| self.se_mira(&c.chat)) else {
-            return self.cortar_porque("dejaste de mirar ese chat.", cx);
+            return self.cortar_porque(tr!("dejaste de mirar ese chat."), cx);
         };
         let oido = self.dictado.as_ref().and_then(dictado::Dictado::oido);
         let Some(c) = &mut self.conversa else { return };
@@ -134,7 +137,7 @@ impl Ventana {
                 Some(Oido::Nada) => {
                     *callado += 1;
                     if *callado >= SIN_HABLAR {
-                        self.cortar_porque("pasaron dos minutos sin que hablaras.", cx);
+                        self.cortar_porque(tr!("pasaron dos minutos sin que hablaras."), cx);
                     }
                 }
                 Some(Oido::Hablando) => *callado = 0,
@@ -157,7 +160,7 @@ impl Ventana {
                 match e.paso(ch.trabajando()) {
                     Sigue::Esperar => {}
                     Sigue::Escuchar => self.escuchar(cx),
-                    Sigue::NoArranco => self.cortar_porque("Claude no arrancó.", cx),
+                    Sigue::NoArranco => self.cortar_porque(tr!("Claude no arrancó."), cx),
                 }
             }
         }

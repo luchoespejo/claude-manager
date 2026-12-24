@@ -97,7 +97,7 @@ fn contar(texto: &'static str) -> Pedir {
 impl Cambios {
     pub fn new(serv: Servidor, borradores: HashMap<String, String>, cx: &mut Context<Self>) -> Self {
         cx.observe_global::<Tema>(|c, _| c.lista.remeasure()).detach(); // con otro zoom cambian los altos
-        let mensaje = cx.new(|cx| Editor::new("Mensaje del commit", cx).de_renglones(Some(med(160.))));
+        let mensaje = cx.new(|cx| Editor::new(tr!("Mensaje del commit"), cx).de_renglones(Some(med(160.))));
         cx.subscribe(&mensaje, |c: &mut Self, m, e: &editor::Suceso, cx| {
             if let (editor::Suceso::Cambio, Some(r)) = (e, &c.repo) {
                 match m.read(cx).texto() {
@@ -109,7 +109,7 @@ impl Cambios {
             }
         })
         .detach();
-        let filtro = cx.new(|cx| Campo::new("Filtrar por asunto, hash, autor o rama…", cx));
+        let filtro = cx.new(|cx| Campo::new(tr!("Filtrar por asunto, hash, autor o rama…"), cx));
         cx.subscribe(&filtro, |c: &mut Self, _, _: &Cambio, cx| c.armar(cx)).detach();
         Self {
             serv,
@@ -216,7 +216,7 @@ impl Cambios {
         let Some(r) = self.repo.as_ref().filter(|r| r.repo) else { return v };
         let abierta = |s| !self.plegadas.contains(&s);
         if r.files.is_empty() {
-            v.push(Linea::Nada("No hay cambios para commitear."));
+            v.push(Linea::Nada(tr!("No hay cambios para commitear.")));
         }
         let vacias = HashSet::new();
         for g in Grupo::TODOS {
@@ -246,14 +246,14 @@ impl Cambios {
                 abierta(Seccion::Sincro),
             ));
             if abierta(Seccion::Sincro) {
-                for (entra, titulo, suyos) in [(true, "Para bajar", &p.incoming), (false, "Para subir", &p.outgoing)] {
+                for (entra, titulo, suyos) in [(true, tr!("Para bajar"), &p.incoming), (false, tr!("Para subir"), &p.outgoing)] {
                     if !suyos.is_empty() {
                         v.push(Linea::Sentido(titulo, suyos.len()));
                         v.extend((0..suyos.len()).map(|i| Linea::Suelto(entra, i)));
                     }
                 }
                 if p.incoming.is_empty() && p.outgoing.is_empty() {
-                    v.push(Linea::Nada("Nada para bajar ni subir, según el último fetch."));
+                    v.push(Linea::Nada(tr!("Nada para bajar ni subir, según el último fetch.")));
                 }
             }
         }
@@ -263,7 +263,7 @@ impl Cambios {
             return v;
         }
         if commits.is_empty() {
-            v.push(Linea::Nada("Todavía no hay commits."));
+            v.push(Linea::Nada(tr!("Todavía no hay commits.")));
             return v;
         }
         v.push(Linea::Filtro);
@@ -276,7 +276,7 @@ impl Cambios {
             }
         }
         if v.len() == antes {
-            v.push(Linea::Nada("Ningún commit coincide."));
+            v.push(Linea::Nada(tr!("Ningún commit coincide.")));
         }
         v
     }
@@ -291,7 +291,7 @@ impl Cambios {
             let r = t.await;
             this.update(cx, |_, cx| {
                 match (r, bien) {
-                    (Err(e), _) => cx.emit(avisar(format!("Git no pudo: {e:#}"))),
+                    (Err(e), _) => cx.emit(avisar(trf!("Git no pudo: {e:#}", "Git couldn't do it: {e:#}"))),
                     (_, Some(b)) => cx.emit(contar(b)),
                     _ => {}
                 }
@@ -327,19 +327,19 @@ impl Cambios {
             return;
         }
         if self.cuantos(Grupo::Conflictos) > 0 {
-            return cx.emit(contar("Resolvé los conflictos antes de hacer el commit"));
+            return cx.emit(contar(tr!("Resolvé los conflictos antes de hacer el commit")));
         }
         if self.cuantos(Grupo::Stage) > 0 {
             return self.confirmar(false, cx);
         }
         if !hay {
-            return cx.emit(contar("No hay cambios para commitear"));
+            return cx.emit(contar(tr!("No hay cambios para commitear")));
         }
         let (este, sesion) = (cx.entity(), self.sesion.clone());
         cx.emit(Pedir::new(move |v, window, cx| {
             let d = cx.new(|cx| {
-                let texto = "No hay nada en stage: van todos los cambios, también los archivos sin seguimiento.";
-                Dialogo::confirmar("¿Agregar todo y hacer el commit?", texto, "Commitear todo", cx).tranquilo()
+                let texto = tr!("No hay nada en stage: van todos los cambios, también los archivos sin seguimiento.");
+                Dialogo::confirmar(tr!("¿Agregar todo y hacer el commit?"), texto, tr!("Commitear todo"), cx).tranquilo()
             });
             let (este, sesion) = (este.clone(), sesion.clone());
             let si = move |cx: &mut Context<crate::ventana::Ventana>| {
@@ -370,7 +370,7 @@ impl Cambios {
                 c.trabajando = false;
                 match r {
                     // El borrador queda: si un hook lo rechazó, se corrige y se vuelve a probar.
-                    Err(e) => cx.emit(avisar(format!("No se hizo el commit: {e:#}"))),
+                    Err(e) => cx.emit(avisar(trf!("No se hizo el commit: {e:#}", "The commit wasn't made: {e:#}"))),
                     Ok(()) => {
                         // Solo se borra lo que se mandó: mientras corrían los hooks se pudo escribir otra cosa.
                         if c.borradores.get(&raiz) == Some(&escrito) {
@@ -380,7 +380,7 @@ impl Cambios {
                                 c.mensaje.update(cx, |m, cx| m.cargar(String::new(), cx));
                             }
                         }
-                        cx.emit(contar("Commit hecho. Para subirlo, hacé push en la terminal."));
+                        cx.emit(contar(tr!("Commit hecho. Para subirlo, hacé push en la terminal.")));
                     }
                 }
                 cx.emit(Releer);
@@ -404,7 +404,7 @@ impl Cambios {
             let r = t.await;
             this.update(cx, |c, cx| {
                 c.detalle = Some(r.unwrap_or_else(|e| Detalle {
-                    message: format!("No se pudo leer: {e:#}"),
+                    message: trf!("No se pudo leer: {e:#}", "Couldn't read it: {e:#}"),
                     ..Default::default()
                 }));
                 c.armar(cx);
@@ -439,13 +439,17 @@ impl Cambios {
             ..Default::default()
         };
         let mover = Item::new(
-            if g == Grupo::Stage { "Sacar de stage" } else { "Agregar a stage" },
+            if g == Grupo::Stage {
+                tr!("Sacar de stage")
+            } else {
+                tr!("Agregar a stage")
+            },
             move |_, _, cx| este.update(cx, |c, cx| c.mover(g, rutas.clone(), cx)),
         );
         let (sesion, suya, donde, titulo) = (self.sesion.clone(), a.path.clone(), e.position, a.path.clone());
         let propios = vec![
-            Item::new("Ver el diff", move |v, window, cx| v.ver(f1.clone(), true, window, cx)).icono("ojo"),
-            Item::new("Ver el diff en el panel derecho", move |v, window, cx| {
+            Item::new(tr!("Ver el diff"), move |v, window, cx| v.ver(f1.clone(), true, window, cx)).icono("ojo"),
+            Item::new(tr!("Ver el diff en el panel derecho"), move |v, window, cx| {
                 v.ver(f2.clone(), false, window, cx)
             })
             .icono("lateral"),
@@ -457,7 +461,7 @@ impl Cambios {
             del_disco[0] = del_disco[0].clone().raya();
             items.extend(del_disco);
             let suya = suya.clone();
-            items.push(Item::new("Copiar la ruta en el repo", move |v, _, cx| v.copiar(&suya, cx)).icono("copiar"));
+            items.push(Item::new(tr!("Copiar la ruta en el repo"), move |v, _, cx| v.copiar(&suya, cx)).icono("copiar"));
             v.abrir_menu(titulo.clone(), items, donde, window, cx);
         }));
     }
@@ -470,15 +474,18 @@ impl Cambios {
         };
         let (f1, hash, asunto) = (f.clone(), c.hash.clone(), c.subject.clone());
         let items = vec![
-            Item::new("Ver el commit completo", move |v, window, cx| v.ver(f.clone(), true, window, cx)).icono("ojo"),
-            Item::new("Ver el commit en el panel derecho", move |v, window, cx| {
+            Item::new(tr!("Ver el commit completo"), move |v, window, cx| {
+                v.ver(f.clone(), true, window, cx)
+            })
+            .icono("ojo"),
+            Item::new(tr!("Ver el commit en el panel derecho"), move |v, window, cx| {
                 v.ver(f1.clone(), false, window, cx)
             })
             .icono("lateral"),
-            Item::new("Copiar el hash", move |v, _, cx| v.copiar(&hash, cx))
+            Item::new(tr!("Copiar el hash"), move |v, _, cx| v.copiar(&hash, cx))
                 .icono("copiar")
                 .raya(),
-            Item::new("Copiar el asunto", move |v, _, cx| v.copiar(&asunto, cx)).icono("copiar"),
+            Item::new(tr!("Copiar el asunto"), move |v, _, cx| v.copiar(&asunto, cx)).icono("copiar"),
         ];
         self.menu(c.subject.clone(), items, e.position, cx);
     }

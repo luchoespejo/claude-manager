@@ -25,7 +25,7 @@ func (a *App) apiRunDeliver(w http.ResponseWriter, r *http.Request) {
 		Name string `json:"name"`
 	}
 	if r.ContentLength > 0 && readJSON(r, &body) != nil {
-		http.Error(w, "json inválido", http.StatusBadRequest)
+		httpMsg(w, "json inválido", http.StatusBadRequest)
 		return
 	}
 	branch, err := a.Orch.DeliverRun(r.PathValue("id"), body.Name)
@@ -67,7 +67,7 @@ func (a *App) apiMCP(w http.ResponseWriter, r *http.Request) {
 	id := r.URL.Path[len("/mcp/o/"):]
 	var req orch.RPCReq
 	if readJSON(r, &req) != nil {
-		http.Error(w, "json inválido", http.StatusBadRequest)
+		httpMsg(w, "json inválido", http.StatusBadRequest)
 		return
 	}
 	resp := a.Orch.RPC(worker, id, req)

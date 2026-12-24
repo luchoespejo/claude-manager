@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'idioma.dart';
+
 /// Una paleta completa del celular. Los colores de estado (ok, warn, bad) y de cuenta (work, personal) cambian con la
 /// paleta porque un verde o un naranja pensados para fondo oscuro no se leen sobre uno claro.
 class Paleta {
@@ -24,6 +26,15 @@ class Paleta {
 
   final String id;
   final String nombre;
+
+  String get rotulo => switch (id) {
+    'oscuro' => tr(nombre, 'Dark'),
+    'marfil' => tr(nombre, 'Ivory'),
+    'claro' => tr(nombre, 'Light'),
+    'grafito' => tr(nombre, 'Graphite'),
+    'oceano' => tr(nombre, 'Ocean'),
+    _ => nombre,
+  };
   final bool oscura;
   final Color bg, surface, raised, line, fg, mute, accent;
   final Color ok, warn, bad, work, personal;

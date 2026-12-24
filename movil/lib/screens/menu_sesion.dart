@@ -35,7 +35,7 @@ Future<({bool borrar, bool forzar})?> preguntarWorktree(
   final r = await showDialog<String>(
     context: context,
     builder: (d) => AlertDialog(
-      title: const Text(T.worktreeTitulo),
+      title: Text(T.worktreeTitulo),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -57,12 +57,12 @@ Future<({bool borrar, bool forzar})?> preguntarWorktree(
         TextButton(
           onPressed: () => Navigator.of(d).pop('cancelar'),
           style: TextButton.styleFrom(foregroundColor: C.mute),
-          child: const Text(T.cancelar),
+          child: Text(T.cancelar),
         ),
         TextButton(
           key: const Key('worktree-dejar'),
           onPressed: () => Navigator.of(d).pop('dejar'),
-          child: const Text(T.worktreeDejar),
+          child: Text(T.worktreeDejar),
         ),
         FilledButton(
           key: const Key('worktree-borrar'),
@@ -116,7 +116,7 @@ class _Menu extends StatelessWidget {
     try {
       nav.pop(await accion());
     } catch (_) {
-      mensajes.showSnackBar(const SnackBar(content: Text(T.noSePudo)));
+      mensajes.showSnackBar(SnackBar(content: Text(T.noSePudo)));
     }
   }
 
@@ -138,7 +138,7 @@ class _Menu extends StatelessWidget {
     } catch (_) {
       if (context.mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text(T.noSePudo)));
+            .showSnackBar(SnackBar(content: Text(T.noSePudo)));
       }
     }
   }
@@ -148,7 +148,7 @@ class _Menu extends StatelessWidget {
     final destino = await showDialog<String>(
       context: context,
       builder: (_) => SimpleDialog(
-        title: const Text(T.menuMover),
+        title: Text(T.menuMover),
         children: [
           for (final w in controlador.estado?.workspaces ?? const <Workspace>[])
             SimpleDialogOption(
@@ -166,7 +166,7 @@ class _Menu extends StatelessWidget {
     } catch (_) {
       if (context.mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text(T.noSePudo)));
+            .showSnackBar(SnackBar(content: Text(T.noSePudo)));
       }
     }
   }
@@ -177,7 +177,7 @@ class _Menu extends StatelessWidget {
     final mensajes = ScaffoldMessenger.of(context);
     await Clipboard.setData(ClipboardData(text: sesion.cwd));
     nav.pop(AccionMenu(ResultadoMenu.nada));
-    mensajes.showSnackBar(const SnackBar(content: Text(T.rutaCopiada)));
+    mensajes.showSnackBar(SnackBar(content: Text(T.rutaCopiada)));
   }
 
   Future<void> _reiniciar(BuildContext context) async {
@@ -216,7 +216,7 @@ class _Menu extends StatelessWidget {
       if (quedo != null) {
         mensajes.showSnackBar(SnackBar(content: Text(T.worktreeQuedo(quedo))));
       } else if (wt.borrar) {
-        mensajes.showSnackBar(const SnackBar(content: Text(T.worktreeBorrado)));
+        mensajes.showSnackBar(SnackBar(content: Text(T.worktreeBorrado)));
       }
     } on ApiError catch (e) {
       // Por ejemplo, otra sesión sigue abierta dentro del worktree: el motivo lo dice la PC.
@@ -224,7 +224,7 @@ class _Menu extends StatelessWidget {
         SnackBar(content: Text(e.message.isEmpty ? T.noSePudo : e.message)),
       );
     } catch (_) {
-      mensajes.showSnackBar(const SnackBar(content: Text(T.noSePudo)));
+      mensajes.showSnackBar(SnackBar(content: Text(T.noSePudo)));
     }
   }
 
@@ -359,20 +359,20 @@ class _PedirNombreState extends State<_PedirNombre> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text(T.menuRenombrar),
+    title: Text(T.menuRenombrar),
     content: TextField(
       controller: _c,
       autofocus: true,
-      decoration: const InputDecoration(hintText: T.nombreSesion),
+      decoration: InputDecoration(hintText: T.nombreSesion),
     ),
     actions: [
       TextButton(
         onPressed: () => Navigator.of(context).pop(),
-        child: const Text(T.cancelar),
+        child: Text(T.cancelar),
       ),
       TextButton(
         onPressed: () => Navigator.of(context).pop(_c.text),
-        child: const Text(T.guardar),
+        child: Text(T.guardar),
       ),
     ],
   );

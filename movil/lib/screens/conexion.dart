@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../idioma.dart';
 import '../registro.dart';
 import '../textos.dart';
 import '../theme.dart';
@@ -45,7 +46,7 @@ class _ConexionState extends State<Conexion> {
   /// pelado no dice nada). Nunca incluye el enlace ni la clave.
   String _motivo(Object e) {
     var t = Registro.limpiar('${e.runtimeType}: $e');
-    Registro.instancia.anotar('Vincular falló: $t');
+    Registro.instancia.anotar(tr('Vincular falló: $t', 'Linking failed: $t'));
     if (t.length > 200) t = '${t.substring(0, 200)}…';
     return t;
   }
@@ -121,7 +122,7 @@ class _ConexionState extends State<Conexion> {
           child: FilledButton.icon(
             onPressed: _enCurso ? null : _escanear,
             icon: const Icon(Icons.qr_code_scanner, size: 18),
-            label: const Text(T.escanearQr),
+            label: Text(T.escanearQr),
           ),
         ),
         const SizedBox(height: 14),

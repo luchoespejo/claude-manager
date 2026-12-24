@@ -37,14 +37,14 @@ func TestPhoneNotifyBody(t *testing.T) {
 	defer srv.Close()
 	cfg := Defaults()
 	cfg.Phone, cfg.NtfyServer, cfg.NtfyTopic = true, srv.URL, "tema-largo"
-	if err := Phone(cfg, "❗ Personal · mproj: pide permiso", "attention"); err != nil {
+	if err := Phone(cfg, "❗ Personal · mproj: pide permiso", "attention", false); err != nil {
 		t.Fatal(err)
 	}
 	if got["topic"] != "tema-largo" || got["priority"] != float64(4) || !strings.Contains(got["message"].(string), "mproj") {
 		t.Fatalf("cuerpo inesperado: %v", got)
 	}
 	cfg.PhoneDetail = false
-	Phone(cfg, "❗ Personal · mproj: pide permiso", "attention")
+	Phone(cfg, "❗ Personal · mproj: pide permiso", "attention", false)
 	if strings.Contains(got["message"].(string), "mproj") {
 		t.Fatalf("sin detalle no debía decir la carpeta: %v", got["message"])
 	}

@@ -57,6 +57,7 @@ type Settings struct {
 	Flows []Flow `json:"flows"`
 	// Apariencia extra.
 	UIZoom        int           `json:"uiZoom"`        // % de zoom de la interfaz, 70 a 150
+	Lang          string        `json:"lang"`          // idioma de la interfaz: es | en | "" = el del sistema de cada pantalla
 	ReducedMotion bool          `json:"reducedMotion"` // sin animaciones
 	VisualStyle   string        `json:"visualStyle"`   // normal | clean
 	TermTheme     string        `json:"termTheme"`     // "" = el del tema de la interfaz
@@ -198,6 +199,8 @@ func Validate(s *Settings) error {
 	switch {
 	case s.UIZoom < 70 || s.UIZoom > 150:
 		return errors.New("el zoom va de 70 a 150")
+	case !in(s.Lang, "", "es", "en"):
+		return errors.New("idioma inválido")
 	case !in(s.VisualStyle, "normal", "clean"):
 		return errors.New("estilo visual inválido")
 	case s.TermTheme != "" && !termThemes[s.TermTheme]:
@@ -276,6 +279,12 @@ func (st *Store) Remote() remote.Config {
 	st.mu.Lock()
 	defer st.mu.Unlock()
 	return st.cur.Remote
+}
+
+func (st *Store) Lang() string {
+	st.mu.Lock()
+	defer st.mu.Unlock()
+	return st.cur.Lang
 }
 
 func (st *Store) Alerts() notify.Config {

@@ -34,13 +34,13 @@ func (a *App) guard(next http.Handler) http.Handler {
 
 		host := r.Host
 		if host != fmt.Sprintf("127.0.0.1:%d", a.Port) && host != fmt.Sprintf("localhost:%d", a.Port) {
-			http.Error(w, "host no permitido", http.StatusForbidden)
+			httpMsg(w, "host no permitido", http.StatusForbidden)
 			return
 		}
 
 		if r.URL.Path == "/hook" || r.URL.Path == "/hook/statusline" {
 			if !a.tokenOK(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")) {
-				http.Error(w, "clave inválida", http.StatusUnauthorized)
+				httpMsg(w, "clave inválida", http.StatusUnauthorized)
 				return
 			}
 			next.ServeHTTP(w, r)
@@ -50,7 +50,7 @@ func (a *App) guard(next http.Handler) http.Handler {
 		// Rutas que llama claude (orquestador o worker), cada una con su propia clave derivada.
 		if strings.HasPrefix(r.URL.Path, "/mcp/") || r.URL.Path == "/hook/worker" {
 			if !a.mcpAuthOK(r) {
-				http.Error(w, "clave inválida", http.StatusUnauthorized)
+				httpMsg(w, "clave inválida", http.StatusUnauthorized)
 				return
 			}
 			next.ServeHTTP(w, r)
@@ -59,7 +59,7 @@ func (a *App) guard(next http.Handler) http.Handler {
 
 		if r.URL.Path == "/" && r.URL.Query().Has("k") {
 			if !a.tokenOK(r.URL.Query().Get("k")) {
-				http.Error(w, "clave inválida", http.StatusUnauthorized)
+				httpMsg(w, "clave inválida", http.StatusUnauthorized)
 				return
 			}
 			http.SetCookie(w, &http.Cookie{Name: cookieName, Value: a.Token, Path: "/", HttpOnly: true,
@@ -71,14 +71,14 @@ func (a *App) guard(next http.Handler) http.Handler {
 
 		c, err := r.Cookie(cookieName)
 		if err != nil || !a.tokenOK(c.Value) {
-			http.Error(w, "Falta la clave. Abrí la ventana desde el binario de Claude Manager.", http.StatusUnauthorized)
+			httpMsg(w, "Falta la clave. Abrí la ventana desde el binario de Claude Manager.", http.StatusUnauthorized)
 			return
 		}
 
 		if r.Method != http.MethodGet || r.Header.Get("Upgrade") != "" {
 			origin := r.Header.Get("Origin")
 			if origin != "http://"+host {
-				http.Error(w, "origen no permitido", http.StatusForbidden)
+				httpMsg(w, "origen no permitido", http.StatusForbidden)
 				return
 			}
 		}

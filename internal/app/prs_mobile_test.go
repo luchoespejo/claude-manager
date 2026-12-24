@@ -14,7 +14,7 @@ import (
 // no publicar sin confirmación.
 func TestPrReviewPromptSkillPrimeroYRegla(t *testing.T) {
 	p := ghpr.InboxPR{Repo: "org/api", Number: 7, Title: "Arreglo", URL: "https://github.com/org/api/pull/7", Author: "ana", Head: "fix/x", Base: "main"}
-	got := prReviewPrompt(p, settings.PRReviewer{Name: "Senior", Skill: "/review-pr", Prompt: "Sos un revisor senior."})
+	got := prReviewPrompt(p, settings.PRReviewer{Name: "Senior", Skill: "/review-pr", Prompt: "Sos un revisor senior."}, false)
 	if !strings.HasPrefix(got, "/review-pr https://github.com/org/api/pull/7\n\n") {
 		t.Errorf("debía empezar con la skill y el link: %q", got)
 	}
@@ -23,7 +23,7 @@ func TestPrReviewPromptSkillPrimeroYRegla(t *testing.T) {
 			t.Errorf("falta %q en %q", want, got)
 		}
 	}
-	if sin := prReviewPrompt(p, settings.PRReviewer{Name: "x"}); !strings.HasPrefix(sin, "Revisá el pull request https://") {
+	if sin := prReviewPrompt(p, settings.PRReviewer{Name: "x"}, false); !strings.HasPrefix(sin, "Revisá el pull request https://") {
 		t.Errorf("sin skill debía pedir la revisión en palabras: %q", sin)
 	}
 }

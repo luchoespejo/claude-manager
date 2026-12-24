@@ -29,7 +29,7 @@ fn boton_nueva(cx: &Context<Ventana>) -> Stateful<Div> {
         .cursor_pointer()
         .hover(move |d| d.bg(encima))
         .child(icono("mas", t.apagado))
-        .child(nombre("Nueva sesión"))
+        .child(nombre(tr!("Nueva sesión")))
         .child(div().flex_none().text_size(med(11.)).text_color(t.apagado).child("Ctrl+Shift+N"))
         .on_click(cx.listener(|v, _, window, cx| v.abrir_nueva(None, window, cx)))
 }
@@ -82,20 +82,20 @@ impl Ventana {
         let activas = self.estado.sessions.iter().filter(|s| s.activa()).count();
         let filtros = FILTROS.map(|(clave, texto)| {
             let cuenta = if clave == "activas" { activas } else { 0 };
-            segmento(clave, texto, cuenta, self.acomodo.filtro == clave, t).on_click(cx.listener(move |v, _, _, cx| {
+            segmento(clave, tr!(texto), cuenta, self.acomodo.filtro == clave, t).on_click(cx.listener(move |v, _, _, cx| {
                 v.acomodo.filtro = clave.into();
                 v.acomodo.guardar();
                 cx.notify();
             }))
         });
         let ver = accion("b-ver", "opciones", t.apagado, t)
-            .tooltip(cartel("Temas y cómo se ve la lista"))
+            .tooltip(cartel(tr!("Temas y cómo se ve la lista")))
             .on_click(cx.listener(|v, e: &gpui::ClickEvent, window, cx| v.menu_lista(e.position(), window, cx)));
         let nada = filas.is_empty().then(|| {
             let texto = if self.acomodo.filtro == "activas" {
-                "Ninguna sesión activa"
+                tr!("Ninguna sesión activa")
             } else {
-                "Ninguna sesión inactiva"
+                tr!("Ninguna sesión inactiva")
             };
             div().px_4().py_3().text_color(t.apagado).child(texto)
         });
@@ -148,7 +148,7 @@ impl Ventana {
                 div().flex_none().py_1().border_t_1().border_color(t.linea).child(
                     fila("ajustes".into(), med(30.), med(8.), self.centro == Centro::Ajustes, t)
                         .child(icono("ajustes", t.apagado).size(med(15.)))
-                        .child(nombre("Ajustes"))
+                        .child(nombre(tr!("Ajustes")))
                         .child(div().flex_none().text_size(med(11.)).text_color(t.apagado).child("Ctrl+,"))
                         .on_click(cx.listener(|v, _, window, cx| v.ver_ajustes(window, cx))),
                 ),
@@ -161,7 +161,7 @@ impl Ventana {
         let t = cx.global::<Tema>();
         let saltar = fila("saltar".into(), med(30.), med(8.), false, t)
             .child(icono("buscar", t.apagado).size(med(15.)))
-            .child(nombre("Saltar a…"))
+            .child(nombre(tr!("Saltar a…")))
             .child(div().flex_none().text_size(med(11.)).text_color(t.apagado).child("Ctrl+Shift+P"))
             .on_click(cx.listener(|v, _, window, cx| v.saltar(window, cx)));
         let mut filas = vec![saltar.into_any_element(), self.fila_prs(cx)];
@@ -192,7 +192,7 @@ impl Ventana {
             .size(med(22.))
             .opacity(0.) // aparece al pasar por el workspace, para no llenar la lista de botones
             .group_hover(grupo.clone(), |d| d.opacity(1.))
-            .tooltip(cartel("Nueva sesión en este workspace"))
+            .tooltip(cartel(tr!("Nueva sesión en este workspace")))
             .on_click(cx.listener(move |v, _, window, cx| {
                 cx.stop_propagation(); // que no pliegue el workspace
                 v.abrir_nueva(Some(para.clone()), window, cx);
@@ -276,7 +276,7 @@ impl Ventana {
                 .id(id)
                 .flex_none()
                 .child(d)
-                .tooltip(cartel(format!("Cuenta {texto}")))
+                .tooltip(cartel(trf!("Cuenta {texto}", "Account {texto}")))
                 .into_any_element(),
         )
     }
@@ -287,7 +287,11 @@ impl Ventana {
         let (id, del_menu, del_medio) = (s.id.clone(), s.id.clone(), s.id.clone());
         let (donde, ic) = match &s.git {
             Some(g) => {
-                let rama = if g.branch.is_empty() { "sin rama".into() } else { g.branch.clone() };
+                let rama = if g.branch.is_empty() {
+                    tr!("sin rama").into()
+                } else {
+                    g.branch.clone()
+                };
                 (rama, Some(if g.worktree { "worktree" } else { "rama" }))
             }
             None => (ultimo(&s.cwd), None),
@@ -318,16 +322,20 @@ impl Ventana {
                         .when(agentes > 0, |d| {
                             let n = div().text_size(med(11.)).text_color(t.apagado).child(agentes.to_string());
                             let e = div().id("agentes").flex().flex_none().items_center().gap(med(3.));
-                            let texto = if agentes == 1 { "Un agente en marcha" } else { "Agentes en marcha" };
+                            let texto = if agentes == 1 {
+                                tr!("Un agente en marcha")
+                            } else {
+                                tr!("Agentes en marcha")
+                            };
                             d.child(e.child(icono("robot", t.apagado)).child(n).tooltip(cartel(texto)))
                         })
                         .children(s.jira.as_ref().map(|j| {
                             let e = div().id("jira").flex_none().child(icono("tarjeta", t.apagado));
-                            e.tooltip(cartel(format!("Tarjeta {}", j.key)))
+                            e.tooltip(cartel(trf!("Tarjeta {}", "Issue {}", j.key)))
                         }))
                         .when(s.skip_permissions, |d| {
                             let e = div().id("escudo").flex_none().child(icono("escudo", t.aviso));
-                            d.child(e.tooltip(cartel("Permiso total: claude no pregunta antes de actuar")))
+                            d.child(e.tooltip(cartel(tr!("Permiso total: claude no pregunta antes de actuar"))))
                         })
                         .children(self.cuenta(s, t)),
                 )

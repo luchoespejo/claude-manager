@@ -4,26 +4,35 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api.dart';
+import '../idioma.dart';
 import '../modelos.dart';
 import '../sprint_jira.dart';
 import '../textos.dart';
 import '../theme.dart';
+import '../tiempo.dart';
 
 const _meses = [
   'ene', 'feb', 'mar', 'abr', 'may', 'jun',
   'jul', 'ago', 'sep', 'oct', 'nov', 'dic', //
 ];
+const _mesesEn = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', //
+];
 
 String _fecha(int ms) {
   final d = DateTime.fromMillisecondsSinceEpoch(ms);
-  return '${d.day} ${_meses[d.month - 1]}';
+  return tr(
+    '${d.day} ${_meses[d.month - 1]}',
+    '${_mesesEn[d.month - 1]} ${d.day}',
+  );
 }
 
-String _dec(double n) => (n * 10).round() % 10 == 0
-    ? '${n.round()}'
-    : (n.toStringAsFixed(1)).replaceAll('.', ',');
+String _dec(double n) =>
+    (n * 10).round() % 10 == 0 ? '${n.round()}' : decimal(n);
 
-String _dias(int n) => '$n ${n == 1 ? 'día' : 'días'}';
+String _dias(int n) =>
+    tr('$n ${n == 1 ? 'día' : 'días'}', '$n ${n == 1 ? 'day' : 'days'}');
 
 /// La vista «Sprint» de la pestaña Tarjetas: tres miradas del mismo sprint activo (panorama, ritmo y equipo). La PC arma los
 /// números; acá solo se leen y se dibujan.
@@ -137,7 +146,7 @@ class _PanelSprintState extends State<PanelSprint> {
             child: SegmentedButton<String>(
               key: const Key('sprint-modo'),
               showSelectedIcon: false,
-              segments: const [
+              segments: [
                 ButtonSegment(value: 'pan', label: Text(T.sprintPanorama)),
                 ButtonSegment(value: 'rit', label: Text(T.sprintRitmo)),
                 ButtonSegment(value: 'eq', label: Text(T.sprintEquipo)),
@@ -149,7 +158,7 @@ class _PanelSprintState extends State<PanelSprint> {
           SwitchListTile(
             key: const Key('sprint-subtareas'),
             contentPadding: EdgeInsets.zero,
-            title: const Text(T.sprintSubtareas),
+            title: Text(T.sprintSubtareas),
             subtitle: Text(T.sprintSubtareasNota, style: tt.bodySmall),
             value: _subtareas,
             onChanged: _cambiarSubtareas,
@@ -185,7 +194,7 @@ class _PanelSprintState extends State<PanelSprint> {
                   setState(() {});
                   _cargarCuenta(t);
                 },
-                child: const Text(T.reintentar),
+                child: Text(T.reintentar),
               ),
             ],
           ),
@@ -493,8 +502,12 @@ List<Widget> _panorama(SprintVista v) {
     enCurso: v.enCurso,
     hechas: v.hechas,
   );
-  String pct(int n) =>
-      v.total == 0 ? '0 %' : '${(100 * n / v.total).round()} %';
+  String pct(int n) => v.total == 0
+      ? tr('0 %', '0%')
+      : tr(
+          '${(100 * n / v.total).round()} %',
+          '${(100 * n / v.total).round()}%',
+        );
   return [
     _Caja(
       titulo: T.sprintTiempoTrabajo,
@@ -515,7 +528,10 @@ List<Widget> _panorama(SprintVista v) {
           ],
           _Fila2(
             T.sprintTrabajoCerrado,
-            '${v.hechas} de ${v.total} · ${v.pctTrabajo} %',
+            tr(
+              '${v.hechas} de ${v.total} · ${v.pctTrabajo} %',
+              '${v.hechas} of ${v.total} · ${v.pctTrabajo}%',
+            ),
           ),
           const SizedBox(height: 6),
           _Barra(pct: v.pctTrabajo, color: C.ok),
@@ -1002,7 +1018,7 @@ List<Widget> _equipo(SprintVista v) {
                 children: [
                   Expanded(
                     child: Text(
-                      g.nombre,
+                      g.nombre == 'Sin asignar' ? T.sprintSinAsignar : g.nombre,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: g.nombre == 'Sin asignar' ? C.warn : null,

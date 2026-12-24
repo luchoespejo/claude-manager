@@ -153,7 +153,7 @@ class _PantallaBaulState extends State<PantallaBaul> {
             TextField(
               key: const Key('baul-titulo'),
               controller: _titulo,
-              decoration: const InputDecoration(labelText: T.baulTitulo),
+              decoration: InputDecoration(labelText: T.baulTitulo),
             ),
             const SizedBox(height: 8),
             TextField(
@@ -166,12 +166,12 @@ class _PantallaBaulState extends State<PantallaBaul> {
               obscureText: _secreto,
               enableSuggestions: !_secreto,
               autocorrect: !_secreto,
-              decoration: const InputDecoration(labelText: T.baulTexto),
+              decoration: InputDecoration(labelText: T.baulTexto),
             ),
             SwitchListTile(
               key: const Key('baul-secreto'),
               contentPadding: EdgeInsets.zero,
-              title: const Text(T.baulSecreto),
+              title: Text(T.baulSecreto),
               subtitle: Text(T.baulSecretoDetalle, style: tt.bodySmall),
               value: _secreto,
               onChanged: (v) => setState(() => _secreto = v),
@@ -181,7 +181,7 @@ class _PantallaBaulState extends State<PantallaBaul> {
                 spacing: 6,
                 children: [
                   ChoiceChip(
-                    label: const Text(T.baulSinCuenta),
+                    label: Text(T.baulSinCuenta),
                     selected: _cuenta.isEmpty,
                     onSelected: (_) => setState(() => _cuenta = ''),
                   ),

@@ -80,7 +80,7 @@ fn tomar<'a, 'p>(pty: &'a Mutex<&'p mut Pty>) -> MutexGuard<'a, &'p mut Pty> {
 /// Termina cuando termina el shell o cuando la ventana suelta la terminal.
 pub async fn shell(carpeta: String, tx: UnboundedSender<Entrada>, mut rx: UnboundedReceiver<String>) {
     if let Err(e) = correr(&carpeta, &tx, &mut rx).await {
-        let motivo = format!("No se pudo abrir la terminal: {e:#}\r\n");
+        let motivo = trf!("No se pudo abrir la terminal: {e:#}\r\n", "Couldn't open the terminal: {e:#}\r\n");
         tx.unbounded_send(Entrada::Datos(motivo.into())).ok();
         while rx.next().await.is_some() {} // queda abierta para que se pueda leer
     }
@@ -92,7 +92,7 @@ async fn correr(carpeta: &str, tx: &UnboundedSender<Entrada>, rx: &mut Unbounded
     tx.unbounded_send(Entrada::Texto(json!({"t": "size", "cols": 80, "rows": 24}).to_string()))?;
     tx.unbounded_send(Entrada::Datos(vec![]))?;
     if remoto::otra().is_none() && !Path::new(carpeta).is_dir() {
-        bail!("la carpeta {carpeta} ya no existe");
+        bail!(trf!("la carpeta {carpeta} ya no existe", "the folder {carpeta} no longer exists"));
     }
     // El shell arranca recién cuando se sabe cuánto entra: si no, dibuja el prompt para otro ancho.
     let (cols, rows) = loop {

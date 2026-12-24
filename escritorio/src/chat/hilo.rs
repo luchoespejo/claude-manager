@@ -122,9 +122,9 @@ impl Chat {
                             Some(n) => n.to_string(),
                             None if primero.mio && !dijo.is_empty() => {
                                 let corto: String = dijo.chars().take(60).collect();
-                                format!("«{corto}{}»", if corto.len() < dijo.len() { "…" } else { "" })
+                                trf!("«{corto}{}»", "“{corto}{}”", if corto.len() < dijo.len() { "…" } else { "" })
                             }
-                            None => "Turno anterior".into(),
+                            None => tr!("Turno anterior").into(),
                         };
                         let hizo = resumen(mensajes, ms);
                         let une = if hizo.is_empty() { "" } else { " · " };
@@ -153,11 +153,11 @@ impl Chat {
             v.push(Fila::Escribiendo);
         } else if let Some(r) = self.estado.resultado {
             if self.corte && r.error {
-                v.push(Fila::Final("Cortaste el turno.", false));
+                v.push(Fila::Final(tr!("Cortaste el turno."), false));
             } else if r.cortado {
-                v.push(Fila::Final("Se cortó el turno.", false));
+                v.push(Fila::Final(tr!("Se cortó el turno."), false));
             } else if r.error {
-                v.push(Fila::Final("El turno terminó con error.", true));
+                v.push(Fila::Final(tr!("El turno terminó con error."), true));
             }
         }
         v
@@ -363,14 +363,14 @@ impl Chat {
                 };
                 v.push((
                     if nombre == "Bash" {
-                        "Copiar el comando"
+                        tr!("Copiar el comando")
                     } else {
-                        "Copiar el pedido"
+                        tr!("Copiar el pedido")
                     },
                     pedido.join("\n"),
                 ));
                 if let Some(s) = self.estado.salidas.get(id).filter(|s| !s.texto.is_empty()) {
-                    v.push(("Copiar la salida entera", s.texto.clone()));
+                    v.push((tr!("Copiar la salida entera"), s.texto.clone()));
                 }
             }
             Some(Bloque::Texto(t)) => {
@@ -378,10 +378,10 @@ impl Chat {
                     && let Contenido::Nodos(nodos) = &**x
                     && let Some(h) = codigo(nodos, n)
                 {
-                    v.push(("Copiar el bloque de código", h.texto.to_string()));
+                    v.push((tr!("Copiar el bloque de código"), h.texto.to_string()));
                 }
                 let i = self.estado.mensajes.binary_search_by_key(&m, |m| m.id);
-                v.push(("Copiar el mensaje", i.map_or(t.clone(), |i| self.estado.mensajes[i].texto())));
+                v.push((tr!("Copiar el mensaje"), i.map_or(t.clone(), |i| self.estado.mensajes[i].texto())));
             }
             _ => {}
         }
@@ -435,7 +435,7 @@ impl Chat {
                     ),
             )
             .when(vacio, |d| {
-                let texto = "Escribile algo a Claude para empezar. La conversación es la misma que en la terminal.";
+                let texto = tr!("Escribile algo a Claude para empezar. La conversación es la misma que en la terminal.");
                 let centro = div().absolute().inset_0().flex().items_center().justify_center().px_6();
                 d.child(centro.text_color(t.apagado).child(div().min_w_0().text_center().child(texto)))
             })
@@ -445,7 +445,7 @@ impl Chat {
                     .border_1()
                     .border_color(t.linea_flota)
                     .shadow_md()
-                    .tooltip(cartel("Bajar al final"))
+                    .tooltip(cartel(tr!("Bajar al final")))
                     .on_click(cx.listener(|c, _, _, cx| {
                         c.lista.set_follow_mode(FollowMode::Tail);
                         cx.notify();

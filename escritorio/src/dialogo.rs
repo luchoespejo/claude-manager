@@ -53,7 +53,7 @@ impl Dialogo {
 
     pub fn pedir(titulo: impl Into<SharedString>, valor: &str, boton: &'static str, cx: &mut Context<Self>) -> Self {
         let campo = cx.new(|cx| {
-            let mut c = Campo::new("Nombre", cx);
+            let mut c = Campo::new(tr!("Nombre"), cx);
             c.poner(valor.to_string(), cx);
             c.seleccionar_todo();
             c
@@ -130,7 +130,7 @@ impl Render for Dialogo {
         let aceptar = principal("aceptar", self.boton, false, t)
             .when(self.peligro, |d| d.bg(t.mal).text_color(crate::tema::tinta_sobre(t.mal)))
             .on_click(cx.listener(|d, _, _, cx| d.aceptar(cx)));
-        let cancelar = secundario("cancelar", "Cancelar", t).on_click(cx.listener(|_, _, _, cx| cx.emit(Respuesta::Cancelar)));
+        let cancelar = secundario("cancelar", tr!("Cancelar"), t).on_click(cx.listener(|_, _, _, cx| cx.emit(Respuesta::Cancelar)));
         let botones = div().flex().flex_none().gap_2().child(cancelar).child(aceptar);
         div()
             .track_focus(&self.foco)

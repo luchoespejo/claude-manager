@@ -38,8 +38,8 @@ impl EventEmitter<Pedir> for Tareas {}
 
 impl Tareas {
     pub fn new(cx: &mut Context<Self>) -> Self {
-        let campo = cx.new(|cx| Campo::new("Agregá una tarea… (#etiqueta)", cx));
-        let etiquetas = cx.new(|cx| Selector::new(vec![Opcion::new("", "Todas las etiquetas")], "", cx));
+        let campo = cx.new(|cx| Campo::new(tr!("Agregá una tarea… (#etiqueta)"), cx));
+        let etiquetas = cx.new(|cx| Selector::new(vec![Opcion::new("", tr!("Todas las etiquetas"))], "", cx));
         cx.subscribe(&etiquetas, |_, _, _: &Elegido, cx| cx.notify()).detach();
         cx.observe(&campo, |_, _, cx| cx.notify()).detach();
         Self {
@@ -63,7 +63,7 @@ impl Tareas {
         self.sesion = sesion;
         if self.tareas != suyas {
             let hay: BTreeSet<String> = suyas.iter().flat_map(|t| de(&t.text)).collect();
-            let mut opciones = vec![Opcion::new("", "Todas las etiquetas")];
+            let mut opciones = vec![Opcion::new("", tr!("Todas las etiquetas"))];
             opciones.extend(hay.iter().map(|e| Opcion::new(e, &format!("#{e}"))));
             self.hay_etiquetas = !hay.is_empty();
             self.etiquetas.update(cx, |s, cx| s.reemplazar(opciones, cx));
@@ -149,7 +149,7 @@ impl Tareas {
             .group_hover(grupo.clone(), |d| d.opacity(1.))
             .children(self.sesion.clone().map(|id| {
                 accion(("escribir", i), "enviar", t.apagado, t)
-                    .tooltip(cartel("Escribirla en la sesión, sin mandarla"))
+                    .tooltip(cartel(tr!("Escribirla en la sesión, sin mandarla")))
                     .on_click(cx.listener(move |_, _, _, cx| {
                         let (id, texto) = (id.clone(), format!("{} ", sin_etiquetas(&t2.text)));
                         cx.emit(Pedir::new(move |v, window, cx| v.escribir_en(&id, &texto, window, cx)));
@@ -157,7 +157,7 @@ impl Tareas {
             }))
             .child(
                 accion(("borrar", i), "borrar", t.apagado, t)
-                    .tooltip(cartel("Borrar"))
+                    .tooltip(cartel(tr!("Borrar")))
                     .on_click(cx.listener(move |_, _, _, cx| {
                         let x = t3.clone();
                         cx.emit(Pedir::new(move |v, _, cx| v.borrar_tarea(x.clone(), cx)));
@@ -221,7 +221,7 @@ impl Tareas {
                 div()
                     .text_size(med(12.))
                     .text_color(t.apagado)
-                    .child(format!("{hechas} de {todas}")),
+                    .child(trf!("{hechas} de {todas}", "{hechas} of {todas}")),
             )
     }
 }
@@ -250,11 +250,11 @@ impl Render for Tareas {
         };
         let nada = match (self.tareas.len(), vistas.is_empty()) {
             (0, _) => Some(sin_nada(
-                "No hay tareas",
-                "Agregá una y queda a la vista mientras trabajás. Es del workspace, no de la sesión.",
+                tr!("No hay tareas"),
+                tr!("Agregá una y queda a la vista mientras trabajás. Es del workspace, no de la sesión."),
                 t,
             )),
-            (_, true) => Some(sin_nada("Nada con este filtro", "Cambiá el filtro o la etiqueta.", t)),
+            (_, true) => Some(sin_nada(tr!("Nada con este filtro"), tr!("Cambiá el filtro o la etiqueta."), t)),
             _ => None,
         };
         div()
@@ -287,9 +287,9 @@ impl Render for Tareas {
                             .p(med(2.))
                             .rounded_md()
                             .bg(t.encima)
-                            .child(filtro("Todas", Filtro::Todas))
-                            .child(filtro("Activas", Filtro::Activas))
-                            .child(filtro("Completadas", Filtro::Completadas)),
+                            .child(filtro(tr!("Todas"), Filtro::Todas))
+                            .child(filtro(tr!("Activas"), Filtro::Activas))
+                            .child(filtro(tr!("Completadas"), Filtro::Completadas)),
                     )
                     .child(apagable(div().flex().child(self.etiquetas.clone()), self.hay_etiquetas)),
             )

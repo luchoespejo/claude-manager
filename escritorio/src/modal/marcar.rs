@@ -55,7 +55,7 @@ impl Marcar {
         listo: Listo,
         cx: &mut Context<Self>,
     ) -> Self {
-        let buscador = cx.new(|cx| Campo::new("Buscar", cx));
+        let buscador = cx.new(|cx| Campo::new(tr!("Buscar"), cx));
         cx.subscribe(&buscador, |_, _, _: &Cambio, cx| cx.notify()).detach();
         let t = cx.background_executor().spawn(async move { traer(&serv) });
         cx.spawn(async move |this, cx| {
@@ -176,9 +176,9 @@ impl Render for Marcar {
         let visibles = self.visibles(cx);
         let (total, si) = (self.todas().len(), self.todas().iter().filter(|m| m.si).count());
         let lista = match &self.marcas {
-            None => vacia("Buscando…", cx.global::<Tema>()),
+            None => vacia(tr!("Buscando…"), cx.global::<Tema>()),
             Some(Err(e)) => falla(e.clone(), cx.global::<Tema>()).into_any_element(),
-            Some(Ok(_)) if visibles.is_empty() => vacia("Nada coincide", cx.global::<Tema>()),
+            Some(Ok(_)) if visibles.is_empty() => vacia(tr!("Nada coincide"), cx.global::<Tema>()),
             Some(Ok(_)) => {
                 let v = visibles.clone();
                 let filas =
@@ -196,7 +196,7 @@ impl Render for Marcar {
             .cursor_pointer()
             .text_color(t.apagado)
             .hover(move |d| d.text_color(acento))
-            .child(if todos_si { "Destildar todos" } else { "Tildar todos" })
+            .child(if todos_si { tr!("Destildar todos") } else { tr!("Tildar todos") })
             .on_click(cx.listener(move |m, _, _, cx| m.poner(&visibles, !todos_si, cx)));
         let cuerpo = div()
             .flex()
@@ -217,10 +217,15 @@ impl Render for Marcar {
             .flex_none()
             .text_size(med(12.))
             .text_color(t.apagado)
-            .child(format!("{si} de {total}"));
-        let guardar = principal("guardar", if self.ocupado { "Guardando…" } else { "Guardar" }, self.ocupado, t)
-            .on_click(cx.listener(|m, _, _, cx| m.guardar(cx)));
-        let cancelar = secundario("cancelar", "Cancelar", t)
+            .child(trf!("{si} de {total}", "{si} of {total}"));
+        let guardar = principal(
+            "guardar",
+            if self.ocupado { tr!("Guardando…") } else { tr!("Guardar") },
+            self.ocupado,
+            t,
+        )
+        .on_click(cx.listener(|m, _, _, cx| m.guardar(cx)));
+        let cancelar = secundario("cancelar", tr!("Cancelar"), t)
             .on_click(cx.listener(|_, _, _, cx| cx.emit(Pedir::new(|v, window, cx| v.cerrar_modal(window, cx)))));
         let botones = div().flex().items_center().gap_3().child(cuenta).child(cancelar).child(guardar);
         let abajo = pie(self.ayuda, self.error.clone(), acercar(t.mal, t), botones, t);

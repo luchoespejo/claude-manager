@@ -97,7 +97,7 @@ impl Panel {
         let t = cx.global::<Tema>();
         let c = self.costumbre();
         let cada = MIRADAS.iter().map(|(id, texto)| {
-            pestana(texto, c.mirada() == *id, t)
+            pestana(tr!(texto), c.mirada() == *id, t)
                 .flex_none()
                 .on_click(cx.listener(|p, _, _, cx| p.acomodar(|c| c.mirada = (*id).into(), cx)))
         });
@@ -110,8 +110,8 @@ impl Panel {
             .text_color(t.apagado)
             .cursor_pointer()
             .child(tilde(!c.sin_subtareas, t))
-            .child("Contar subtareas")
-            .tooltip(cartel("Jira las cuenta como actividades: así coinciden los números"))
+            .child(tr!("Contar subtareas"))
+            .tooltip(cartel(tr!("Jira las cuenta como actividades: así coinciden los números")))
             .on_click(cx.listener(|p, _, _, cx| {
                 p.acomodar(|c| c.sin_subtareas = !c.sin_subtareas, cx);
                 p.cargar_sprint(false, cx);
@@ -129,7 +129,7 @@ impl Panel {
                 });
                 let items: Vec<Item> = cada.collect();
                 Self::pedir(cx, move |v, window, cx| {
-                    v.abrir_menu("Qué sprint se ve".into(), items.clone(), donde, window, cx)
+                    v.abrir_menu(tr!("Qué sprint se ve").into(), items.clone(), donde, window, cx)
                 });
             }))
         });
@@ -143,14 +143,16 @@ impl Panel {
     pub(super) fn sprint(&self, ancho: f32, cx: &mut Context<Self>) -> Div {
         let t = cx.global::<Tema>();
         let d = &self.sprints;
-        let error = (!d.error.is_empty()).then(|| falla(format!("No se pudo leer el sprint: {}", d.error), t));
+        let error = (!d.error.is_empty()).then(|| falla(trf!("No se pudo leer el sprint: {}", "Couldn't read the sprint: {}", d.error), t));
         let caja = div().flex().flex_col().h_full().children(error);
         let nada = |texto: &'static str| div().px_5().py_4().text_color(t.apagado).child(texto);
         let Some(s) = self.el_sprint() else {
             return caja.child(match (d.carga.is_some(), d.leido) {
-                (true, _) => nada("Leyendo el sprint…"),
-                (_, 0) => nada("Todavía no se pudo traer nada."),
-                _ => nada("No hay un sprint activo en esta cuenta. Cuando se inicie uno en Jira, aparece acá."),
+                (true, _) => nada(tr!("Leyendo el sprint…")),
+                (_, 0) => nada(tr!("Todavía no se pudo traer nada.")),
+                _ => nada(tr!(
+                    "No hay un sprint activo en esta cuenta. Cuando se inicie uno en Jira, aparece acá."
+                )),
             });
         };
         let util = ancho - 40.;
@@ -174,32 +176,32 @@ impl Panel {
         let t = cx.global::<Tema>();
         let (semana, antes) = (s.closed_week, s.closed_before);
         let contra = match semana.cmp(&antes) {
-            std::cmp::Ordering::Greater => format!("{} más que la semana anterior", semana - antes),
-            std::cmp::Ordering::Less => format!("{} menos que la semana anterior", antes - semana),
-            _ => "Igual que la semana anterior".into(),
+            std::cmp::Ordering::Greater => trf!("{} más que la semana anterior", "{} more than the previous week", semana - antes),
+            std::cmp::Ordering::Less => trf!("{} menos que la semana anterior", "{} fewer than the previous week", antes - semana),
+            _ => tr!("Igual que la semana anterior").into(),
         };
         let mut n = vec![
-            numero("Por hacer", s.focus.todo.to_string(), "En la mano del equipo", t),
-            numero("En curso", s.focus.doing.to_string(), "En la mano del equipo", t),
-            numero("Cerradas esta semana", semana.to_string(), contra, t),
+            numero(tr!("Por hacer"), s.focus.todo.to_string(), tr!("En la mano del equipo"), t),
+            numero(tr!("En curso"), s.focus.doing.to_string(), tr!("En la mano del equipo"), t),
+            numero(tr!("Cerradas esta semana"), semana.to_string(), contra, t),
             numero(
-                "Sin asignar",
+                tr!("Sin asignar"),
                 s.unassigned.to_string(),
                 if s.unassigned > 0 {
-                    "Por hacer o en curso, sin dueño"
+                    tr!("Por hacer o en curso, sin dueño")
                 } else {
-                    "Todo lo que se trabaja tiene dueño"
+                    tr!("Todo lo que se trabaja tiene dueño")
                 },
                 t,
             ),
         ];
         if s.points.rated > 0 {
             let (hechos, todos) = (decimal(s.points.done), decimal(s.points.total));
-            let nota = format!("{} de {} tarjetas estimadas", s.points.rated, s.total);
-            n.push(numero("Puntos", format!("{hechos} de {todos}"), nota, t));
+            let nota = trf!("{} de {} tarjetas estimadas", "{} of {} issues estimated", s.points.rated, s.total);
+            n.push(numero(tr!("Puntos"), trf!("{hechos} de {todos}", "{hechos} of {todos}"), nota, t));
         }
         let dos = ancho >= ANCHO;
-        let objetivo = (!s.sprint.goal.is_empty()).then(|| cuadro("Objetivo del sprint", t).child(s.sprint.goal.clone()));
+        let objetivo = (!s.sprint.goal.is_empty()).then(|| cuadro(tr!("Objetivo del sprint"), t).child(s.sprint.goal.clone()));
         columna()
             .child(numeros(n, ancho))
             .child(al_lado(
@@ -213,14 +215,14 @@ impl Panel {
     /// Lo parado y lo que no tiene dueño.
     fn para_mirar(&self, s: &Sprint, cx: &Context<Self>) -> Div {
         let t = cx.global::<Tema>();
-        cuadro("Para mirar", t)
-            .when(s.watch.is_empty(), |d| d.child(nota("Nada parado ni sin dueño.", t)))
+        cuadro(tr!("Para mirar"), t)
+            .when(s.watch.is_empty(), |d| d.child(nota(tr!("Nada parado ni sin dueño."), t)))
             .child(div().flex().flex_col().children(s.watch.iter().enumerate().map(|(i, x)| {
                 let encima = t.encima;
                 let motivo = if x.reason == "stalled" {
-                    format!("{} hace {}", x.status, dias(x.days))
+                    trf!("{} hace {}", "{} for {}", x.status, dias(x.days))
                 } else {
-                    "Sin asignar".into()
+                    tr!("Sin asignar").into()
                 };
                 let abre = Tarjeta {
                     key: x.key.clone(),
@@ -250,18 +252,18 @@ impl Panel {
 fn contra_tiempo(s: &Sprint, t: &Tema) -> Div {
     let (frase, mal) = s.como_va();
     let hecho = pct(s.counts.done, s.total);
-    cuadro("Tiempo contra trabajo", t)
+    cuadro(tr!("Tiempo contra trabajo"), t)
         .children(s.tiempo().map(|x| {
             let valor = if x.vencido > 0 {
-                "Plazo cumplido".to_string()
+                tr!("Plazo cumplido").to_string()
             } else {
-                format!("{} de {} · {} %", x.pasaron, dias(x.largo), x.pct)
+                trf!("{} de {} · {} %", "{} of {} · {}%", x.pasaron, dias(x.largo), x.pct)
             };
-            medidor("Tiempo transcurrido", valor, x.pct, t.apagado, t)
+            medidor(tr!("Tiempo transcurrido"), valor, x.pct, t.apagado, t)
         }))
         .child(medidor(
-            "Trabajo cerrado",
-            format!("{} de {} · {hecho} %", s.counts.done, s.total),
+            tr!("Trabajo cerrado"),
+            trf!("{} de {} · {hecho} %", "{} of {} · {hecho}%", s.counts.done, s.total),
             hecho,
             t.bien,
             t,
@@ -280,27 +282,30 @@ fn contra_tiempo(s: &Sprint, t: &Tema) -> Div {
 /// En qué estado están las tarjetas. `ancho` es el de la barra.
 fn reparto(s: &Sprint, ancho: f32, t: &Tema) -> Div {
     let partes = [
-        ("Hecho", s.counts.done, t.bien),
-        ("Esperan a otros", s.focus.waiting, t.aviso),
-        ("En curso", s.focus.doing, t.acento),
-        ("Por hacer", s.focus.todo, t.apagado),
+        (tr!("Hecho"), s.counts.done, t.bien),
+        (tr!("Esperan a otros"), s.focus.waiting, t.aviso),
+        (tr!("En curso"), s.focus.doing, t.acento),
+        (tr!("Por hacer"), s.focus.todo, t.apagado),
     ];
     let espera: Vec<String> = s.focus.waiting_by.iter().map(|x| format!("{} {}", x.name, x.count)).collect();
     let canceladas = s.counts.cancelled;
-    cuadro(format!("Estado de las {} tarjetas", s.total), t)
+    cuadro(trf!("Estado de las {} tarjetas", "Status of the {} issues", s.total), t)
         .child(partida("reparto", &partes, ancho, 28., t))
         .child(leyenda(
             partes
                 .iter()
                 .filter(|p| p.1 > 0)
-                .map(|p| (format!("{} {} %", p.0, pct(p.1, s.total)), p.2)),
+                .map(|p| (trf!("{} {} %", "{} {}%", p.0, pct(p.1, s.total)), p.2)),
             t,
         ))
         .when(!espera.is_empty(), |d| {
-            d.child(nota(format!("Esperan a otros: {}.", espera.join(", ")), t))
+            d.child(nota(trf!("Esperan a otros: {}.", "Waiting on others: {}.", espera.join(", ")), t))
         })
         .when(canceladas > 0, |d| {
-            d.child(nota(format!("Canceladas, que no cuentan: {canceladas}."), t))
+            d.child(nota(
+                trf!("Canceladas, que no cuentan: {canceladas}.", "Canceled, not counted: {canceladas}."),
+                t,
+            ))
         })
 }
 
@@ -308,54 +313,63 @@ fn reparto(s: &Sprint, ancho: f32, t: &Tema) -> Div {
 
 fn ritmo(s: &Sprint, ancho: f32, t: &Tema) -> Div {
     let (Some(r), Some(x)) = (s.ritmo(), s.tiempo()) else {
-        return columna().child(nota("Sin fechas de inicio y fin no se puede dibujar el ritmo.", t));
+        return columna().child(nota(tr!("Sin fechas de inicio y fin no se puede dibujar el ritmo."), t));
     };
     let quedan = s.sin_cerrar();
     let necesario = match r.necesario {
         Some(n) => numero(
-            "Ritmo necesario",
-            format!("{} por día", decimal(n)),
-            format!("{quedan} en {}", dias(x.quedan)),
+            tr!("Ritmo necesario"),
+            trf!("{} por día", "{} per day", decimal(n)),
+            trf!("{quedan} en {}", "{quedan} in {}", dias(x.quedan)),
             t,
         ),
-        None => numero("Ritmo necesario", "—".into(), "El plazo ya pasó", t),
+        None => numero(tr!("Ritmo necesario"), "—".into(), tr!("El plazo ya pasó"), t),
     };
     let al_final = if x.vencido > 0 {
-        numero("Quedan", quedan.to_string(), "Pasado el plazo", t)
+        numero(tr!("Quedan"), quedan.to_string(), tr!("Pasado el plazo"), t)
     } else {
-        let cuando = format!("Sin cerrar el {}, si nada cambia", s.fecha(s.sprint.end));
-        numero("A este ritmo", format!("~{}", r.al_final), cuando, t)
+        let cuando = trf!(
+            "Sin cerrar el {}, si nada cambia",
+            "Open on {}, if nothing changes",
+            s.fecha(s.sprint.end)
+        );
+        numero(tr!("A este ritmo"), format!("~{}", r.al_final), cuando, t)
     };
     let n = vec![
-        numero("Sin cerrar", quedan.to_string(), format!("de {}", s.total), t),
+        numero(tr!("Sin cerrar"), quedan.to_string(), trf!("de {}", "of {}", s.total), t),
         numero(
-            "Ritmo hasta hoy",
-            format!("{} por día", decimal(r.por_dia)),
-            format!("{} en {}", cierres(s.counts.done), dias(r.hoy as i64)),
+            tr!("Ritmo hasta hoy"),
+            trf!("{} por día", "{} per day", decimal(r.por_dia)),
+            trf!("{} en {}", "{} in {}", cierres(s.counts.done), dias(r.hoy as i64)),
             t,
         ),
         necesario,
         al_final,
     ];
-    let quema = cuadro("Tarjetas sin cerrar, día por día", t)
+    let quema = cuadro(tr!("Tarjetas sin cerrar, día por día"), t)
         .child(quema(s, t))
         .child(leyenda(
             [
-                Some(("Real".to_string(), t.acento)),
+                Some((tr!("Real").to_string(), t.acento)),
                 Some(("Ideal".to_string(), t.apagado)),
-                (x.vencido == 0).then(|| ("Proyección al ritmo actual".to_string(), t.aviso)),
+                (x.vencido == 0).then(|| (tr!("Proyección al ritmo actual").to_string(), t.aviso)),
             ]
             .into_iter()
             .flatten(),
             t,
         ))
         .child(nota(
-            "Sale de la fecha en que se cerró cada tarjeta. No ve las que se sumaron o se sacaron a mitad del sprint.",
+            tr!("Sale de la fecha en que se cerró cada tarjeta. No ve las que se sumaron o se sacaron a mitad del sprint."),
             t,
         ));
-    let cerradas = cuadro("Cerradas por día", t)
-        .child(cerradas(s, r.por_dia, t))
-        .child(nota(format!("La línea es el promedio: {} por día.", decimal(r.por_dia)), t));
+    let cerradas = cuadro(tr!("Cerradas por día"), t).child(cerradas(s, r.por_dia, t)).child(nota(
+        trf!(
+            "La línea es el promedio: {} por día.",
+            "The line is the average: {} per day.",
+            decimal(r.por_dia)
+        ),
+        t,
+    ));
     columna().child(numeros(n, ancho)).child(if ancho >= ANCHO {
         // El gráfico principal lleva más lugar.
         div()
@@ -410,8 +424,9 @@ fn quema(s: &Sprint, t: &Tema) -> Div {
         match s.days.get(i) {
             Some(x) => {
                 let encima = t.encima;
-                d.hover(move |d| d.bg(encima)).tooltip(cartel(format!(
+                d.hover(move |d| d.bg(encima)).tooltip(cartel(trf!(
                     "{}: {} sin cerrar, {} ese día",
+                    "{}: {} open, {} that day",
                     s.fecha(x.day),
                     x.remaining,
                     cierres(x.closed)
@@ -429,7 +444,7 @@ fn quema(s: &Sprint, t: &Tema) -> Div {
     let rotulo = |texto: String| div().absolute().text_size(med(12.)).whitespace_nowrap().child(texto);
     let arriba = |y: f32| relative(y.clamp(0.08, 0.9));
     // De un sprint vencido los días llegan hasta que venció.
-    let cuando = if x.vencido > 0 { "Al vencer" } else { "Hoy" };
+    let cuando = if x.vencido > 0 { tr!("Al vencer") } else { tr!("Hoy") };
     let hoy_texto = format!("{cuando} · {}", s.days[r.hoy].remaining);
     // Va del lado que tiene lugar. A la izquierda va por debajo: la línea llega desde arriba.
     let de_hoy = if hoy.0 < 0.6 {
@@ -560,7 +575,7 @@ fn equipo(s: &Sprint, ancho: f32, t: &Tema) -> Div {
                         .flex_none()
                         .truncate()
                         .when(nadie, |d| d.text_color(t.apagado))
-                        .child(g.name.clone()),
+                        .child(if nadie { tr!("Sin asignar").to_string() } else { g.name.clone() }),
                 )
                 .child(
                     div()
@@ -568,58 +583,60 @@ fn equipo(s: &Sprint, ancho: f32, t: &Tema) -> Div {
                         .min_w_0()
                         .child(partida(format!("{titulo}-{i}"), &etapas(&g.n, t), largo, 20., t).w(relative(parte))),
                 )
-                .child(
-                    div()
-                        .w(med(80.))
-                        .flex_none()
-                        .text_color(t.apagado)
-                        .text_right()
-                        .child(format!("{} de {todas}", g.n.done)),
-                )
+                .child(div().w(med(80.)).flex_none().text_color(t.apagado).text_right().child(trf!(
+                    "{} de {todas}",
+                    "{} of {todas}",
+                    g.n.done
+                )))
         });
         cuadro(titulo, t)
             .child(leyenda(etapas(&Cuantas::default(), t).map(|p| (p.0.to_string(), p.2)), t))
-            .when(v.is_empty(), |d| d.child(nota("Nada para mostrar.", t)))
+            .when(v.is_empty(), |d| d.child(nota(tr!("Nada para mostrar."), t)))
             .child(div().flex().flex_col().children(filas))
             .children(pie.map(|x| nota(x, t)))
     };
     let linea = s.tiempo().map(|x| {
         let donde = if x.vencido > 0 {
-            format!("Venció hace {}", dias(x.vencido))
+            trf!("Venció hace {}", "Ended {} ago", dias(x.vencido))
         } else {
-            format!("Pasaron {} de {}", x.pasaron, dias(x.largo))
+            trf!("Pasaron {} de {}", "{} of {} elapsed", x.pasaron, dias(x.largo))
         };
-        cuadro("Línea de tiempo", t).child(barra(x.pct as f32, t.acento, t)).child(
+        cuadro(tr!("Línea de tiempo"), t).child(barra(x.pct as f32, t.acento, t)).child(
             div()
                 .flex()
                 .justify_between()
                 .gap_3()
                 .text_size(med(12.))
                 .text_color(t.apagado)
-                .child(format!("{} · inicio", s.fecha(s.sprint.start)))
-                .child(format!("{donde} · {} de {} cerradas", s.counts.done, s.total))
-                .child(format!("{} · fin", s.fecha(s.sprint.end))),
+                .child(trf!("{} · inicio", "{} · start", s.fecha(s.sprint.start)))
+                .child(trf!(
+                    "{donde} · {} de {} cerradas",
+                    "{donde} · {} of {} closed",
+                    s.counts.done,
+                    s.total
+                ))
+                .child(trf!("{} · fin", "{} · end", s.fecha(s.sprint.end))),
         )
     });
-    let modulo = "El módulo sale del prefijo del título, como CLI o INV. El número es lo cerrado sobre el total.";
+    let modulo = tr!("El módulo sale del prefijo del título, como CLI o INV. El número es lo cerrado sobre el total.");
     columna().children(linea).child(al_lado(
         vec![
-            grupo("Por persona", &s.by_person, None),
-            grupo("Por módulo", &s.by_module, Some(modulo)),
+            grupo(tr!("Por persona"), &s.by_person, None),
+            grupo(tr!("Por módulo"), &s.by_module, Some(modulo)),
         ],
         dos,
     ))
 }
 
 fn cierres(n: usize) -> String {
-    format!("{n} {}", if n == 1 { "cerrada" } else { "cerradas" })
+    format!("{n} {}", if n == 1 { tr!("cerrada") } else { tr!("cerradas") })
 }
 
 fn etapas(n: &Cuantas, t: &Tema) -> [(&'static str, usize, Hsla); 3] {
     [
-        ("Hecho", n.done, t.bien),
-        ("En curso", n.doing, t.acento),
-        ("Por hacer", n.todo, t.apagado),
+        (tr!("Hecho"), n.done, t.bien),
+        (tr!("En curso"), n.doing, t.acento),
+        (tr!("Por hacer"), n.todo, t.apagado),
     ]
 }
 
@@ -642,19 +659,25 @@ fn al_lado(v: Vec<Div>, dos: bool) -> Div {
 
 fn titulo(s: &Sprint, t: &Tema) -> Div {
     let fechas = match s.tiempo() {
-        Some(x) => format!("{} al {} · {}", s.fecha(s.sprint.start), s.fecha(s.sprint.end), dias(x.largo)),
-        None => "Jira no tiene las fechas de este sprint".into(),
+        Some(x) => trf!(
+            "{} al {} · {}",
+            "{} to {} · {}",
+            s.fecha(s.sprint.start),
+            s.fecha(s.sprint.end),
+            dias(x.largo)
+        ),
+        None => tr!("Jira no tiene las fechas de este sprint").into(),
     };
     let queda = s.tiempo().map(|x| match (x.vencido, x.quedan) {
-        (0, 0) => estado("Termina hoy", t.aviso, t),
-        (0, 1) => estado("Queda 1 día", t.aviso, t),
-        (0, n) => estado(format!("Quedan {n} días"), t.bien, t),
-        (n, _) => estado(format!("Venció hace {}", dias(n)), t.mal, t),
+        (0, 0) => estado(tr!("Termina hoy"), t.aviso, t),
+        (0, 1) => estado(tr!("Queda 1 día"), t.aviso, t),
+        (0, n) => estado(trf!("Quedan {n} días", "{n} days left"), t.bien, t),
+        (n, _) => estado(trf!("Venció hace {}", "Ended {} ago", dias(n)), t.mal, t),
     });
     let cuantas = if s.subtasks {
-        format!("{} actividades, con subtareas", s.total)
+        trf!("{} actividades, con subtareas", "{} work items, with subtasks", s.total)
     } else {
-        format!("{} tarjetas, sin subtareas", s.total)
+        trf!("{} tarjetas, sin subtareas", "{} issues, without subtasks", s.total)
     };
     div()
         .flex()

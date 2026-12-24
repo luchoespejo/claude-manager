@@ -72,7 +72,7 @@ impl Pluma<'_> {
     fn codigo(&self, c: Cual, h: &Rc<Hoja>, t: &Tema) -> AnyElement {
         let (grupo, texto) = (SharedString::from(format!("codigo-{}-{}-{}", c.0, c.1, h.n)), h.texto.clone());
         let copiar = piezas::accion_flotante("copiar", "copiar", t.apagado, t)
-            .tooltip(cartel("Copiar el código"))
+            .tooltip(cartel(tr!("Copiar el código")))
             .on_mouse_down(gpui::MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .on_click(move |_, _, cx| crate::portapapeles::copiar(texto.to_string(), cx));
         let codigo = div()

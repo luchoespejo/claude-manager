@@ -94,13 +94,13 @@ pub(super) fn tinta_estado(s: &Sesion, t: &Tema) -> Option<Hsla> {
 
 pub fn texto_estado(s: &Sesion) -> &'static str {
     match (s.state.as_str(), s.wait.as_str()) {
-        ("attention", "input") => "te pregunta",
-        ("attention", "permission") => "pide permiso",
-        ("attention", _) => "te espera",
-        ("working", _) => "trabajando",
-        ("done", _) => "terminó",
-        ("ended", _) => "cerrada",
-        ("error", _) => "con error",
+        ("attention", "input") => tr!("te pregunta"),
+        ("attention", "permission") => tr!("pide permiso"),
+        ("attention", _) => tr!("te espera"),
+        ("working", _) => tr!("trabajando"),
+        ("done", _) => tr!("terminó"),
+        ("ended", _) => tr!("cerrada"),
+        ("error", _) => tr!("con error"),
         _ => "",
     }
 }

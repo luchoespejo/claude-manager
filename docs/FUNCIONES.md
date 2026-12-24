@@ -42,6 +42,8 @@ En **Ajustes › Acerca de** se ve qué versión corre la ventana, cuál el serv
     pendiente el borrado pide confirmación aparte. Se frena si otra sesión abierta usa esa carpeta. Los
     orquestadores arman sus propios worktrees y no se combinan con este. La carpeta nueva es una que Claude no
     conoce y pregunta si confía en ella: si la cuenta ya confía en el repo, el servidor contesta ese diálogo solo.
+  - Idioma: español o inglés. Sigue al sistema (inglés si no está en español) y se puede fijar en Ajustes › Apariencia.
+    El celular tiene su propio ajuste. La interfaz anterior, la que se abre en el navegador, está solo en español.
   - Apariencia extra: zoom de la interfaz, estilo limpio, sin animaciones y paletas de terminal (Dracula,
     Solarized, Gruvbox, Nord, Tokyo Night, monocromo).
   - Tareas por workspace con etiquetas (`#algo`) y filtros, y Ajustes: tema (oscuro, medianoche, grafito,

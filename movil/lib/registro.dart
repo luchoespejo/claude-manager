@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import 'tiempo.dart';
+
 /// Registro de lo que pasa en la app (conexión, guardado, errores), para poder ver qué falló en el celular sin cables:
 /// Ajustes lo muestra y lo copia. Vive en memoria (se pierde al cerrar la app) y guarda solo las últimas líneas.
 ///
@@ -38,8 +40,7 @@ class Registro extends ChangeNotifier {
     anotar('Lento: $que · ${segundos(tardo)} · ${(bytes / 1024).round()} KB');
   }
 
-  static String segundos(Duration d) =>
-      '${(d.inMilliseconds / 1000).toStringAsFixed(1).replaceAll('.', ',')} s';
+  static String segundos(Duration d) => '${decimal(d.inMilliseconds / 1000)} s';
 
   void borrar() {
     _lineas.clear();

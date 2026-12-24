@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import 'api.dart';
 import 'guardado.dart';
+import 'idioma.dart';
 import 'modelos.dart';
 import 'modelos_orq.dart';
 import 'registro.dart';
@@ -104,7 +105,7 @@ class Controlador extends ChangeNotifier {
         _marcarError(e);
       }
       if (!_activo) return;
-      _marcarError('Se cortó la conexión con la PC');
+      _marcarError(tr('Se cortó la conexión con la PC', 'The connection to the PC dropped'));
       // La espera solo vuelve a empezar de cero si la conexión aguantó un rato: si se cae enseguida cada vez (señal mala),
       // reintentar sin pausa gasta batería y datos en handshakes que no sirven.
       if (DateTime.now().difference(inicio) > const Duration(seconds: 10)) {
@@ -146,7 +147,7 @@ class Controlador extends ChangeNotifier {
 
   void _marcarError(Object e) {
     // Solo cuando cambia: un corte sostenido reintenta cada pocos segundos y llenaría el registro de lo mismo.
-    if (error != e.toString()) Registro.instancia.anotar('Conexión: $e');
+    if (error != e.toString()) Registro.instancia.anotar(tr('Conexión: $e', 'Connection: $e'));
     error = e.toString();
     conectada = false;
     notifyListeners();

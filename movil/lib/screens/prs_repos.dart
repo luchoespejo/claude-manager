@@ -70,7 +70,7 @@ class _ElegirReposPrState extends State<ElegirReposPr> {
       porDueno.putIfAbsent(r.split('/').first, () => []).add(r);
     }
     return Scaffold(
-      appBar: AppBar(title: const Text(T.prsReposTitulo)),
+      appBar: AppBar(title: Text(T.prsReposTitulo)),
       body: !_listo
           ? const SizedBox.shrink()
           : ListView(
@@ -95,12 +95,12 @@ class _ElegirReposPrState extends State<ElegirReposPr> {
                       TextButton(
                         key: const Key('prs-repos-todos'),
                         onPressed: () => _poner({}),
-                        child: const Text(T.prsReposTodos),
+                        child: Text(T.prsReposTodos),
                       ),
                       TextButton(
                         key: const Key('prs-repos-ninguno'),
                         onPressed: () => _poner({..._repos.keys}),
-                        child: const Text(T.prsReposNinguno),
+                        child: Text(T.prsReposNinguno),
                       ),
                     ],
                   ),

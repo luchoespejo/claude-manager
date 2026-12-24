@@ -13,6 +13,8 @@ import (
 	"runtime"
 	"strings"
 	"time"
+
+	"github.com/luchoespejo/claude-manager/internal/idioma"
 )
 
 // Avisos cuando una sesión termina, falla o te necesita: notificación del escritorio y aviso al celular por ntfy. Se
@@ -92,7 +94,7 @@ func Desktop(title, msg string) {
 }
 
 // Phone publica en ntfy en JSON (no en cabeceras) para que los acentos y emojis lleguen bien.
-func Phone(cfg Config, msg, kind string) error {
+func Phone(cfg Config, msg, kind string, ingles bool) error {
 	if cfg.NtfyTopic == "" {
 		return errors.New("falta el tema de ntfy")
 	}
@@ -101,6 +103,7 @@ func Phone(cfg Config, msg, kind string) error {
 		if msg == "" {
 			msg = "Aviso de Claude Manager"
 		}
+		msg = idioma.Decir(ingles, msg)
 	}
 	prio := 3
 	if kind == "attention" {

@@ -102,7 +102,7 @@ impl Ventana {
         ids.truncate(TOPE);
         if ids.len() < 2 {
             return self.decir(
-                "Hay una sola sesión en uso. Para ver otra: clic derecho en la lista, «Ver al lado».".into(),
+                tr!("Hay una sola sesión en uso. Para ver otra: clic derecho en la lista, «Ver al lado».").into(),
                 cx,
             );
         }
@@ -127,7 +127,13 @@ impl Ventana {
         };
         if !ids.iter().any(|i| i == id) {
             if ids.len() >= TOPE {
-                return self.avisar(format!("Entran hasta {TOPE} sesiones: quitá una de la grilla."), cx);
+                return self.avisar(
+                    trf!(
+                        "Entran hasta {TOPE} sesiones: quitá una de la grilla.",
+                        "Up to {TOPE} sessions fit: remove one from the grid."
+                    ),
+                    cx,
+                );
             }
             ids.push(id.into());
         }
@@ -179,19 +185,19 @@ impl Ventana {
         let t = cx.global::<Tema>();
         accion("b-grilla", "grilla", t.apagado, t)
             .when(self.en_sesion() && self.en_grilla(), |d| d.bg(t.elegido))
-            .tooltip(cartel("Varias sesiones a la vista (Ctrl+Shift+G)"))
+            .tooltip(cartel(tr!("Varias sesiones a la vista (Ctrl+Shift+G)")))
             .on_click(cx.listener(|v, _, window, cx| v.alternar_grilla(window, cx)))
             .on_mouse_down(
                 MouseButton::Right,
                 cx.listener(|v, e: &gpui::MouseDownEvent, window, cx| {
                     let items = vec![
                         Item::new(
-                            "Traer las sesiones activas",
+                            tr!("Traer las sesiones activas"),
                             |v: &mut Self, window: &mut Window, cx: &mut Context<Self>| v.grilla_de_activas(window, cx),
                         )
                         .icono("grilla"),
                     ];
-                    v.abrir_menu("Varias a la vista".into(), items, e.position, window, cx);
+                    v.abrir_menu(tr!("Varias a la vista").into(), items, e.position, window, cx);
                 }),
             )
     }
@@ -257,7 +263,7 @@ impl Ventana {
             .child(
                 accion("c-foco", "foco", t.apagado, t)
                     .size(med(24.))
-                    .tooltip(cartel("Solo esta (Ctrl+Shift+F para volver)"))
+                    .tooltip(cartel(tr!("Solo esta (Ctrl+Shift+F para volver)")))
                     .on_click(cx.listener(move |v, _, window, cx| {
                         cx.stop_propagation();
                         v.elegir(foco.clone(), window, cx);
@@ -267,7 +273,7 @@ impl Ventana {
             .child(
                 accion("c-quitar", "menos", t.apagado, t)
                     .size(med(24.))
-                    .tooltip(cartel("Quitar de la grilla: la sesión sigue"))
+                    .tooltip(cartel(tr!("Quitar de la grilla: la sesión sigue")))
                     .on_click(cx.listener(move |v, _, window, cx| {
                         cx.stop_propagation();
                         v.quitar_de_la_grilla(&quita, window, cx)

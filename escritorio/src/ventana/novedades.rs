@@ -98,7 +98,7 @@ fn tarjeta(x: &Novedad, s: &Sesion, con_atajo: bool, cx: &Context<Ventana>) -> i
         .child(
             accion(("novedad-no", n), "cerrar", t.apagado, t)
                 .size(med(24.))
-                .tooltip(cartel("Ocultar el aviso"))
+                .tooltip(cartel(tr!("Ocultar el aviso")))
                 .on_click(cx.listener(move |v, _, _, cx| {
                     cx.stop_propagation();
                     v.novedades.retain(|x| x.n != n);
@@ -166,7 +166,7 @@ impl Ventana {
         let actual = self.elegida.as_ref().filter(|_| self.en_sesion());
         match siguiente(&en_espera(&self.estado.sessions), actual).map(|s| s.id.clone()) {
             Some(id) => self.elegir(id, window, cx),
-            None => self.decir("Ninguna otra sesión te espera.".into(), cx),
+            None => self.decir(tr!("Ninguna otra sesión te espera.").into(), cx),
         }
     }
 
@@ -186,9 +186,9 @@ impl Ventana {
             .map(|(x, s)| tarjeta(x, &s, proxima.as_ref() == Some(&x.id), cx));
         let mas = (sobran > 0).then(|| {
             let texto = if sobran == 1 {
-                "y 1 más".to_string()
+                tr!("y 1 más").to_string()
             } else {
-                format!("y {sobran} más")
+                trf!("y {sobran} más", "and {sobran} more")
             };
             div()
                 .px_3()

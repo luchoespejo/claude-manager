@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/material.dart';
 
 import '../controlador.dart';
+import '../idioma.dart';
 import '../modelos_orq.dart';
 import '../textos.dart';
 import '../theme.dart';
@@ -98,21 +99,21 @@ class PanelLimites extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Rotulo(T.orqPlan),
+        Rotulo(T.orqPlan),
         BarraValor(
           titulo: T.orqFrenarVentana,
           valor: l.cuotaPct,
           min: 50,
           max: 90,
           paso: 5,
-          formato: (v) => '$v %',
+          formato: (v) => tr('$v %', '$v%'),
           nota: [
             if (ventanaPct != null && cuenta != null) '${T.orqHoyEnCuenta(cuenta!, ventanaPct!)}.',
             T.orqFrenarNota,
           ].join(' '),
           alCambiar: (v) => alCambiar(l.copiar(cuotaPct: v)),
         ),
-        const Rotulo(T.orqPorWorker),
+        Rotulo(T.orqPorWorker),
         BarraValor(
           titulo: T.orqTiempoMax,
           valor: (l.tiempoSeg / 60).round(),
@@ -131,7 +132,7 @@ class PanelLimites extends StatelessWidget {
           nota: T.orqPasosNota,
           alCambiar: (v) => alCambiar(l.copiar(pasos: v)),
         ),
-        const Rotulo(T.orqCorrida),
+        Rotulo(T.orqCorrida),
         BarraValor(
           titulo: T.orqEnParalelo,
           valor: l.enParalelo,
@@ -184,7 +185,7 @@ class _HojaLimitesOrqState extends State<HojaLimitesOrq> {
     setState(() => _guardando = true);
     try {
       await widget.controlador.guardarLimites(widget.orq.id, _l);
-      msj.showSnackBar(const SnackBar(content: Text(T.orqLimitesGuardados)));
+      msj.showSnackBar(SnackBar(content: Text(T.orqLimitesGuardados)));
       nav.pop();
     } catch (e) {
       msj.showSnackBar(SnackBar(content: Text(textoDeError(e))));
@@ -232,7 +233,7 @@ class _HojaLimitesOrqState extends State<HojaLimitesOrq> {
                   Expanded(
                     child: OutlinedButton(
                       onPressed: _guardando ? null : () => Navigator.of(context).pop(),
-                      child: const Text(T.cancelar),
+                      child: Text(T.cancelar),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -240,7 +241,7 @@ class _HojaLimitesOrqState extends State<HojaLimitesOrq> {
                     flex: 2,
                     child: FilledButton(
                       onPressed: _guardando || !_hayCambios ? null : _guardar,
-                      child: const Text(T.orqGuardar),
+                      child: Text(T.orqGuardar),
                     ),
                   ),
                 ],

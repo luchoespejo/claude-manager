@@ -449,7 +449,7 @@ class _VistaChatState extends State<VistaChat> {
     } else {
       // El texto se conserva: perder lo que se escribió por un corte de red es peor que el aviso.
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text(T.noSeEnvio)));
+          .showSnackBar(SnackBar(content: Text(T.noSeEnvio)));
     }
   }
 
@@ -724,7 +724,7 @@ class _Enviado extends StatelessWidget {
                         key: const ValueKey('reintentar-enviado'),
                         onPressed: alReintentar,
                         icon: const Icon(Icons.refresh, size: 16),
-                        label: const Text(T.reintentar),
+                        label: Text(T.reintentar),
                         style: TextButton.styleFrom(
                           minimumSize: const Size(48, 48),
                         ),
@@ -733,7 +733,7 @@ class _Enviado extends StatelessWidget {
                         key: const ValueKey('editar-enviado'),
                         onPressed: alEditar,
                         icon: const Icon(Icons.edit_outlined, size: 16),
-                        label: const Text(T.editar),
+                        label: Text(T.editar),
                         style: TextButton.styleFrom(
                           minimumSize: const Size(48, 48),
                         ),
@@ -1093,7 +1093,7 @@ class _DetenidaState extends State<_Detenida> {
       await accion();
       if (cierra) widget.alCerrar?.call();
     } catch (_) {
-      mensajes.showSnackBar(const SnackBar(content: Text(T.noSePudo)));
+      mensajes.showSnackBar(SnackBar(content: Text(T.noSePudo)));
     } finally {
       if (mounted) setState(() => _ocupada = false);
     }
@@ -1142,7 +1142,7 @@ class _DetenidaState extends State<_Detenida> {
               Expanded(
                 child: OutlinedButton(
                   onPressed: _ocupada ? null : _cerrar,
-                  child: const Text(T.cerrar),
+                  child: Text(T.cerrar),
                 ),
               ),
               const SizedBox(width: 10),
@@ -1153,7 +1153,7 @@ class _DetenidaState extends State<_Detenida> {
                       : () => _hacer(
                           () => widget.controlador.reiniciar(widget.sesionId),
                         ),
-                  child: const Text(T.reabrir),
+                  child: Text(T.reabrir),
                 ),
               ),
             ],
@@ -1187,7 +1187,7 @@ class _AvisoPedido extends StatelessWidget {
         ),
         TextButton(
           onPressed: () => mostrarHojaPermiso(context, controlador, permiso),
-          child: const Text(T.verPedido),
+          child: Text(T.verPedido),
         ),
       ],
     ),

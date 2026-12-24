@@ -26,7 +26,7 @@ func (a *App) remoteGuard(w http.ResponseWriter, r *http.Request) bool {
 	case v.RedirectTo != "":
 		http.Redirect(w, r, v.RedirectTo, v.Status)
 	default:
-		http.Error(w, v.Message, v.Status)
+		httpMsg(w, v.Message, v.Status)
 	}
 	return false
 }
@@ -39,7 +39,7 @@ func (a *App) apiRemoteLogin(w http.ResponseWriter, r *http.Request) {
 	}
 	ip := remote.ClientIP(r)
 	if a.Remote.Locked(ip) {
-		http.Error(w, "Demasiados intentos fallidos. Probá en unos minutos.", http.StatusTooManyRequests)
+		httpMsg(w, "Demasiados intentos fallidos. Probá en unos minutos.", http.StatusTooManyRequests)
 		return
 	}
 	key := r.URL.Query().Get("k")

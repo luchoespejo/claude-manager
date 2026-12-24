@@ -22,11 +22,11 @@ impl EventEmitter<Pedir> for Ficha {}
 
 fn esfuerzo(e: &str) -> &str {
     match e {
-        "low" => "bajo",
-        "medium" => "medio",
-        "high" => "alto",
-        "xhigh" => "muy alto",
-        "max" => "máximo",
+        "low" => tr!("bajo"),
+        "medium" => tr!("medio"),
+        "high" => tr!("alto"),
+        "xhigh" => tr!("muy alto"),
+        "max" => tr!("máximo"),
         otro => otro,
     }
 }
@@ -42,39 +42,39 @@ impl Ficha {
         let s = &self.sesion;
         let claude = s.kind == "claude";
         let estado = match (texto_estado(s), s.detail.as_str()) {
-            ("", "") => "quieta".into(),
+            ("", "") => tr!("quieta").into(),
             ("", d) => d.to_string(),
             (e, "") => e.to_string(),
             (e, d) => format!("{e}: {d}"),
         };
-        let agentes = s.agents.iter().map(|a| if a.tipo.is_empty() { "agente" } else { &a.tipo });
+        let agentes = s.agents.iter().map(|a| if a.tipo.is_empty() { tr!("agente") } else { &a.tipo });
         let informado = s.status.as_ref().map(|l| l.model.clone()).filter(|m| !m.is_empty());
         let modelo = match informado {
             Some(m) => m,
             None if !s.model.is_empty() => s.model.clone(),
-            None if claude => "el de la cuenta".into(),
+            None if claude => tr!("el de la cuenta").into(),
             None => String::new(),
         };
         let git = s.git.as_ref();
         vec![
-            ("Estado", estado),
-            ("Cuenta", self.cuenta.clone()),
-            ("Tipo", if claude { "Claude" } else { "Terminal" }.into()),
-            ("Modelo", modelo),
-            ("Esfuerzo", esfuerzo(&s.effort).into()),
+            (tr!("Estado"), estado),
+            (tr!("Cuenta"), self.cuenta.clone()),
+            (tr!("Tipo"), if claude { "Claude" } else { "Terminal" }.into()),
+            (tr!("Modelo"), modelo),
+            (tr!("Esfuerzo"), esfuerzo(&s.effort).into()),
             (
-                "Contexto",
+                tr!("Contexto"),
                 s.status
                     .as_ref()
                     .and_then(|l| l.context)
-                    .map(|c| format!("{c:.0}% usado"))
+                    .map(|c| trf!("{c:.0}% usado", "{c:.0}% used"))
                     .unwrap_or_default(),
             ),
-            ("Agentes", agentes.collect::<Vec<_>>().join(", ")),
-            ("Carpeta", s.cwd.clone()),
-            ("Rama", git.map(|g| g.branch.clone()).unwrap_or_default()),
-            ("Tarjeta", s.jira.as_ref().map(|j| j.key.clone()).unwrap_or_default()),
-            ("Conversación", s.claude_session.clone()),
+            (tr!("Agentes"), agentes.collect::<Vec<_>>().join(", ")),
+            (tr!("Carpeta"), s.cwd.clone()),
+            (tr!("Rama"), git.map(|g| g.branch.clone()).unwrap_or_default()),
+            (tr!("Tarjeta"), s.jira.as_ref().map(|j| j.key.clone()).unwrap_or_default()),
+            (tr!("Conversación"), s.claude_session.clone()),
             ("Id", s.id.clone()),
         ]
     }
@@ -88,7 +88,7 @@ impl Render for Ficha {
             let hay = !valor.is_empty();
             let visto = match rotulo {
                 _ if !hay => "—".to_string(),
-                "Carpeta" => corta(&valor),
+                _ if rotulo == tr!("Carpeta") => corta(&valor),
                 _ => valor.clone(),
             };
             div()
@@ -104,7 +104,7 @@ impl Render for Ficha {
                 .when(hay, |d| {
                     d.cursor_pointer()
                         .hover(move |d| d.bg(encima))
-                        .tooltip(cartel("Copiar"))
+                        .tooltip(cartel(tr!("Copiar")))
                         .on_click(cx.listener(move |_, _, _, cx| {
                             let x = valor.clone();
                             cx.emit(Pedir::new(move |v, _, cx| v.copiar(&x, cx)));
@@ -138,7 +138,7 @@ impl Render for Ficha {
                     )
                     .child(
                         accion("ficha-menu", "puntos", t.apagado, t)
-                            .tooltip(cartel("Renombrar, reiniciar, cerrar…"))
+                            .tooltip(cartel(tr!("Renombrar, reiniciar, cerrar…")))
                             .on_click(cx.listener(move |_, e: &gpui::ClickEvent, _, cx| {
                                 let (id, donde) = (id.clone(), e.position());
                                 cx.emit(Pedir::new(move |v, window, cx| v.menu_sesion(&id, donde, window, cx)));

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../controlador.dart';
 import '../enlaces.dart';
+import '../idioma.dart';
 import '../modelos.dart';
 import '../prs.dart';
 import '../textos.dart';
@@ -70,7 +71,12 @@ class _DetallePrState extends State<DetallePr> {
   }
 
   List<RevisorPr> get _revisores => widget.revisores.isEmpty
-      ? const [RevisorPr(nombre: 'Revisión estándar', skill: '/review-pr')]
+      ? [
+          RevisorPr(
+            nombre: tr('Revisión estándar', 'Standard review'),
+            skill: '/review-pr',
+          ),
+        ]
       : widget.revisores;
 
   Future<void> _publicar(
@@ -96,7 +102,7 @@ class _DetallePrState extends State<DetallePr> {
   Future<void> _revision(String evento) async {
     if (_pr.mio && evento != 'comment') {
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text(T.prsTuyo)));
+          .showSnackBar(SnackBar(content: Text(T.prsTuyo)));
       return;
     }
     final (titulo, etiqueta, obligatorio, accion) = switch (evento) {
@@ -147,7 +153,7 @@ class _DetallePrState extends State<DetallePr> {
         child: ListView(
           shrinkWrap: true,
           children: [
-            const ListTile(title: Text(T.prsRevisarCon)),
+            ListTile(title: Text(T.prsRevisarCon)),
             for (final r in _revisores)
               ListTile(
                 key: Key('revisor-${r.nombre}'),
@@ -176,13 +182,13 @@ class _DetallePrState extends State<DetallePr> {
               ListTile(
                 key: const Key('revisar-sesion-nueva'),
                 leading: const Icon(Icons.add),
-                title: const Text(T.prsSesionNueva),
-                subtitle: const Text(T.prsSesionNuevaDetalle),
+                title: Text(T.prsSesionNueva),
+                subtitle: Text(T.prsSesionNuevaDetalle),
                 onTap: () => Navigator.of(h).pop('nueva'),
               ),
-            const ListTile(dense: true, title: Text(T.prsMandarAbierta)),
+            ListTile(dense: true, title: Text(T.prsMandarAbierta)),
             if (abiertas.isEmpty)
-              const ListTile(
+              ListTile(
                 dense: true,
                 enabled: false,
                 title: Text(T.prsSinSesiones),
@@ -264,9 +270,8 @@ class _DetallePrState extends State<DetallePr> {
               children: [
                 IconoChecks(_pr.checks),
                 IconoRevision(_pr.revision),
-                if (_pr.borrador) const Etiqueta(T.prsBorrador),
-                if (_pr.mergeable == 'conflicts')
-                  const Etiqueta(T.prsConflictos),
+                if (_pr.borrador) Etiqueta(T.prsBorrador),
+                if (_pr.mergeable == 'conflicts') Etiqueta(T.prsConflictos),
                 for (final r in _pr.revisores)
                   Etiqueta(
                     '${r.login}${r.estado.isEmpty ? '' : ' · ${r.estado}'}',
@@ -322,7 +327,7 @@ class _DetallePrState extends State<DetallePr> {
                   child: FilledButton.tonal(
                     key: const Key('pr-revisar'),
                     onPressed: _enviando ? null : _revisarCon,
-                    child: const Text(T.prsRevisar),
+                    child: Text(T.prsRevisar),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -330,7 +335,7 @@ class _DetallePrState extends State<DetallePr> {
                   child: FilledButton(
                     key: const Key('pr-aprobar'),
                     onPressed: _enviando ? null : () => _revision('approve'),
-                    child: const Text(T.prsAprobar),
+                    child: Text(T.prsAprobar),
                   ),
                 ),
                 const SizedBox(width: 4),
@@ -339,7 +344,7 @@ class _DetallePrState extends State<DetallePr> {
                   tooltip: T.prsMas,
                   enabled: !_enviando,
                   onSelected: (v) => v == 'merge' ? _mergear() : _revision(v),
-                  itemBuilder: (_) => const [
+                  itemBuilder: (_) => [
                     PopupMenuItem(
                       value: 'request_changes',
                       child: Text(T.prsCambiosTitulo),
@@ -431,7 +436,7 @@ class _DialogoTextoState extends State<_DialogoTexto> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text(T.cancelar),
+          child: Text(T.cancelar),
         ),
         FilledButton(
           key: const Key('pr-publicar'),
@@ -464,7 +469,7 @@ class _DialogoMergePrState extends State<DialogoMergePr> {
     final tt = Theme.of(context).textTheme;
     final c = chequeoMerge(widget.pr);
     return AlertDialog(
-      title: const Text(T.prsMergeTitulo),
+      title: Text(T.prsMergeTitulo),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -505,7 +510,7 @@ class _DialogoMergePrState extends State<DialogoMergePr> {
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text(T.prsBorrarRama),
+                title: Text(T.prsBorrarRama),
                 value: _borrar,
                 onChanged: (v) => setState(() => _borrar = v),
               ),
@@ -516,7 +521,7 @@ class _DialogoMergePrState extends State<DialogoMergePr> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text(T.cancelar),
+          child: Text(T.cancelar),
         ),
         FilledButton(
           key: const Key('merge-confirmar'),
@@ -529,7 +534,7 @@ class _DialogoMergePrState extends State<DialogoMergePr> {
                   backgroundColor: C.bad,
                   foregroundColor: Colors.white,
                 ),
-          child: const Text(T.prsMergear),
+          child: Text(T.prsMergear),
         ),
       ],
     );

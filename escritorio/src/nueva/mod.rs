@@ -175,26 +175,27 @@ impl Nueva {
             .collect();
         let tipos = vec![
             Opcion::new("claude", "Claude"),
-            Opcion::new("shell", "Terminal").detalle("Una consola común, sin Claude"),
+            Opcion::new("shell", "Terminal").detalle(tr!("Una consola común, sin Claude")),
         ];
         let arranques = vec![
-            Opcion::new("", "Completo").detalle("Con todos tus MCP, plugins y skills"),
-            Opcion::new("lean", "Liviano").detalle("Conecta los MCP de a uno: para cuando arranca pesado"),
-            Opcion::new("diagnostic", "Diagnóstico").detalle("Sin plugins, skills, hooks ni MCP: para saber si un fallo viene de ahí"),
+            Opcion::new("", tr!("Completo")).detalle(tr!("Con todos tus MCP, plugins y skills")),
+            Opcion::new("lean", tr!("Liviano")).detalle(tr!("Conecta los MCP de a uno: para cuando arranca pesado")),
+            Opcion::new("diagnostic", tr!("Diagnóstico"))
+                .detalle(tr!("Sin plugins, skills, hooks ni MCP: para saber si un fallo viene de ahí")),
         ];
         let campo = |guia: &'static str, cx: &mut Context<Self>| cx.new(|cx| Campo::new(guia, cx));
         let selector = |o: Vec<Opcion>, v: &str, cx: &mut Context<Self>| cx.new(|cx| Selector::new(o, v, cx));
         let mut n = Self {
             serv,
             vista: Vista::EnUso,
-            buscador: campo("Buscá un proyecto o escribí una ruta", cx),
-            nombre: campo("El de la carpeta", cx),
+            buscador: campo(tr!("Buscá un proyecto o escribí una ruta"), cx),
+            nombre: campo(tr!("El de la carpeta"), cx),
             modelo_otro: campo("claude-…", cx),
             jira: campo("PROY-123", cx),
             tipo: selector(tipos, "claude", cx),
-            cuenta: selector(vec![Opcion::new("", "Sin cuentas")], "", cx),
+            cuenta: selector(vec![Opcion::new("", tr!("Sin cuentas"))], "", cx),
             workspace: selector(de_ws, ws_fijo.as_deref().unwrap_or_default(), cx),
-            modelo: selector(vec![Opcion::new("", "Por defecto")], "", cx),
+            modelo: selector(vec![Opcion::new("", tr!("Por defecto"))], "", cx),
             esfuerzo: cx.new(Deslizador::new),
             con_esfuerzo: false,
             esfuerzo_base: SharedString::default(),
@@ -228,10 +229,10 @@ impl Nueva {
             llaves: [cx.focus_handle(), cx.focus_handle(), cx.focus_handle()],
             jira_cuenta: None,
             encargo: None,
-            mensaje: cx.new(|cx| Editor::new("Qué tiene que hacer", cx).de_renglones(Some(med(280.)))),
-            ramas: selector(vec![Opcion::new("sigue", "Seguir en la rama actual")], "sigue", cx),
-            rama_nueva: campo("Nombre de la rama", cx),
-            base: campo("La actual", cx),
+            mensaje: cx.new(|cx| Editor::new(tr!("Qué tiene que hacer"), cx).de_renglones(Some(med(280.)))),
+            ramas: selector(vec![Opcion::new("sigue", tr!("Seguir en la rama actual"))], "sigue", cx),
+            rama_nueva: campo(tr!("Nombre de la rama"), cx),
+            base: campo(tr!("La actual"), cx),
             creando: false,
             error: None,
             falta_nombre: false,
@@ -387,9 +388,9 @@ impl Nueva {
 
     fn guiar(&self, cx: &mut Context<Self>) {
         let guia = match self.vista {
-            Vista::Chats => "Buscá una conversación o su carpeta",
-            Vista::Explorar => "Filtrá esta carpeta o escribí una ruta",
-            Vista::EnUso => "Buscá un proyecto o escribí una ruta",
+            Vista::Chats => tr!("Buscá una conversación o su carpeta"),
+            Vista::Explorar => tr!("Filtrá esta carpeta o escribí una ruta"),
+            Vista::EnUso => tr!("Buscá un proyecto o escribí una ruta"),
         };
         self.buscador.update(cx, |b, cx| b.guiar(guia, cx));
     }
@@ -459,12 +460,12 @@ impl Nueva {
         let actual = self.rama.clone();
         let ya_es = actual.as_ref().is_some_and(|r| r.to_lowercase().contains(&clave));
         let mut o = vec![match &actual {
-            Some(r) if !r.is_empty() => Opcion::new("sigue", &format!("Seguir en {r}")),
-            Some(_) => Opcion::new("sigue", "Seguir como está"),
-            None => Opcion::new("sigue", "Sin rama: no es un repositorio"),
+            Some(r) if !r.is_empty() => Opcion::new("sigue", &trf!("Seguir en {r}", "Stay on {r}")),
+            Some(_) => Opcion::new("sigue", tr!("Seguir como está")),
+            None => Opcion::new("sigue", tr!("Sin rama: no es un repositorio")),
         }];
         if actual.is_some() && !self.sucia {
-            o.push(Opcion::new("nueva", "Crear una rama").detalle(&sugerida));
+            o.push(Opcion::new("nueva", tr!("Crear una rama")).detalle(&sugerida));
         }
         let va = if ya_es || o.len() == 1 { "sigue" } else { "nueva" };
         self.ramas.update(cx, |s, cx| {
@@ -595,7 +596,7 @@ impl Nueva {
     }
 
     fn crear_carpeta(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let campo = cx.new(|cx| Campo::new("Nombre de la carpeta nueva", cx));
+        let campo = cx.new(|cx| Campo::new(tr!("Nombre de la carpeta nueva"), cx));
         let foco = campo.read(cx).foco.clone();
         window.focus(&foco, cx);
         self.carpeta_nueva = Some(campo);
@@ -618,7 +619,7 @@ impl Nueva {
                     window.focus(&foco, cx);
                 }
                 Err(e) => {
-                    n.error = Some(format!("No se pudo crear la carpeta: {e:#}").into());
+                    n.error = Some(trf!("No se pudo crear la carpeta: {e:#}", "Couldn't create the folder: {e:#}").into());
                     cx.notify();
                 }
             })
@@ -666,7 +667,7 @@ impl Nueva {
 
     fn poner_modelos(&mut self, cx: &mut Context<Self>) {
         let mut o = self.catalogo.opciones();
-        o.push(Opcion::new(OTRO, "Otro…").detalle("Escribir el nombre completo"));
+        o.push(Opcion::new(OTRO, tr!("Otro…")).detalle(tr!("Escribir el nombre completo")));
         // Un encargo puede traer su modelo, y la lista de la cuenta llega después.
         let pedido = self.encargo.as_ref().map(|e| e.modelo.clone()).filter(|m| !m.is_empty());
         let conocido = pedido.as_ref().is_some_and(|m| o.iter().any(|x| x.valor == *m));
@@ -730,14 +731,14 @@ impl Nueva {
         // Lo que se ve en Retomar es lo que se retoma: con la lista vacía no se crea una sesión nueva sin avisar.
         let elegido = self.chat.as_ref().map(|c| c.id.clone());
         if self.vista == Vista::Chats && !self.chats_visibles(cx).iter().any(|c| Some(&c.id) == elegido.as_ref()) {
-            self.error = Some("No hay ninguna conversación elegida para retomar.".into());
+            self.error = Some(tr!("No hay ninguna conversación elegida para retomar.").into());
             cx.notify();
             return;
         }
         let nombre = self.nombre.read(cx).texto().trim().to_string();
         if self.con_worktree() && nombre.is_empty() {
             self.falta_nombre = true;
-            self.error = Some("Con worktree el nombre es obligatorio: lo usan la carpeta y la rama.".into());
+            self.error = Some(tr!("Con worktree el nombre es obligatorio: lo usan la carpeta y la rama.").into());
             let foco = self.nombre.read(cx).foco.clone();
             window.focus(&foco, cx);
             cx.notify();
@@ -747,8 +748,8 @@ impl Nueva {
             let mensaje = self.mensaje.read(cx).texto().trim().to_string();
             let rama = self.rama_nueva.read(cx).texto().trim().to_string();
             let falta = match () {
-                _ if mensaje.is_empty() => "Falta el primer mensaje.",
-                _ if self.con_rama_nueva(cx) && rama.is_empty() => "Falta el nombre de la rama.",
+                _ if mensaje.is_empty() => tr!("Falta el primer mensaje."),
+                _ if self.con_rama_nueva(cx) && rama.is_empty() => tr!("Falta el nombre de la rama."),
                 _ => "",
             };
             if !falta.is_empty() {
@@ -779,7 +780,13 @@ impl Nueva {
         }
         let clave = self.jira.read(cx).texto().trim().to_uppercase();
         if self.jira_cuenta.is_some() && !clave.is_empty() && !es_clave(&clave) {
-            self.error = Some(format!("«{clave}» no parece una tarjeta de Jira. El formato es PROY-123.").into());
+            self.error = Some(
+                trf!(
+                    "«{clave}» no parece una tarjeta de Jira. El formato es PROY-123.",
+                    "“{clave}” doesn't look like a Jira issue. The format is PROJ-123."
+                )
+                .into(),
+            );
             cx.notify();
             return;
         }

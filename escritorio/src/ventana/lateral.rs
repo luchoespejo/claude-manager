@@ -101,7 +101,10 @@ impl Ventana {
         let bien = self.derecho.update(cx, |d, cx| d.guardar_ya(cx)) || self.cierra_igual;
         if !bien {
             self.cierra_igual = true;
-            self.avisar("No se pudieron guardar las notas. Copialas antes de cerrar de nuevo.".into(), cx);
+            self.avisar(
+                tr!("No se pudieron guardar las notas. Copialas antes de cerrar de nuevo.").into(),
+                cx,
+            );
         }
         bien
     }
@@ -167,18 +170,21 @@ impl Ventana {
             Toque::Menu { cosa, pistas, donde } => {
                 let (x1, x2) = (x.clone(), x.clone());
                 let resto = vec![
-                    Item::new("Copiar", move |_, _, cx| x1.update(cx, |x, cx| x.copiar(cx)))
+                    Item::new(tr!("Copiar"), move |_, _, cx| x1.update(cx, |x, cx| x.copiar(cx)))
                         .icono("copiar")
                         .tecla("Ctrl+C")
                         .apagado(!x.read(cx).hay_seleccion()),
-                    Item::new("Seleccionar todo", move |_, _, cx| x2.update(cx, |x, cx| x.seleccionar_todo(cx))).icono("seleccion"),
+                    Item::new(tr!("Seleccionar todo"), move |_, _, cx| {
+                        x2.update(cx, |x, cx| x.seleccionar_todo(cx))
+                    })
+                    .icono("seleccion"),
                 ];
                 (cosa.as_ref(), pistas, *donde, resto)
             }
         };
         match cosa {
             Some(c) => self.menu_cosa(&sesion, c.clone(), pistas.clone(), resto, donde, window, cx),
-            None => self.abrir_menu("Texto".into(), resto, donde, window, cx),
+            None => self.abrir_menu(tr!("Texto").into(), resto, donde, window, cx),
         }
     }
 
@@ -193,25 +199,25 @@ impl Ventana {
         };
         let f1 = f.clone();
         let sin_vista = falta || r.dir || tipo(&r.path) == Tipo::Afuera;
-        let codigo = Item::new("Abrir en VS Code", move |v, _, cx| v.abrir_linea("vscode", &r1, linea, cx));
+        let codigo = Item::new(tr!("Abrir en VS Code"), move |v, _, cx| v.abrir_linea("vscode", &r1, linea, cx));
         vec![
-            Item::new("Ver el archivo", move |v, window, cx| v.ver(f.clone(), true, window, cx))
+            Item::new(tr!("Ver el archivo"), move |v, window, cx| v.ver(f.clone(), true, window, cx))
                 .icono("ojo")
                 .apagado(sin_vista)
-                .tecla(if falta { "no existe" } else { "" }),
-            Item::new("Ver el archivo en el panel derecho", move |v, window, cx| {
+                .tecla(if falta { tr!("no existe") } else { "" }),
+            Item::new(tr!("Ver el archivo en el panel derecho"), move |v, window, cx| {
                 v.ver(f1.clone(), false, window, cx)
             })
             .icono("lateral")
             .apagado(sin_vista),
             codigo.icono("vscode").apagado(falta),
-            Item::new("Abrir con su programa", move |v, _, cx| v.abrir_en("default", &r2, cx))
+            Item::new(tr!("Abrir con su programa"), move |v, _, cx| v.abrir_en("default", &r2, cx))
                 .icono("afuera")
                 .apagado(falta || r.dir || remoto::otra().is_some()),
-            Item::new("Mostrar en la carpeta", move |v, _, cx| v.abrir_en("folder", &r3, cx))
+            Item::new(tr!("Mostrar en la carpeta"), move |v, _, cx| v.abrir_en("folder", &r3, cx))
                 .icono("carpeta")
                 .apagado(falta || remoto::otra().is_some()),
-            Item::new("Copiar la ruta", move |v, _, cx| v.copiar(&r4, cx)).icono("copiar"),
+            Item::new(tr!("Copiar la ruta"), move |v, _, cx| v.copiar(&r4, cx)).icono("copiar"),
         ]
     }
 
@@ -231,7 +237,7 @@ impl Ventana {
         if r.dir {
             let (ruta, ws, cuenta) = (r.path.clone(), s.workspace.clone(), s.profile.clone());
             items.push(
-                Item::new("Nueva sesión en esta carpeta", move |v, window, cx| {
+                Item::new(tr!("Nueva sesión en esta carpeta"), move |v, window, cx| {
                     v.abrir_nueva(Some(ws.clone()), window, cx);
                     v.en_nueva(cx, |n, cx| {
                         n.con_cuenta(&cuenta, cx);
@@ -244,7 +250,7 @@ impl Ventana {
         }
         if s.kind == "claude" {
             let (id, texto) = (s.id.clone(), format!("@{titulo} "));
-            let i = Item::new("Mencionar en la conversación", move |v, window, cx| {
+            let i = Item::new(tr!("Mencionar en la conversación"), move |v, window, cx| {
                 v.escribir_en(&id, &texto, window, cx)
             });
             items.push(if r.dir { i } else { i.raya() }.icono("charla"));
@@ -270,7 +276,7 @@ impl Ventana {
     pub fn editar_tarea(&mut self, x: &Tarea, window: &mut Window, cx: &mut Context<Self>) {
         let ruta = format!("/api/tasks/{}", x.id);
         let guardar = move |v: &mut Self, n: String, _: &mut Window, cx: &mut Context<Self>| v.pedir("PATCH", ruta, json!({"text": n}), cx);
-        self.pedir_nombre("Editar la tarea", &x.text, guardar, window, cx);
+        self.pedir_nombre(tr!("Editar la tarea"), &x.text, guardar, window, cx);
     }
 
     /// No pregunta: se puede deshacer, y preguntar por cada una molesta más de lo que cuida.
@@ -288,12 +294,20 @@ impl Ventana {
                 });
                 cx.spawn(async move |this, cx| {
                     if let Err(e) = t.await {
-                        this.update(cx, |v, cx| v.avisar(format!("No se pudo recuperar: {e:#}"), cx)).ok();
+                        this.update(cx, |v, cx| {
+                            v.avisar(trf!("No se pudo recuperar: {e:#}", "Couldn't restore it: {e:#}"), cx)
+                        })
+                        .ok();
                     }
                 })
                 .detach();
             };
-            v.mostrar_aviso("Tarea borrada".into(), false, Some(("Deshacer", std::rc::Rc::new(deshacer))), cx);
+            v.mostrar_aviso(
+                tr!("Tarea borrada").into(),
+                false,
+                Some((tr!("Deshacer"), std::rc::Rc::new(deshacer))),
+                cx,
+            );
         };
         self.borrar(ruta, despues, cx);
     }

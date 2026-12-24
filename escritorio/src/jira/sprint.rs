@@ -131,13 +131,13 @@ pub fn pct(n: usize, de: usize) -> i64 {
 }
 
 pub fn dias(n: i64) -> String {
-    format!("{n} {}", if n == 1 { "día" } else { "días" })
+    format!("{n} {}", if n == 1 { tr!("día") } else { tr!("días") })
 }
 
 /// Un decimal, con coma y solo si hace falta.
 pub fn decimal(n: f64) -> String {
-    let t = format!("{n:.1}").replace('.', ",");
-    t.strip_suffix(",0").map(String::from).unwrap_or(t)
+    let entero = (n * 10.).round() % 10. == 0.;
+    crate::idioma::decimal(n, usize::from(!entero))
 }
 
 impl Sprint {
@@ -173,26 +173,34 @@ impl Sprint {
     pub fn como_va(&self) -> (String, bool) {
         let quedan = self.sin_cerrar();
         if self.total == 0 {
-            return ("El sprint no tiene tarjetas.".into(), false);
+            return (tr!("El sprint no tiene tarjetas.").into(), false);
         }
         if quedan == 0 {
-            return ("Todo cerrado.".into(), false);
+            return (tr!("Todo cerrado.").into(), false);
         }
         let Some(t) = self.tiempo() else {
-            return (format!("Quedan {quedan} sin cerrar."), false);
+            return (trf!("Quedan {quedan} sin cerrar.", "{quedan} still open."), false);
         };
         if t.vencido > 0 {
-            return (format!("El sprint venció y quedan {quedan} sin cerrar."), true);
+            return (
+                trf!(
+                    "El sprint venció y quedan {quedan} sin cerrar.",
+                    "The sprint is over and {quedan} are still open."
+                ),
+                true,
+            );
         }
         match t.pct - pct(self.counts.done, self.total) {
             d if d > 10 => {
                 let por_dia = quedan.div_ceil(t.quedan.max(1) as usize);
-                let texto =
-                    format!("Va por detrás del tiempo: {d} puntos de diferencia. Para llegar hay que cerrar unas {por_dia} por día.");
+                let texto = trf!(
+                    "Va por detrás del tiempo: {d} puntos de diferencia. Para llegar hay que cerrar unas {por_dia} por día.",
+                    "It's running behind: {d} points off. To make it, about {por_dia} must be closed per day."
+                );
                 (texto, true)
             }
-            d if d < -10 => ("Va más adelantado que el tiempo.".into(), false),
-            _ => ("Va al ritmo del tiempo.".into(), false),
+            d if d < -10 => (tr!("Va más adelantado que el tiempo.").into(), false),
+            _ => (tr!("Va al ritmo del tiempo.").into(), false),
         }
     }
 

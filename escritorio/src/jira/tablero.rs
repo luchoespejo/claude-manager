@@ -127,7 +127,7 @@ impl Panel {
             .child(punto(primera.tinta(t)))
             .child(div().min_w_0().truncate().child(estado.clone()))
             .child(div().text_color(t.apagado).child(v.len().to_string()))
-            .tooltip(cartel("Arrastrala para cambiarla de lugar"))
+            .tooltip(cartel(tr!("Arrastrala para cambiarla de lugar")))
             .on_drag(LlevaColumna(estado.clone()), move |_, _, _, cx| {
                 cx.new(|_| Fantasma(de_llevar.clone()))
             })

@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'idioma.dart';
 import 'registro.dart';
 
 /// Dónde se guarda la clave de Groq. Se separa para poder probar sin el teléfono.
@@ -195,29 +196,39 @@ class Groq extends ChangeNotifier {
 
   Future<void> quitarClave() => almacen.borrar();
 
+  /// El motivo cuando la clave no sirve. Tiene nombre porque los ajustes lo comparan para no guardarla.
+  static String get claveRechazada =>
+      tr('Groq rechazó la clave', 'Groq rejected the key');
+
   /// Pregunta a Groq si la clave sirve, sin mandar audio (lista los modelos). Devuelve null si anda, o el motivo.
   Future<String?> verificar() async {
     final k = await almacen.leer();
-    if (k == null) return 'No hay clave guardada';
+    if (k == null) return tr('No hay clave guardada', 'No key saved');
     try {
       final req = await _http.getUrl(Uri.parse('$base/models')).timeout(espera);
       req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $k');
       final res = await req.close().timeout(espera);
       await res.drain<void>();
       if (res.statusCode == 200) return null;
-      if (res.statusCode == 401) return 'Groq rechazó la clave';
-      return 'Groq respondió ${res.statusCode}';
+      if (res.statusCode == 401) return claveRechazada;
+      return tr(
+        'Groq respondió ${res.statusCode}',
+        'Groq answered ${res.statusCode}',
+      );
     } on TimeoutException {
-      return 'Groq no contestó';
+      return tr('Groq no contestó', 'Groq didn\'t answer');
     } catch (e) {
-      return 'No se pudo llegar a Groq (${e.runtimeType})';
+      return tr(
+        'No se pudo llegar a Groq (${e.runtimeType})',
+        'Couldn\'t reach Groq (${e.runtimeType})',
+      );
     }
   }
 
   /// Transcribe un audio `.m4a` y devuelve el texto. Lanza [GroqFallo] si no puede.
   Future<String> transcribir(List<int> audio) async {
     final k = await almacen.leer();
-    if (k == null) throw GroqFallo('No hay clave de Groq');
+    if (k == null) throw GroqFallo(tr('No hay clave de Groq', 'No Groq key'));
     final reloj = Stopwatch()..start();
     final limite = '----cmv3${DateTime.now().microsecondsSinceEpoch}';
     try {
@@ -236,15 +247,25 @@ class Groq extends ChangeNotifier {
       _registrarCupo(res);
       final texto = await res.transform(utf8.decoder).join().timeout(espera);
       if (res.statusCode == 401) {
-        throw GroqFallo('Groq rechazó la clave', claveInvalida: true);
+        throw GroqFallo(claveRechazada, claveInvalida: true);
       }
-      if (res.statusCode == 429) throw GroqFallo('Groq: se pasó del límite');
+      if (res.statusCode == 429) {
+        throw GroqFallo(tr('Groq: se pasó del límite', 'Groq: over the limit'));
+      }
       if (res.statusCode != 200) {
-        throw GroqFallo('Groq respondió ${res.statusCode}');
+        throw GroqFallo(
+          tr(
+            'Groq respondió ${res.statusCode}',
+            'Groq answered ${res.statusCode}',
+          ),
+        );
       }
       final j = jsonDecode(texto) as Map<String, dynamic>;
       Registro.instancia.anotar(
-        'Dictado por Groq en ${Registro.segundos(reloj.elapsed)} · ${(audio.length / 1024).round()} KB',
+        tr(
+          'Dictado por Groq en ${Registro.segundos(reloj.elapsed)} · ${(audio.length / 1024).round()} KB',
+          'Dictation through Groq in ${Registro.segundos(reloj.elapsed)} · ${(audio.length / 1024).round()} KB',
+        ),
       );
       final dictado = (j['text'] as String? ?? '').trim();
       // Con silencio o un audio casi vacío, Whisper a veces devuelve la pista tal cual: eso no es lo que se dijo.
@@ -253,9 +274,16 @@ class Groq extends ChangeNotifier {
     } on GroqFallo {
       rethrow;
     } on TimeoutException {
-      throw GroqFallo('Groq no contestó a tiempo');
+      throw GroqFallo(
+        tr('Groq no contestó a tiempo', 'Groq didn\'t answer in time'),
+      );
     } catch (e) {
-      throw GroqFallo('No se pudo llegar a Groq (${e.runtimeType})');
+      throw GroqFallo(
+        tr(
+          'No se pudo llegar a Groq (${e.runtimeType})',
+          'Couldn\'t reach Groq (${e.runtimeType})',
+        ),
+      );
     }
   }
 

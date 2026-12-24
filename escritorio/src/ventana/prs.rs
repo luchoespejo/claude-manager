@@ -71,15 +71,15 @@ impl Ventana {
         let (web, link, rama, repo) = (p.url.clone(), p.url.clone(), p.head.clone(), p.repo.clone());
         let bandeja = self.bandeja.downgrade();
         let items = vec![
-            Item::sub("Revisar con Claude", self.items_revisores(p, cx)).icono("claude"),
+            Item::sub(tr!("Revisar con Claude"), self.items_revisores(p, cx)).icono("claude"),
             self.item_mandar(p),
-            Item::sub("Responder en GitHub", self.items_decidir(p)).icono("pr"),
-            Item::new("Abrir en GitHub", move |v, _, cx| v.abrir_en("browser", &web, cx))
+            Item::sub(tr!("Responder en GitHub"), self.items_decidir(p)).icono("pr"),
+            Item::new(tr!("Abrir en GitHub"), move |v, _, cx| v.abrir_en("browser", &web, cx))
                 .icono("afuera")
                 .raya(),
-            Item::new("Copiar el link", move |v, _, cx| v.copiar(&link, cx)).icono("copiar"),
-            Item::new("Copiar la rama", move |v, _, cx| v.copiar(&rama, cx)).icono("rama"),
-            Item::new("Ocultar este repo de la bandeja", move |_, _, cx| {
+            Item::new(tr!("Copiar el link"), move |v, _, cx| v.copiar(&link, cx)).icono("copiar"),
+            Item::new(tr!("Copiar la rama"), move |v, _, cx| v.copiar(&rama, cx)).icono("rama"),
+            Item::new(tr!("Ocultar este repo de la bandeja"), move |_, _, cx| {
                 bandeja.update(cx, |b, cx| b.ocultar(|o| o.ocultar(&repo), cx)).ok();
             })
             .icono("ojo")
@@ -118,7 +118,9 @@ impl Ventana {
             })
             .collect();
         let hay = !abiertas.is_empty();
-        Item::sub("Mandarlo a una sesión abierta", abiertas).icono("enviar").apagado(!hay)
+        Item::sub(tr!("Mandarlo a una sesión abierta"), abiertas)
+            .icono("enviar")
+            .apagado(!hay)
     }
 
     pub fn items_decidir(&self, p: &Pr) -> Vec<Item> {
@@ -127,13 +129,13 @@ impl Ventana {
             Item::new(texto, move |v, window, cx| v.responder_pr(&p, evento, window, cx)).icono(ic)
         };
         // GitHub no deja aprobar ni pedir cambios en un PR propio.
-        let suyo = |i: Item| if p.mine { i.apagado(true).tecla("es tuyo") } else { i };
+        let suyo = |i: Item| if p.mine { i.apagado(true).tecla(tr!("es tuyo")) } else { i };
         let m = p.clone();
         vec![
-            uno("Comentar…", "comment", "charla"),
-            suyo(uno("Aprobar…", "approve", "tilde")),
-            suyo(uno("Pedir cambios…", "request_changes", "lapiz")),
-            Item::new("Mergear…", move |v, window, cx| v.mergear(&m, window, cx))
+            uno(tr!("Comentar…"), "comment", "charla"),
+            suyo(uno(tr!("Aprobar…"), "approve", "tilde")),
+            suyo(uno(tr!("Pedir cambios…"), "request_changes", "lapiz")),
+            Item::new(tr!("Mergear…"), move |v, window, cx| v.mergear(&m, window, cx))
                 .icono("rama")
                 .raya(),
         ]
@@ -161,7 +163,7 @@ impl Ventana {
     fn revisar(&mut self, p: &Pr, r: &Revisor, window: &mut Window, cx: &mut Context<Self>) {
         let corto = p.repo.rsplit('/').next().unwrap_or_default();
         let e = Encargo {
-            titulo: format!("Revisar {} #{} con Claude", p.repo, p.number),
+            titulo: trf!("Revisar {} #{} con Claude", "Review {} #{} with Claude", p.repo, p.number),
             ruta: format!("{}/agent", p.ruta()),
             clave: format!("pr:{}", p.repo),
             carpeta: self.carpeta_de_repo(&p.repo, cx),
@@ -182,19 +184,21 @@ impl Ventana {
         let armar = move |f: &Formulario, cx: &App| -> Result<Trabajo, SharedString> {
             let text = f.valor("mensaje", cx);
             if text.is_empty() {
-                return Err("Falta el mensaje.".into());
+                return Err(tr!("Falta el mensaje.").into());
             }
             if text.chars().count() > MAX_MENSAJE {
-                return Err("El mensaje es demasiado largo.".into());
+                return Err(tr!("El mensaje es demasiado largo.").into());
             }
             let (ruta, cuerpo) = (ruta.clone(), json!({"session": sesion, "text": text}));
             Ok(Box::new(move |s| s.pedir("POST", &ruta, cuerpo)))
         };
         let listo: Listo = Rc::new(move |v, _, window, cx| v.elegir(ir.clone(), window, cx));
         let f = cx.new(|cx| {
-            Formulario::new(format!("Mandar a «{nombre}»"), "Mandar", armar, listo, cx)
-                .texto("Le llega como si lo escribieras vos. Si está trabajando, lo toma al terminar su turno.")
-                .largo("mensaje", "Mensaje", "Qué tiene que hacer", mensaje, cx)
+            Formulario::new(trf!("Mandar a «{nombre}»", "Send to “{nombre}”"), tr!("Mandar"), armar, listo, cx)
+                .texto(tr!(
+                    "Le llega como si lo escribieras vos. Si está trabajando, lo toma al terminar su turno."
+                ))
+                .largo("mensaje", tr!("Mensaje"), tr!("Qué tiene que hacer"), mensaje, cx)
         });
         self.abrir_formulario(f, window, cx);
     }
@@ -205,29 +209,29 @@ impl Ventana {
     fn responder_pr(&mut self, p: &Pr, evento: &'static str, window: &mut Window, cx: &mut Context<Self>) {
         let (que, boton, texto, hecho) = match evento {
             "approve" => (
-                "Aprobar",
-                "Aprobar en GitHub",
-                "Queda tu aprobación en el PR. El texto es opcional.",
-                "PR aprobado",
+                tr!("Aprobar"),
+                tr!("Aprobar en GitHub"),
+                tr!("Queda tu aprobación en el PR. El texto es opcional."),
+                tr!("PR aprobado"),
             ),
             "request_changes" => (
-                "Pedir cambios en",
-                "Pedir cambios en GitHub",
-                "El PR queda bloqueado hasta que el autor responda o descartes tu revisión.",
-                "Cambios pedidos",
+                tr!("Pedir cambios en"),
+                tr!("Pedir cambios en GitHub"),
+                tr!("El PR queda bloqueado hasta que el autor responda o descartes tu revisión."),
+                tr!("Cambios pedidos"),
             ),
             _ => (
-                "Comentar",
-                "Publicar el comentario",
-                "Se publica como comentario de revisión en el PR.",
-                "Comentario publicado",
+                tr!("Comentar"),
+                tr!("Publicar el comentario"),
+                tr!("Se publica como comentario de revisión en el PR."),
+                tr!("Comentario publicado"),
             ),
         };
         let ruta = format!("{}/review", p.ruta());
         let armar = move |f: &Formulario, cx: &App| -> Result<Trabajo, SharedString> {
             let body = f.valor("texto", cx);
             if body.is_empty() && evento != "approve" {
-                return Err("Falta el texto.".into());
+                return Err(tr!("Falta el texto.").into());
             }
             let (ruta, cuerpo) = (ruta.clone(), json!({"event": evento, "body": body}));
             Ok(Box::new(move |s| s.pedir("POST", &ruta, cuerpo)))
@@ -240,7 +244,7 @@ impl Ventana {
             Formulario::new(format!("{que} {} #{}", p.repo, p.number), boton, armar, listo, cx)
                 .texto(texto)
                 .dato("Pull request", p.title.clone())
-                .largo("texto", "Texto", "Lo que va a leer quien lo escribió", String::new(), cx)
+                .largo("texto", tr!("Texto"), tr!("Lo que va a leer quien lo escribió"), String::new(), cx)
         });
         self.abrir_formulario(f, window, cx);
     }
@@ -262,7 +266,7 @@ impl Ventana {
         };
         // Se recuerda lo que se usó de verdad, no lo que se tocó y se canceló.
         let listo: Listo = Rc::new(move |v, usado, _, cx| {
-            v.contar("PR mergeado", cx);
+            v.contar(tr!("PR mergeado", "PR merged"), cx);
             v.bandeja.update(cx, |b, cx| {
                 b.costumbre.metodo = usado["method"].as_str().unwrap_or("merge").into();
                 b.costumbre.borrar_rama = usado["deleteBranch"] == true;
@@ -272,25 +276,33 @@ impl Ventana {
         });
         let costumbre = self.bandeja.read(cx).costumbre.clone();
         let metodos = vec![
-            Opcion::new("merge", "Merge").detalle("Conserva todos los commits"),
-            Opcion::new("squash", "Squash").detalle(&format!("Un solo commit en {}", p.base)),
-            Opcion::new("rebase", "Rebase").detalle("Los commits uno detrás del otro, sin merge"),
+            Opcion::new("merge", "Merge").detalle(tr!("Conserva todos los commits")),
+            Opcion::new("squash", "Squash").detalle(&trf!("Un solo commit en {}", "A single commit on {}", p.base)),
+            Opcion::new("rebase", "Rebase").detalle(tr!("Los commits uno detrás del otro, sin merge")),
         ];
         let f = cx.new(|cx| {
-            let f = Formulario::new(format!("Mergear {} #{}", p.repo, p.number), "Mergear", armar, listo, cx)
-                .texto(format!(
-                    "Los cambios de {} entran en {}. No se puede deshacer desde acá.",
-                    p.head, p.base
-                ))
-                .dato("Pull request", p.title.clone())
-                .selector("metodo", "Método", metodos, &costumbre.metodo, cx)
-                .llave(
-                    "borrar",
-                    "Borrar la rama después",
-                    format!("Borra {} de GitHub", p.head),
-                    costumbre.borrar_rama,
-                    cx,
-                );
+            let f = Formulario::new(
+                trf!("Mergear {} #{}", "Merge {} #{}", p.repo, p.number),
+                tr!("Mergear"),
+                armar,
+                listo,
+                cx,
+            )
+            .texto(trf!(
+                "Los cambios de {} entran en {}. No se puede deshacer desde acá.",
+                "The changes from {} go into {}. It can't be undone from here.",
+                p.head,
+                p.base
+            ))
+            .dato("Pull request", p.title.clone())
+            .selector("metodo", tr!("Método"), metodos, &costumbre.metodo, cx)
+            .llave(
+                "borrar",
+                tr!("Borrar la rama después"),
+                trf!("Borra {} de GitHub", "Deletes {} from GitHub", p.head),
+                costumbre.borrar_rama,
+                cx,
+            );
             let f = match traba {
                 Some(t) => f.nota(t, true),
                 None => f,
@@ -307,9 +319,9 @@ impl Ventana {
         let t = cx.global::<Tema>();
         let (elegida, tinta) = (self.centro == Centro::Prs, if n > 0 { acercar(t.aviso, t) } else { t.apagado });
         let ayuda = match n {
-            0 => "Los pull requests abiertos de tus repos".to_string(),
-            1 => "Un pull request espera tu revisión".into(),
-            n => format!("{n} pull requests esperan tu revisión"),
+            0 => tr!("Los pull requests abiertos de tus repos").to_string(),
+            1 => tr!("Un pull request espera tu revisión").into(),
+            n => trf!("{n} pull requests esperan tu revisión", "{n} pull requests await your review"),
         };
         fila("prs".into(), med(30.), med(8.), elegida, t)
             .child(icono("pr", t.apagado).size(med(15.)))

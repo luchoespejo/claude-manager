@@ -2,11 +2,13 @@ package app
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
 
 	"github.com/luchoespejo/claude-manager/internal/ghpr"
+	"github.com/luchoespejo/claude-manager/internal/idioma"
 	"github.com/luchoespejo/claude-manager/internal/settings"
 )
 
@@ -17,6 +19,7 @@ import (
 
 // prSafeRule es la misma regla que agrega la PC (PB_SAFE en prs-acciones.js): si cambia una, cambiar la otra.
 const prSafeRule = "Regla: no publiques nada en GitHub (comentarios, aprobación, pedido de cambios ni merge) sin mostrarme antes el texto exacto y esperar mi OK."
+const prSafeRuleEn = "Rule: don't post anything to GitHub (comments, approval, change requests or merge) without first showing me the exact text and waiting for my OK."
 
 // prDefaultReviewer es el que se usa sin revisores configurados: la skill /review-pr, sin rol.
 var prDefaultReviewer = settings.PRReviewer{Name: "Revisión estándar", Skill: "/review-pr"}
@@ -46,8 +49,11 @@ func (a *App) prReviewer(name string) (settings.PRReviewer, bool) {
 
 // prReviewPrompt arma el primer mensaje del revisor igual que pbAgentPrompt en la PC. La skill va primero: Claude Code solo
 // la toma como comando si el mensaje empieza con ella.
-func prReviewPrompt(p ghpr.InboxPR, rv settings.PRReviewer) string {
-	first := "Revisá el pull request " + p.URL
+func prReviewPrompt(p ghpr.InboxPR, rv settings.PRReviewer, ingles bool) string {
+	first, cual, regla := "Revisá el pull request "+p.URL, "PR: %s #%d · «%s» (%s → %s), de %s.", prSafeRule
+	if ingles {
+		first, cual, regla = "Review pull request "+p.URL, "PR: %s #%d · “%s” (%s → %s), by %s.", prSafeRuleEn
+	}
 	if rv.Skill != "" {
 		first = rv.Skill + " " + p.URL
 	}
@@ -55,7 +61,7 @@ func prReviewPrompt(p ghpr.InboxPR, rv settings.PRReviewer) string {
 	if s := strings.TrimSpace(rv.Prompt); s != "" {
 		parts = append(parts, s)
 	}
-	parts = append(parts, "PR: "+p.Repo+" #"+strconv.Itoa(p.Number)+" · «"+p.Title+"» ("+p.Head+" → "+p.Base+"), de "+p.Author+".", prSafeRule)
+	parts = append(parts, fmt.Sprintf(cual, p.Repo, p.Number, p.Title, p.Head, p.Base, p.Author), regla)
 	prompt := strings.Join(parts, "\n\n")
 	if r := []rune(prompt); len(r) > prAgentMax {
 		prompt = string(r[:prAgentMax])
@@ -115,7 +121,7 @@ func (a *App) apiMobilePRAgent(w http.ResponseWriter, r *http.Request) {
 		name = "PR #" + strconv.Itoa(p.Number) + " · " + r.PathValue("repo")
 	}
 	v, code, err := a.createSession(createIn{Workspace: in.Workspace, Profile: profile, Cwd: in.Cwd, Kind: "claude", Name: name,
-		Model: rv.Model, Effort: rv.Effort, First: prReviewPrompt(p, rv)})
+		Model: rv.Model, Effort: rv.Effort, First: prReviewPrompt(p, rv, idioma.Pedido(r))})
 	if err != nil {
 		httpErr(w, err, code)
 		return
@@ -135,7 +141,7 @@ func (a *App) apiMobilePRSend(w http.ResponseWriter, r *http.Request) {
 		httpErr(w, err, code)
 		return
 	}
-	if code, err := a.sendToClaude(in.Session, prReviewPrompt(p, rv)); err != nil {
+	if code, err := a.sendToClaude(in.Session, prReviewPrompt(p, rv, idioma.Pedido(r))); err != nil {
 		httpErr(w, err, code)
 		return
 	}

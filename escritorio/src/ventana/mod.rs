@@ -474,7 +474,13 @@ impl Ventana {
                         v.acomodo.guardar();
                     }
                     if let Some(f) = falla {
-                        v.avisar(format!("La sesión se creó, pero no se pudo vincular la tarjeta: {f:#}"), cx);
+                        v.avisar(
+                            trf!(
+                                "La sesión se creó, pero no se pudo vincular la tarjeta: {f:#}",
+                                "The session was created, but the issue couldn't be linked: {f:#}"
+                            ),
+                            cx,
+                        );
                     }
                     // Si mientras tanto se cerró el panel, la sesión queda en la lista pero no se roba el foco.
                     if panel.is_some() && v.nueva == panel {
@@ -487,10 +493,10 @@ impl Ventana {
                 Err(e) => match panel.filter(|p| v.nueva.as_ref() == Some(p)) {
                     Some(p) => p.update(cx, |n, cx| {
                         n.creando = false;
-                        n.error = Some(format!("No se pudo crear: {e:#}").into());
+                        n.error = Some(trf!("No se pudo crear: {e:#}", "Couldn't create it: {e:#}").into());
                         cx.notify();
                     }),
-                    None => v.avisar(format!("No se pudo crear la sesión: {e:#}"), cx),
+                    None => v.avisar(trf!("No se pudo crear la sesión: {e:#}", "Couldn't create the session: {e:#}"), cx),
                 },
             })
             .ok();
@@ -587,7 +593,7 @@ impl Ventana {
             if let Err(e) = t.await {
                 this.update(cx, |v, cx| {
                     si_falla(cx);
-                    v.avisar(format!("No se pudo: {e:#}"), cx);
+                    v.avisar(trf!("No se pudo: {e:#}", "That didn't work: {e:#}"), cx);
                 })
                 .ok();
             }
@@ -608,7 +614,7 @@ impl Ventana {
             let r = t.await;
             this.update(cx, |v, cx| match r {
                 Ok(r) => listo(v, r, cx),
-                Err(e) => v.avisar(format!("No se pudo: {e:#}"), cx),
+                Err(e) => v.avisar(trf!("No se pudo: {e:#}", "That didn't work: {e:#}"), cx),
             })
             .ok();
         })
@@ -625,7 +631,7 @@ impl Ventana {
             }
         };
         if let Err(e) = r {
-            self.avisar(format!("No pude abrir la terminal: {e}"), cx);
+            self.avisar(trf!("No pude abrir la terminal: {e}", "Couldn't open the terminal: {e}"), cx);
         }
     }
 }
@@ -700,7 +706,7 @@ impl Render for Ventana {
                         .items_center()
                         .justify_center()
                         .text_color(t.apagado)
-                        .child("Elegí una sesión de la izquierda o creá una con Ctrl+Shift+N"),
+                        .child(tr!("Elegí una sesión de la izquierda o creá una con Ctrl+Shift+N")),
                 )
             }
         };

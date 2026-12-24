@@ -34,9 +34,9 @@ impl Chat {
                 "anteriores",
                 false,
                 if *n == 1 {
-                    "1 turno anterior".into()
+                    tr!("1 turno anterior").into()
                 } else {
-                    format!("{n} turnos anteriores")
+                    trf!("{n} turnos anteriores", "{n} earlier turns")
                 },
                 t,
             )
@@ -50,7 +50,7 @@ impl Chat {
             }
             (Fila::Plegar(id), _) => {
                 let id = *id;
-                linea(("plegar", id), true, "Plegar turno", t)
+                linea(("plegar", id), true, tr!("Plegar turno"), t)
                     .on_click(cx.listener(move |c, _, _, cx| c.turno(id, false, cx)))
                     .into_any_element()
             }
@@ -74,7 +74,7 @@ impl Chat {
                 .gap_2()
                 .text_color(t.apagado)
                 .child(div().size(med(8.)).rounded_full().bg(t.acento).when(self.late, |d| d.opacity(0.35)))
-                .child("Escribiendo…")
+                .child(tr!("Escribiendo…"))
                 .into_any_element(),
             (Fila::Final(texto, mal), _) => div()
                 .text_color(if *mal { t.mal } else { t.apagado })
@@ -133,7 +133,7 @@ impl Chat {
                     .object_fit(ObjectFit::Contain)
                     .rounded_lg()
                     .cursor_pointer()
-                    .tooltip(cartel("Ver en grande"))
+                    .tooltip(cartel(tr!("Ver en grande")))
                     .on_click(cx.listener(move |c, _, _, cx| {
                         c.grande = Some(grande.clone());
                         cx.notify();
@@ -147,7 +147,7 @@ impl Chat {
                 .rounded_lg()
                 .bg(t.encima)
                 .text_color(t.apagado)
-                .child(format!("Imagen #{}", i + 1))
+                .child(trf!("Imagen #{}", "Image #{}", i + 1))
                 .into_any_element(),
         };
         imagenes.into_iter().enumerate().map(una).collect()
@@ -160,9 +160,9 @@ impl Chat {
             return div();
         };
         let estado = match self.estado.salidas.get(id) {
-            Some(s) if s.error => Some(("falló", t.mal)),
+            Some(s) if s.error => Some((tr!("falló"), t.mal)),
             // Con el turno cerrado ya no va a llegar nada: decir «en curso» sería mentira.
-            None if self.trabajando() => Some(("en curso…", t.apagado)),
+            None if self.trabajando() => Some((tr!("en curso…"), t.apagado)),
             _ => None,
         };
         let encima = t.encima;
@@ -263,6 +263,6 @@ fn ver_todo(c: Cual, t: &Tema, cx: &Context<Chat>) -> impl IntoElement + use<> {
         .text_color(t.acento)
         .cursor_pointer()
         .hover(move |d| d.text_color(tinta))
-        .child("Ver todo")
+        .child(tr!("Ver todo"))
         .on_click(cx.listener(move |x, _, _, cx| x.ver_todo(c, cx)))
 }

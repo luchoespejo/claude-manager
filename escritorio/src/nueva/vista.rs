@@ -34,8 +34,8 @@ impl Nueva {
                 .into_any_element();
         }
         match self.vista {
-            Vista::EnUso => contexto(t).child("Carpetas con sesión o usadas hace poco").into_any_element(),
-            Vista::Chats => contexto(t).child("Conversaciones de todas tus cuentas").into_any_element(),
+            Vista::EnUso => contexto(t).child(tr!("Carpetas con sesión o usadas hace poco")).into_any_element(),
+            Vista::Chats => contexto(t).child(tr!("Conversaciones de todas tus cuentas")).into_any_element(),
             Vista::Explorar => self.migas(cx).into_any_element(),
         }
     }
@@ -82,15 +82,15 @@ impl Nueva {
             .child(fila)
             .child(
                 accion("carpeta-nueva", "carpeta-nueva", t.apagado, t)
-                    .tooltip(cartel("Crear una carpeta acá"))
+                    .tooltip(cartel(tr!("Crear una carpeta acá")))
                     .on_click(cx.listener(|n, _, window, cx| n.crear_carpeta(window, cx))),
             )
             .child(
                 accion("fijar", "fijar", if es_inicio { t.acento } else { t.apagado }, t)
                     .tooltip(cartel(if es_inicio {
-                        "Explorar empieza en esta carpeta"
+                        tr!("Explorar empieza en esta carpeta")
                     } else {
-                        "Empezar siempre en esta carpeta"
+                        tr!("Empezar siempre en esta carpeta")
                     }))
                     .on_click(cx.listener(|n, _, _, cx| n.fijar_inicio(cx))),
             )
@@ -102,7 +102,7 @@ impl Nueva {
         let rutas = self.rutas(cx);
         let filtro = self.filtro(cx).trim().to_string();
         if rutas.is_empty() && explorar && !filtro.is_empty() && !self.existe {
-            let titulo = format!("Crear la carpeta «{filtro}» acá");
+            let titulo = trf!("Crear la carpeta «{filtro}» acá", "Create folder “{filtro}” here");
             let f = fila("crear-escrita", "carpeta-nueva", titulo, String::new(), false, t);
             let f = f.on_click(cx.listener(move |n, _, window, cx| n.confirmar_carpeta(filtro.clone(), window, cx)));
             return vec![f.into_any_element()];
@@ -110,9 +110,9 @@ impl Nueva {
         if rutas.is_empty() {
             return vec![vacia(
                 match (explorar, filtro.is_empty()) {
-                    (true, true) => "No tiene carpetas adentro. Se puede usar igual: ya está elegida.",
-                    (true, false) => "Ninguna carpeta de acá coincide.",
-                    _ => "Ningún proyecto coincide. En Explorar se llega a cualquier carpeta.",
+                    (true, true) => tr!("No tiene carpetas adentro. Se puede usar igual: ya está elegida."),
+                    (true, false) => tr!("Ninguna carpeta de acá coincide."),
+                    _ => tr!("Ningún proyecto coincide. En Explorar se llega a cualquier carpeta."),
                 },
                 t,
             )];
@@ -124,7 +124,7 @@ impl Nueva {
             fila(("carpeta", i), "carpeta", nombre.to_string(), detalle, self.carpeta == ruta, t)
                 .child(
                     accion(("entrar", i), "derecha", t.apagado, t)
-                        .tooltip(cartel("Ver qué hay adentro"))
+                        .tooltip(cartel(tr!("Ver qué hay adentro")))
                         .on_click(cx.listener(move |n, _, _, cx| {
                             cx.stop_propagation();
                             n.entrar(dentro.clone(), cx);
@@ -151,9 +151,9 @@ impl Nueva {
             let buscando = self.chats.is_none();
             return vec![vacia(
                 if buscando {
-                    "Buscando conversaciones…"
+                    tr!("Buscando conversaciones…")
                 } else {
-                    "No hay conversaciones que coincidan."
+                    tr!("No hay conversaciones que coincidan.")
                 },
                 t,
             )];
@@ -162,7 +162,7 @@ impl Nueva {
             let cuenta = self.cuentas.iter().find(|x| x.name == c.profile);
             let esta = self.chat.as_ref().is_some_and(|x| x.id == c.id);
             let titulo = if c.title.is_empty() {
-                "(sin texto)".to_string()
+                tr!("(sin texto)").to_string()
             } else {
                 c.title.replace('\n', " ")
             };
@@ -192,9 +192,13 @@ impl Nueva {
         let acento = t.texto;
         let previas = (self.previas > 0 && self.chat.is_none() && self.encargo.is_none()).then(|| {
             let texto = match self.previas {
-                1 => "Retomar la conversación que ya tiene".to_string(),
-                n if n >= PAGINA => format!("Retomar una de sus más de {} conversaciones", PAGINA - 1),
-                n => format!("Retomar una de sus {n} conversaciones"),
+                1 => tr!("Retomar la conversación que ya tiene").to_string(),
+                n if n >= PAGINA => trf!(
+                    "Retomar una de sus más de {} conversaciones",
+                    "Resume one of its more than {} conversations",
+                    PAGINA - 1
+                ),
+                n => trf!("Retomar una de sus {n} conversaciones", "Resume one of its {n} conversations"),
             };
             div()
                 .id("previas")
@@ -237,7 +241,7 @@ impl Nueva {
                     .gap_3()
                     .h(med(18.)) // reservado: al llegar el dato no se corre lo de abajo
                     .when(!self.existe, |d| {
-                        d.child(div().text_color(acercar(t.mal, t)).child("Esta carpeta todavía no existe"))
+                        d.child(div().text_color(acercar(t.mal, t)).child(tr!("Esta carpeta todavía no existe")))
                     })
                     .children(self.rama.clone().map(|r| {
                         div()
@@ -266,9 +270,9 @@ impl Nueva {
             .child(self.modelo.clone())
             .when(otro, |d| d.child(caja(&self.modelo_otro, false, window, cx)));
         let esfuerzo = match (self.con_esfuerzo, self.esfuerzo.read(cx).valor()) {
-            (false, _) => "Este modelo no lo regula".to_string(),
-            (_, "") if !self.esfuerzo_base.is_empty() => format!("Por defecto ({})", self.esfuerzo_base),
-            (_, "") => "Por defecto".to_string(),
+            (false, _) => tr!("Este modelo no lo regula").to_string(),
+            (_, "") if !self.esfuerzo_base.is_empty() => trf!("Por defecto ({})", "Default ({})", self.esfuerzo_base),
+            (_, "") => tr!("Por defecto").to_string(),
             (_, v) => crate::modelos::nombre_nivel(v),
         };
         let pensamiento = div()
@@ -281,12 +285,12 @@ impl Nueva {
             .child(
                 div()
                     .flex()
-                    .child(div().w(med(120.)).text_color(t.apagado).child("Pensamiento"))
+                    .child(div().w(med(120.)).text_color(t.apagado).child(tr!("Pensamiento")))
                     .child(div().px_2().border_1().border_color(gpui::transparent_black()).child(esfuerzo)),
             )
             .child(self.esfuerzo.clone());
         grupo(t)
-            .child(renglon("Modelo", modelo, claude, t))
+            .child(renglon(tr!("Modelo"), modelo, claude, t))
             .child(apagable(pensamiento, claude && self.con_esfuerzo))
     }
 
@@ -296,9 +300,9 @@ impl Nueva {
         let motor = self.motor(window, cx);
         let sesion_nueva = self.chat.is_none(); // al retomar, el tipo y la cuenta son los de la conversación
         let guia = match (sesion_nueva, self.con_worktree()) {
-            (false, _) => "El de la conversación",
-            (_, true) => "Obligatorio con worktree",
-            _ => "El de la carpeta",
+            (false, _) => tr!("El de la conversación"),
+            (_, true) => tr!("Obligatorio con worktree"),
+            _ => tr!("El de la carpeta"),
         };
         self.nombre.update(cx, |c, cx| c.guiar(guia, cx));
         let resumen = self.resumen(cx);
@@ -307,8 +311,8 @@ impl Nueva {
             (
                 Llave::Completa,
                 piezas::Llave {
-                    titulo: "Pantalla completa",
-                    detalle: "Claude maneja el mouse y el scroll. Para copiar: Shift + arrastrar".into(),
+                    titulo: tr!("Pantalla completa"),
+                    detalle: tr!("Claude maneja el mouse y el scroll. Para copiar: Shift + arrastrar").into(),
                     si: self.completa,
                     activa: claude,
                     color: t.acento,
@@ -317,8 +321,8 @@ impl Nueva {
             (
                 Llave::Permiso,
                 piezas::Llave {
-                    titulo: "Permiso total",
-                    detalle: "Edita, borra y ejecuta sin preguntar. Solo en carpetas de confianza".into(),
+                    titulo: tr!("Permiso total"),
+                    detalle: tr!("Edita, borra y ejecuta sin preguntar. Solo en carpetas de confianza").into(),
                     si: self.permiso,
                     activa: claude,
                     color: t.mal,
@@ -327,8 +331,8 @@ impl Nueva {
             (
                 Llave::Worktree,
                 piezas::Llave {
-                    titulo: "Worktree nuevo",
-                    detalle: "Carpeta y rama propias, para dos cosas a la vez. Solo en repos de git".into(),
+                    titulo: tr!("Worktree nuevo"),
+                    detalle: tr!("Carpeta y rama propias, para dos cosas a la vez. Solo en repos de git").into(),
                     si: self.con_worktree(),
                     activa: self.rama.is_some() && sesion_nueva,
                     color: t.acento,
@@ -354,7 +358,7 @@ impl Nueva {
                 .gap_2()
                 .child(caja(&self.jira, false, window, cx))
                 .when(varias, |d| d.child(c));
-            grupo(t).child(renglon("Tarjeta Jira", campos, true, t))
+            grupo(t).child(renglon(tr!("Tarjeta Jira"), campos, true, t))
         });
         div()
             .id("como")
@@ -372,19 +376,19 @@ impl Nueva {
             .child(resumen)
             .child(
                 grupo(t)
-                    .child(renglon("Tipo", self.tipo.clone(), sesion_nueva, t))
-                    .child(renglon("Nombre", caja(&self.nombre, self.falta_nombre, window, cx), true, t))
+                    .child(renglon(tr!("Tipo"), self.tipo.clone(), sesion_nueva, t))
+                    .child(renglon(tr!("Nombre"), caja(&self.nombre, self.falta_nombre, window, cx), true, t))
                     .child(renglon("Workspace", self.workspace.clone(), true, t))
-                    .child(renglon("Cuenta", self.cuenta.clone(), sesion_nueva, t)),
+                    .child(renglon(tr!("Cuenta"), self.cuenta.clone(), sesion_nueva, t)),
             )
-            .child(motor.child(renglon("Arranque", self.arranque.clone(), claude, t)))
+            .child(motor.child(renglon(tr!("Arranque"), self.arranque.clone(), claude, t)))
             .child(grupo(t).children(llaves))
             .children(jira)
     }
 
     /// Lo mismo, con lo que importa al abrir una sesión para algo: dónde, con qué cuenta y qué se le dice.
     fn formulario_encargo(&self, window: &Window, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        self.nombre.update(cx, |c, cx| c.guiar("El de la carpeta", cx));
+        self.nombre.update(cx, |c, cx| c.guiar(tr!("El de la carpeta"), cx));
         let resumen = self.resumen(cx);
         let motor = self.motor(window, cx);
         let crea = self.con_rama_nueva(cx);
@@ -392,11 +396,11 @@ impl Nueva {
         let como = match self.tarjeta() {
             None => motor,
             Some(_) => grupo(t)
-                .child(renglon("Rama", self.ramas.clone(), self.ramas.read(cx).cuantas() > 1, t))
-                .child(renglon("Nombre", caja(&self.rama_nueva, false, window, cx), crea, t))
-                .child(renglon("Sale de", caja(&self.base, false, window, cx), crea, t))
+                .child(renglon(tr!("Rama"), self.ramas.clone(), self.ramas.read(cx).cuantas() > 1, t))
+                .child(renglon(tr!("Nombre"), caja(&self.rama_nueva, false, window, cx), crea, t))
+                .child(renglon(tr!("Sale de"), caja(&self.base, false, window, cx), crea, t))
                 .when(self.sucia, |d| {
-                    let aviso = "Hay cambios sin commitear en esta carpeta: para crear una rama, guardalos antes.";
+                    let aviso = tr!("Hay cambios sin commitear en esta carpeta: para crear una rama, guardalos antes.");
                     d.child(div().pb_1().text_size(med(12.)).text_color(acercar(t.aviso, t)).child(aviso))
                 }),
         };
@@ -422,16 +426,16 @@ impl Nueva {
             .child(resumen)
             .child(
                 grupo(t)
-                    .child(renglon("Sesión", caja(&self.nombre, false, window, cx), true, t))
+                    .child(renglon(tr!("Sesión"), caja(&self.nombre, false, window, cx), true, t))
                     .child(renglon("Workspace", self.workspace.clone(), true, t))
-                    .child(renglon("Cuenta", self.cuenta.clone(), true, t)),
+                    .child(renglon(tr!("Cuenta"), self.cuenta.clone(), true, t)),
             )
             .child(como)
             .child(
                 grupo(t)
                     .gap_2()
                     .pb_5()
-                    .child(div().text_color(t.apagado).child("Primer mensaje"))
+                    .child(div().text_color(t.apagado).child(tr!("Primer mensaje")))
                     .child(
                         div()
                             .min_h(med(200.))
@@ -453,11 +457,11 @@ fn hace(at: i64) -> String {
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_secs() as i64);
     match (ahora - at).max(0) {
-        s if s < 60 => "recién".into(),
-        s if s < 3600 => format!("hace {} min", s / 60),
-        s if s < 86400 => format!("hace {} h", s / 3600),
-        s if s < 172_800 => "ayer".into(),
-        s => format!("hace {} días", s / 86400),
+        s if s < 60 => tr!("recién").into(),
+        s if s < 3600 => trf!("hace {} min", "{} min ago", s / 60),
+        s if s < 86400 => trf!("hace {} h", "{} h ago", s / 3600),
+        s if s < 172_800 => tr!("ayer").into(),
+        s => trf!("hace {} días", "{} days ago", s / 86400),
     }
 }
 
@@ -468,9 +472,9 @@ impl Render for Nueva {
             .iter()
             .map(|v| {
                 let texto = match v {
-                    Vista::EnUso => "Recientes",
-                    Vista::Explorar => "Explorar",
-                    Vista::Chats => "Retomar",
+                    Vista::EnUso => tr!("Recientes"),
+                    Vista::Explorar => tr!("Explorar"),
+                    Vista::Chats => tr!("Retomar"),
                 };
                 self.pestana(*v, texto, cx)
             })
@@ -486,10 +490,15 @@ impl Render for Nueva {
         };
         let ventana = medida::ventana(window);
         let t = cx.global::<Tema>();
-        let boton = principal("abrir", if self.creando { "Abriendo…" } else { "Abrir sesión" }, self.creando, t)
-            .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
-            .on_click(cx.listener(|n, _, window, cx| n.crear(window, cx)));
-        let ayuda = "Flechas: recorrer la lista  ·  Ctrl+Tab: cambiar de pestaña  ·  Tab: opciones";
+        let boton = principal(
+            "abrir",
+            if self.creando { tr!("Abriendo…") } else { tr!("Abrir sesión") },
+            self.creando,
+            t,
+        )
+        .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
+        .on_click(cx.listener(|n, _, window, cx| n.crear(window, cx)));
+        let ayuda = tr!("Flechas: recorrer la lista  ·  Ctrl+Tab: cambiar de pestaña  ·  Tab: opciones");
         let pie = piezas::pie(ayuda, self.error.clone(), acercar(t.mal, t), boton, t);
         let buscador = div()
             .flex()

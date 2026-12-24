@@ -33,7 +33,7 @@ impl Catalogo {
     /// Los modelos para un selector; el primero es no elegir ninguno.
     pub fn opciones(&self) -> Vec<Opcion> {
         let actual = self.models.iter().find(|m| m.value == self.current);
-        let defecto = actual.map_or("Por defecto".into(), |m| format!("Por defecto ({})", m.label));
+        let defecto = actual.map_or(tr!("Por defecto").into(), |m| trf!("Por defecto ({})", "Default ({})", m.label));
         let propios = self.models.iter().filter(|m| !m.value.is_empty());
         let mut o = vec![Opcion::new("", &defecto)];
         o.extend(propios.map(|m| Opcion::new(&m.value, &m.label).detalle(&m.description)));
@@ -58,7 +58,7 @@ impl Catalogo {
         let niveles = if regulable { propios } else { NIVELES.map(String::from).to_vec() };
         let mut paradas = vec![Parada {
             valor: String::new(),
-            texto: "defecto".into(),
+            texto: tr!("defecto", "default").into(),
         }];
         paradas.extend(niveles.into_iter().map(|n| Parada {
             texto: nivel(&n).to_string().into(),
@@ -74,11 +74,11 @@ impl Catalogo {
 
 fn nivel(e: &str) -> &str {
     match e {
-        "low" => "bajo",
-        "medium" => "medio",
-        "high" => "alto",
-        "xhigh" => "muy alto",
-        "max" => "máximo",
+        "low" => tr!("bajo"),
+        "medium" => tr!("medio"),
+        "high" => tr!("alto"),
+        "xhigh" => tr!("muy alto"),
+        "max" => tr!("máximo"),
         otro => otro,
     }
 }

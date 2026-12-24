@@ -209,7 +209,7 @@ class _OrqDetalleState extends State<OrqDetalle> {
                   menu: PopupMenuButton<String>(
                     tooltip: T.orqMenu,
                     onSelected: (v) => v == 'limites' ? _limites(o) : _borrar(o),
-                    itemBuilder: (_) => const [
+                    itemBuilder: (_) => [
                       PopupMenuItem(value: 'limites', child: Text(T.orqLimites)),
                       PopupMenuItem(value: 'borrar', child: Text(T.orqBorrar)),
                     ],
@@ -244,7 +244,7 @@ class _OrqDetalleState extends State<OrqDetalle> {
                         key: const Key('orq-hablar'),
                         onPressed: _c.sesionPorId(o.id) == null ? null : () => _chat(o),
                         icon: const Icon(Icons.chat_bubble_outline, size: 18),
-                        label: const Text(T.orqHablar),
+                        label: Text(T.orqHablar),
                         style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                       ),
                       if (primera != null) ...[
@@ -269,14 +269,14 @@ class _OrqDetalleState extends State<OrqDetalle> {
                         key: const Key('orq-parar'),
                         onPressed: o.activos == 0 || _ocupado ? null : () => _parar(o),
                         icon: Icon(Icons.stop_circle_outlined, size: 18, color: o.activos == 0 ? null : C.bad),
-                        label: const Text(T.orqPararTodo),
+                        label: Text(T.orqPararTodo),
                         style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
                       ),
                       if (o.roles.isNotEmpty) ...[
-                        const _Seccion(T.orqPorArea),
+                        _Seccion(T.orqPorArea),
                         _PorArea(orq: o),
                       ],
-                      const _Seccion(T.orqWorkersTitulo),
+                      _Seccion(T.orqWorkersTitulo),
                       if (o.trabajadores.isEmpty)
                         Padding(
                           padding: const EdgeInsets.all(4),
@@ -289,7 +289,7 @@ class _OrqDetalleState extends State<OrqDetalle> {
                             child: _FilaWorker(worker: t, alTocar: () => _worker(t)),
                           ),
                       if (o.runs.isNotEmpty) ...[
-                        const _Seccion(T.orqRuns),
+                        _Seccion(T.orqRuns),
                         for (final r in o.runs)
                           Padding(
                             padding: const EdgeInsets.only(bottom: 10),
@@ -419,7 +419,7 @@ class _TarjetaAprobacion extends StatelessWidget {
                 child: FilledButton(
                   key: const Key('orq-permitir'),
                   onPressed: ocupado ? null : () => alResponder(true),
-                  child: const Text(T.permitir),
+                  child: Text(T.permitir),
                 ),
               ),
               const SizedBox(width: 10),
@@ -427,7 +427,7 @@ class _TarjetaAprobacion extends StatelessWidget {
                 child: OutlinedButton(
                   key: const Key('orq-denegar'),
                   onPressed: ocupado ? null : () => alResponder(false),
-                  child: const Text(T.orqDenegar),
+                  child: Text(T.orqDenegar),
                 ),
               ),
             ],
@@ -437,7 +437,7 @@ class _TarjetaAprobacion extends StatelessWidget {
             TextButton(
               key: const Key('orq-siempre'),
               onPressed: ocupado ? null : () => alResponder(true, siempre: true),
-              child: const Text(T.orqSiempre),
+              child: Text(T.orqSiempre),
             ),
           ],
           Text(
@@ -616,7 +616,7 @@ class _TarjetaRun extends StatelessWidget {
                 child: FilledButton(
                   key: const Key('orq-entregar'),
                   onPressed: ocupado ? null : alEntregar,
-                  child: const Text(T.orqEntregar),
+                  child: Text(T.orqEntregar),
                 ),
               ),
               const SizedBox(width: 10),
@@ -624,18 +624,18 @@ class _TarjetaRun extends StatelessWidget {
                 child: OutlinedButton(
                   key: const Key('orq-descartar-run'),
                   onPressed: ocupado ? null : alDescartar,
-                  child: const Text(T.orqDescartar),
+                  child: Text(T.orqDescartar),
                 ),
               ),
             ],
           ),
           Wrap(
             children: [
-              TextButton(onPressed: alDiff, child: const Text(T.orqVerDiff)),
+              TextButton(onPressed: alDiff, child: Text(T.orqVerDiff)),
               TextButton(
                 key: const Key('orq-aplicar'),
                 onPressed: ocupado ? null : alAplicar,
-                child: const Text(T.orqAplicarAMiRama),
+                child: Text(T.orqAplicarAMiRama),
               ),
             ],
           ),
@@ -691,11 +691,11 @@ class _HojaWorker extends StatelessWidget {
               runSpacing: 8,
               children: [
                 if (alDiff != null)
-                  OutlinedButton(onPressed: alDiff, child: const Text(T.orqVerDiff)),
+                  OutlinedButton(onPressed: alDiff, child: Text(T.orqVerDiff)),
                 if (alCancelar != null)
-                  OutlinedButton(onPressed: alCancelar, child: const Text(T.orqCancelarWorker)),
+                  OutlinedButton(onPressed: alCancelar, child: Text(T.orqCancelarWorker)),
                 if (alDescartar != null)
-                  OutlinedButton(onPressed: alDescartar, child: const Text(T.orqDescartarWorker)),
+                  OutlinedButton(onPressed: alDescartar, child: Text(T.orqDescartarWorker)),
               ],
             ),
           ],
@@ -724,7 +724,7 @@ class _PedirRamaState extends State<_PedirRama> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text(T.orqEntregarTitulo),
+    title: Text(T.orqEntregarTitulo),
     content: Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -736,16 +736,16 @@ class _PedirRamaState extends State<_PedirRama> {
           controller: _c,
           autofocus: true,
           autocorrect: false,
-          decoration: const InputDecoration(hintText: T.orqEntregarHint),
+          decoration: InputDecoration(hintText: T.orqEntregarHint),
         ),
       ],
     ),
     actions: [
-      TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text(T.cancelar)),
+      TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(T.cancelar)),
       TextButton(
         key: const Key('orq-rama-ok'),
         onPressed: () => Navigator.of(context).pop(_c.text),
-        child: const Text(T.orqEntregar),
+        child: Text(T.orqEntregar),
       ),
     ],
   );

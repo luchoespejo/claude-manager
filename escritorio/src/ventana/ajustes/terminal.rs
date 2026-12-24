@@ -16,7 +16,8 @@ fn con_miles(n: usize) -> String {
     if n < 1000 {
         n.to_string()
     } else {
-        format!("{}.{:03}", n / 1000, n % 1000)
+        let coma = if crate::idioma::ingles() { ',' } else { '.' };
+        format!("{}{coma}{:03}", n / 1000, n % 1000)
     }
 }
 
@@ -45,7 +46,7 @@ fn muestra(t: &Tema) -> Div {
                 .child("git commit -m")
                 .child(div().text_color(ansi(3)).child("\"0O 1lI {} => != áéñ\"")),
         )
-        .child(div().text_color(ansi(4)).child("2 archivos cambiados, 14 líneas"))
+        .child(div().text_color(ansi(4)).child(tr!("2 archivos cambiados, 14 líneas")))
 }
 
 impl Ventana {
@@ -64,11 +65,12 @@ impl Ventana {
             .flex()
             .items_center()
             .gap_1()
-            .child(paso("aj-menos", "menos", "Más chica", -1.))
+            .child(paso("aj-menos", "menos", tr!("Más chica"), -1.))
             .child(div().w(med(48.)).flex().justify_center().child(format!("{} px", a.font_size)))
-            .child(paso("aj-mas", "mas", "Más grande", 1.));
+            .child(paso("aj-mas", "mas", tr!("Más grande"), 1.));
         let cursores = CURSORES.map(|(k, n)| {
-            segmento(k, n, 0, a.cursor_style == k, t).on_click(cx.listener(move |v, _, _, cx| v.pintar(|a| a.cursor_style = k.into(), cx)))
+            segmento(k, tr!(n), 0, a.cursor_style == k, t)
+                .on_click(cx.listener(move |v, _, _, cx| v.pintar(|a| a.cursor_style = k.into(), cx)))
         });
         let cursor = div()
             .flex()
@@ -80,30 +82,30 @@ impl Ventana {
             .border_color(t.linea)
             .children(cursores);
         let parpadeo = Llave {
-            titulo: "El cursor parpadea",
-            detalle: "Solo en la terminal donde estás escribiendo. Después de un rato sin tocar nada queda fijo.".into(),
+            titulo: tr!("El cursor parpadea"),
+            detalle: tr!("Solo en la terminal donde estás escribiendo. Después de un rato sin tocar nada queda fijo.").into(),
             si: a.cursor_blink,
             activa: true,
             color: t.acento,
         };
         let cambiar_parpadeo = cx.listener(|v, _, _, cx| v.pintar(|a| a.cursor_blink = !a.cursor_blink, cx));
-        let historial = desplegable("aj-historial", "", format!("{} líneas", con_miles(a.scrollback)), t).on_click(cx.listener(
+        let historial = desplegable("aj-historial", "", trf!("{} líneas", "{} lines", con_miles(a.scrollback)), t).on_click(cx.listener(
             |v, e: &gpui::ClickEvent, window, cx| {
                 let items = HISTORIALES
                     .map(|n| {
                         let poner = move |v: &mut Self, _: &mut Window, cx: &mut Context<Self>| v.pintar(|a| a.scrollback = n, cx);
-                        Item::new(format!("{} líneas", con_miles(n)), poner).marcado(v.ajustes.scrollback == n)
+                        Item::new(trf!("{} líneas", "{} lines", con_miles(n)), poner).marcado(v.ajustes.scrollback == n)
                     })
                     .into();
-                v.abrir_menu("Historial".into(), items, e.position(), window, cx);
+                v.abrir_menu(tr!("Historial").into(), items, e.position(), window, cx);
             },
         ));
         let carpeta = d.default_cwd.clone();
         let sin = carpeta.is_empty();
-        let cambiar = chico("aj-carpeta", if sin { "Elegir…" } else { "Cambiar…" }, t)
+        let cambiar = chico("aj-carpeta", if sin { tr!("Elegir…") } else { tr!("Cambiar…") }, t)
             .on_click(cx.listener(move |v, _, window, cx| v.cambiar_carpeta(&carpeta, window, cx)));
         let donde = if sin {
-            "Sin elegir: se usa la de la sesión que estés mirando.".into()
+            tr!("Sin elegir: se usa la de la sesión que estés mirando.").into()
         } else {
             corta(&d.default_cwd)
         };
@@ -112,18 +114,18 @@ impl Ventana {
             .flex_col()
             .px_5()
             .child(muestra(t))
-            .child(ajuste("Fuente", "", self.elegir_fuente(cx), t))
-            .child(ajuste("Tamaño", "", tamano, t))
+            .child(ajuste(tr!("Fuente"), "", self.elegir_fuente(cx), t))
+            .child(ajuste(tr!("Tamaño"), "", tamano, t))
             .child(ajuste("Cursor", "", cursor, t))
             .child(llave(parpadeo, &self.pantalla.focos[PARPADEO], window, t, cambiar_parpadeo))
             .child(ajuste(
-                "Historial",
-                "Cuánto se puede subir en cada terminal. Más líneas, más memoria. Vale para las que se abran desde ahora.",
+                tr!("Historial"),
+                tr!("Cuánto se puede subir en cada terminal. Más líneas, más memoria. Vale para las que se abran desde ahora."),
                 historial,
                 t,
             ))
-            .child(subtitulo("Sesiones nuevas"))
-            .child(ajuste("Carpeta donde arrancan", donde, cambiar, t))
+            .child(subtitulo(tr!("Sesiones nuevas")))
+            .child(ajuste(tr!("Carpeta donde arrancan"), donde, cambiar, t))
             .into_any_element()
     }
 
@@ -132,7 +134,7 @@ impl Ventana {
         let fuente = FUENTES
             .iter()
             .find(|f| f.0 == self.ajustes.font_family)
-            .map_or("La del sistema", |f| f.1);
+            .map_or(tr!("La del sistema"), |f| f.1);
         desplegable("aj-fuente", "", fuente, t).on_click(cx.listener(|v, e: &gpui::ClickEvent, window, cx| {
             let items = FUENTES
                 .iter()
@@ -143,7 +145,7 @@ impl Ventana {
                     .marcado(v.ajustes.font_family == *k)
                 })
                 .collect();
-            v.abrir_menu("Fuente de la terminal".into(), items, e.position(), window, cx);
+            v.abrir_menu(tr!("Fuente de la terminal").into(), items, e.position(), window, cx);
         }))
     }
 
@@ -154,14 +156,14 @@ impl Ventana {
         };
         let f = cx.new(|cx| {
             Formulario::new(
-                "Carpeta de las sesiones nuevas",
-                "Guardar",
+                tr!("Carpeta de las sesiones nuevas"),
+                tr!("Guardar"),
                 armar,
-                Self::al_guardar("Carpeta guardada"),
+                Self::al_guardar(tr!("Carpeta guardada")),
                 cx,
             )
-            .texto("Vacía, cada sesión nueva arranca en la carpeta de la que estés mirando.")
-            .campo("carpeta", "Carpeta", "~/code", &corta(actual), cx)
+            .texto(tr!("Vacía, cada sesión nueva arranca en la carpeta de la que estés mirando."))
+            .campo("carpeta", tr!("Carpeta"), "~/code", &corta(actual), cx)
         });
         self.abrir_formulario(f, window, cx);
     }

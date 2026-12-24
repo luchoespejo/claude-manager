@@ -282,12 +282,16 @@ impl Visor {
             }
             Ok(Traido::Pr(d)) => {
                 let cuerpo = match d.pr.body.trim() {
-                    "" => "*Sin descripción.*",
+                    "" => tr!("*Sin descripción.*"),
                     b => b,
                 };
                 let sin_diff = match (d.diff.trim().is_empty(), d.diff_error.is_empty()) {
-                    (_, false) => format!("\n\n---\n\nNo se pudo traer el diff: {}", d.diff_error),
-                    (true, _) => "\n\n---\n\n*Sin diferencias de texto.*".into(),
+                    (_, false) => trf!(
+                        "\n\n---\n\nNo se pudo traer el diff: {}",
+                        "\n\n---\n\nCouldn't fetch the diff: {}",
+                        d.diff_error
+                    ),
+                    (true, _) => tr!("\n\n---\n\n*Sin diferencias de texto.*").into(),
                     _ => String::new(),
                 };
                 let c = renglones::mezcla(&format!("{cuerpo}{sin_diff}"), &d.diff);
@@ -494,11 +498,11 @@ impl Visor {
                     .child(self.fuente.titulo())
                     .tooltip(cartel(self.fuente.titulo())),
             )
-            .child(boton("actualizar", "reiniciar", "Actualizar").on_click(cx.listener(|v, _, _, cx| v.cargar(cx))))
+            .child(boton("actualizar", "reiniciar", tr!("Actualizar", "Refresh")).on_click(cx.listener(|v, _, _, cx| v.cargar(cx))))
             // Lo que no corresponde se apaga en su lugar.
             .child(piezas::apagable(
                 div().child(
-                    boton("copiar-todo", "copiar", "Copiar todo el texto").on_click(cx.listener(|v, _, _, cx| {
+                    boton("copiar-todo", "copiar", tr!("Copiar todo el texto")).on_click(cx.listener(|v, _, _, cx| {
                         crate::portapapeles::copiar(v.crudo.to_string(), cx);
                     })),
                 ),
@@ -508,16 +512,16 @@ impl Visor {
                 div()
                     .flex()
                     .gap_1()
-                    .child(boton("vscode", "vscode", "Abrir en VS Code").on_click(abrir("vscode", ruta.clone())))
-                    .child(boton("carpeta", "carpeta", "Mostrar en la carpeta").on_click(abrir("folder", ruta.clone()))),
+                    .child(boton("vscode", "vscode", tr!("Abrir en VS Code")).on_click(abrir("vscode", ruta.clone())))
+                    .child(boton("carpeta", "carpeta", tr!("Mostrar en la carpeta")).on_click(abrir("folder", ruta.clone()))),
                 ruta.is_some(),
             ))
             .children(self.fuente.url().map(|u| {
-                boton("navegador", "afuera", "Abrir en GitHub")
+                boton("navegador", "afuera", tr!("Abrir en GitHub"))
                     .on_click(cx.listener(move |_, _, _, cx| cx.emit(Suceso::AbrirEn("browser", u.clone()))))
             }))
             .when(self.al_frente, |d| {
-                d.child(boton("cerrar", "cerrar", "Cerrar (Esc)").on_click(cx.listener(|_, _, _, cx| cx.emit(Suceso::Cerrar))))
+                d.child(boton("cerrar", "cerrar", tr!("Cerrar (Esc)")).on_click(cx.listener(|_, _, _, cx| cx.emit(Suceso::Cerrar))))
             })
     }
 }
@@ -558,7 +562,7 @@ impl Render for Visor {
         let t = cx.global::<Tema>();
         let aviso = |x: SharedString| div().p_5().text_color(t.apagado).child(x).into_any_element();
         let cuerpo = match &self.estado {
-            Estado::Cargando => aviso("Cargando…".into()),
+            Estado::Cargando => aviso(tr!("Cargando…").into()),
             Estado::Falla(e) => aviso(e.clone()),
             Estado::Imagen(i) => div()
                 .size_full()
@@ -566,9 +570,9 @@ impl Render for Visor {
                 .child(img(ImageSource::Image(i.clone())).size_full().object_fit(ObjectFit::ScaleDown))
                 .into_any_element(),
             Estado::Texto(_) if self.cuantas() == 0 => aviso(match self.fuente {
-                Fuente::Suelto { .. } => "Sin descripción.".into(),
-                Fuente::Archivo { .. } => "El archivo está vacío.".into(),
-                _ => "Sin diferencias de texto: es binario o solo cambiaron los permisos.".into(),
+                Fuente::Suelto { .. } => tr!("Sin descripción.").into(),
+                Fuente::Archivo { .. } => tr!("El archivo está vacío.").into(),
+                _ => tr!("Sin diferencias de texto: es binario o solo cambiaron los permisos.").into(),
             }),
             Estado::Texto(_) => div()
                 .id("hojas")
@@ -614,7 +618,7 @@ impl Render for Visor {
                         .text_size(med(12.))
                         .text_color(t.aviso)
                         .child(icono("ficha", t.aviso))
-                        .child("Se muestran los primeros 300 KB. Abrilo en VS Code para verlo entero."),
+                        .child(tr!("Se muestran los primeros 300 KB. Abrilo en VS Code para verlo entero.")),
                 )
             })
     }

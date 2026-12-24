@@ -39,11 +39,11 @@ fn lugar(lista: &[Value], nombre: &str) -> Option<usize> {
 fn poner(lista: &mut Vec<Value>, antes: Option<&str>, r: Value) -> anyhow::Result<()> {
     let nombre = r["name"].as_str().unwrap_or_default().to_string();
     let viejo = antes
-        .map(|a| lugar(lista, a).context("Ese revisor ya no está: se quitó desde otra ventana."))
+        .map(|a| lugar(lista, a).context(tr!("Ese revisor ya no está: se quitó desde otra ventana.")))
         .transpose()?;
     ensure!(
         lugar(lista, &nombre).is_none_or(|i| Some(i) == viejo),
-        "Ya hay un revisor que se llama así."
+        tr!("Ya hay un revisor que se llama así.")
     );
     match viejo {
         Some(i) => lista[i] = r,
@@ -59,7 +59,7 @@ impl Ventana {
         let filas = d.pr_reviewers.iter().enumerate().map(|(i, r)| {
             let cuenta = match self.cuentas.get(&r.profile) {
                 Some(c) => c.nombre().into(),
-                _ if r.profile.is_empty() => "la cuenta se elige al lanzarlo".into(),
+                _ if r.profile.is_empty() => tr!("la cuenta se elige al lanzarlo").into(),
                 _ => r.profile.clone(),
             };
             let modelo = MODELOS
@@ -70,7 +70,7 @@ impl Ventana {
             let esfuerzo = if r.effort.is_empty() {
                 String::new()
             } else {
-                format!("esfuerzo {}", nombre_nivel(&r.effort).to_lowercase())
+                trf!("esfuerzo {}", "{} effort", nombre_nivel(&r.effort).to_lowercase())
             };
             let detalle: Vec<String> = [r.skill.clone(), cuenta, modelo, esfuerzo]
                 .into_iter()
@@ -80,7 +80,7 @@ impl Ventana {
             piezas::fila(("rev", i), "robot", r.name.clone(), detalle.join(" · "), false, t)
                 .child(
                     accion("rev-menu", "puntos", t.apagado, t)
-                        .tooltip(cartel("Más opciones"))
+                        .tooltip(cartel(tr!("Más opciones")))
                         .on_click(cx.listener(move |v, e: &gpui::ClickEvent, window, cx| {
                             cx.stop_propagation();
                             v.menu_revisor(&r2, i, ultimo, e.position(), window, cx)
@@ -94,8 +94,8 @@ impl Ventana {
         });
         let nada = d.pr_reviewers.is_empty().then(|| {
             sin_nada(
-                "Todavía no hay revisores propios",
-                "Mientras tanto se usa la revisión estándar: la skill /review-pr, sin un rol.",
+                tr!("Todavía no hay revisores propios"),
+                tr!("Mientras tanto se usa la revisión estándar: la skill /review-pr, sin un rol."),
                 t,
             )
         });
@@ -104,9 +104,12 @@ impl Ventana {
             .flex_col()
             .children(nada)
             .child(div().flex().flex_col().gap_1().px_2().children(filas))
-            .child(div().flex().px_5().pt_4().child(
-                chico("rev-nuevo", "Agregar un revisor…", t).on_click(cx.listener(|v, _, window, cx| v.editar_revisor(None, window, cx))),
-            ))
+            .child(
+                div().flex().px_5().pt_4().child(
+                    chico("rev-nuevo", tr!("Agregar un revisor…"), t)
+                        .on_click(cx.listener(|v, _, window, cx| v.editar_revisor(None, window, cx))),
+                ),
+            )
             .into_any_element()
     }
 
@@ -129,7 +132,7 @@ impl Ventana {
             move |v: &mut Self, _: &mut Window, cx: &mut Context<Self>| {
                 let nombre = nombre.clone();
                 let mover = move |l: &mut Vec<Value>| {
-                    let i = lugar(l, &nombre).context("Ese revisor ya no está.")?;
+                    let i = lugar(l, &nombre).context(tr!("Ese revisor ya no está."))?;
                     let va = if baja { i + 1 } else { i.saturating_sub(1) };
                     if va < l.len() {
                         l.swap(i, va);
@@ -141,9 +144,9 @@ impl Ventana {
         };
         let quitar = nombre.to_string();
         let items = vec![
-            Item::new("Subir", correr(false)).apagado(i == 0),
-            Item::new("Bajar", correr(true)).apagado(i == ultimo),
-            Item::new("Quitar", move |v, window, cx| v.quitar_revisor(&quitar, window, cx))
+            Item::new(tr!("Subir"), correr(false)).apagado(i == 0),
+            Item::new(tr!("Bajar"), correr(true)).apagado(i == ultimo),
+            Item::new(tr!("Quitar"), move |v, window, cx| v.quitar_revisor(&quitar, window, cx))
                 .icono("borrar")
                 .peligro()
                 .raya(),
@@ -154,9 +157,9 @@ impl Ventana {
     fn quitar_revisor(&mut self, nombre: &str, window: &mut Window, cx: &mut Context<Self>) {
         let d = cx.new(|cx| {
             Dialogo::confirmar(
-                format!("¿Quitar el revisor «{nombre}»?"),
-                "Se pierde lo que escribiste en su rol. Las revisiones que ya lanzó siguen en sus sesiones.",
-                "Quitar",
+                trf!("¿Quitar el revisor «{nombre}»?", "Remove the reviewer “{nombre}”?"),
+                tr!("Se pierde lo que escribiste en su rol. Las revisiones que ya lanzó siguen en sus sesiones."),
+                tr!("Quitar"),
                 cx,
             )
         });
@@ -180,35 +183,39 @@ impl Ventana {
         let t = cx.global::<Tema>();
         let mut perfiles: Vec<&Cuenta> = self.cuentas.values().collect();
         perfiles.sort_by(|a, b| a.name.cmp(&b.name));
-        let mut cuentas = vec![Opcion::new("", "Elegirla al lanzarlo")];
+        let mut cuentas = vec![Opcion::new("", tr!("Elegirla al lanzarlo"))];
         cuentas.extend(
             perfiles
                 .iter()
                 .map(|c| Opcion::new(&c.name, c.nombre()).color(color(&c.color, t.apagado))),
         );
-        let mut modelos: Vec<Opcion> = MODELOS.iter().map(|(k, n)| Opcion::new(k, n)).collect();
+        let mut modelos: Vec<Opcion> = MODELOS.iter().map(|(k, n)| Opcion::new(k, tr!(n))).collect();
         if !MODELOS.iter().any(|m| m.0 == r.model) {
             modelos.push(Opcion::new(&r.model, &r.model)); // elegido en otro lado: si no estuviera, guardar lo cambiaría
         }
-        let mut esfuerzos = vec![Opcion::new("", "El de la cuenta")];
+        let mut esfuerzos = vec![Opcion::new("", tr!("El de la cuenta"))];
         esfuerzos.extend(ESFUERZOS.iter().map(|e| Opcion::new(e, &nombre_nivel(e))));
         let armar = move |f: &Formulario, cx: &App| -> Result<Trabajo, SharedString> {
             let v = |k: &str| f.valor(k, cx);
             let (nombre, rol, skill) = (v("nombre"), v("rol"), v("skill"));
             if nombre.is_empty() {
-                return Err("Falta el nombre.".into());
+                return Err(tr!("Falta el nombre.").into());
             }
             if nombre.chars().count() > MAX_NOMBRE {
-                return Err(format!("El nombre va hasta {MAX_NOMBRE} letras.").into());
+                return Err(trf!(
+                    "El nombre va hasta {MAX_NOMBRE} letras.",
+                    "The name can have up to {MAX_NOMBRE} characters."
+                )
+                .into());
             }
             if rol.chars().count() > MAX_ROL {
-                return Err(format!("El rol va hasta {} letras.", MAX_ROL).into());
+                return Err(trf!("El rol va hasta {} letras.", "The role can have up to {} characters.", MAX_ROL).into());
             }
             if !skill.is_empty() && !skill_valida(&skill) {
-                return Err("La skill se escribe como el comando, sin espacios: /review-pr.".into());
+                return Err(tr!("La skill se escribe como el comando, sin espacios: /review-pr.").into());
             }
             if skill.is_empty() && rol.is_empty() {
-                return Err("Hace falta un rol, una skill o las dos cosas.".into());
+                return Err(tr!("Hace falta un rol, una skill o las dos cosas.").into());
             }
             let r = json!({
                 "name": nombre, "prompt": rol, "skill": skill,
@@ -219,21 +226,21 @@ impl Ventana {
         };
         let listo: Listo = Rc::new(|v, _, _, cx| {
             v.revisores_al_dia(cx);
-            v.contar("Revisor guardado", cx);
+            v.contar(tr!("Revisor guardado"), cx);
         });
         let titulo = if nuevo {
-            "Agregar un revisor".into()
+            tr!("Agregar un revisor").into()
         } else {
-            format!("Editar «{}»", r.name)
+            trf!("Editar «{}»", "Edit “{}”", r.name)
         };
         let f = cx.new(|cx| {
-            Formulario::new(titulo, "Guardar", armar, listo, cx)
-                .campo("nombre", "Nombre", "Senior de .NET", &r.name, cx)
-                .largo("rol", "Quién es y qué tiene que mirar", "Sos un revisor senior de .NET y Angular. Mirá la seguridad, el manejo de errores y los tests; separá lo que bloquea de lo opcional.", r.prompt.clone(), cx)
+            Formulario::new(titulo, tr!("Guardar"), armar, listo, cx)
+                .campo("nombre", tr!("Nombre"), tr!("Senior de .NET"), &r.name, cx)
+                .largo("rol", tr!("Quién es y qué tiene que mirar"), tr!("Sos un revisor senior de .NET y Angular. Mirá la seguridad, el manejo de errores y los tests; separá lo que bloquea de lo opcional."), r.prompt.clone(), cx)
                 .campo("skill", "Skill", "/review-pr", &r.skill, cx)
-                .selector("cuenta", "Cuenta de Claude", cuentas, &r.profile, cx)
-                .selector("modelo", "Modelo", modelos, &r.model, cx)
-                .selector("esfuerzo", "Esfuerzo", esfuerzos, &r.effort, cx)
+                .selector("cuenta", tr!("Cuenta de Claude"), cuentas, &r.profile, cx)
+                .selector("modelo", tr!("Modelo"), modelos, &r.model, cx)
+                .selector("esfuerzo", tr!("Esfuerzo"), esfuerzos, &r.effort, cx)
         });
         self.abrir_formulario(f, window, cx);
     }

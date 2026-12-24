@@ -64,31 +64,31 @@ fn pasos(ts: &Tailscale, puerto: u16) -> Vec<Paso> {
     };
     let todos = [
         paso(
-            "Tailscale instalado",
+            tr!("Tailscale instalado"),
             ts.installed,
-            "La red privada por la que se llega a esta PC.".into(),
-            "Es la red privada por la que se llega a esta PC. Se baja de tailscale.com/download, acá y en el celular.",
+            tr!("La red privada por la que se llega a esta PC.").into(),
+            tr!("Es la red privada por la que se llega a esta PC. Se baja de tailscale.com/download, acá y en el celular."),
             None,
         ),
         paso(
-            "Sesión iniciada",
+            tr!("Sesión iniciada"),
             ts.running,
-            format!("Como {}.", ts.login),
-            "Iniciá sesión con la misma cuenta que en el celular. En una terminal:",
+            trf!("Como {}.", "As {}.", ts.login),
+            tr!("Iniciá sesión con la misma cuenta que en el celular. En una terminal:"),
             Some("tailscale up".into()),
         ),
         paso(
-            "Nombre de esta PC",
+            tr!("Nombre de esta PC"),
             !ts.dns_name.is_empty(),
             ts.dns_name.clone(),
-            "Activá MagicDNS y HTTPS en la consola de Tailscale, en la parte DNS.",
+            tr!("Activá MagicDNS y HTTPS en la consola de Tailscale, en la parte DNS."),
             None,
         ),
         paso(
-            "Entrada segura",
+            tr!("Entrada segura"),
             ts.serving,
-            "Abierta solo para tus dispositivos de Tailscale.".into(),
-            "Se crea una sola vez. En una terminal:",
+            tr!("Abierta solo para tus dispositivos de Tailscale.").into(),
+            tr!("Se crea una sola vez. En una terminal:"),
             Some(format!("tailscale serve --bg {puerto}")),
         ),
     ];
@@ -142,14 +142,14 @@ impl Ventana {
         let t = cx.global::<Tema>();
         let c = &self.pantalla.celular;
         let r = match &c.remoto {
-            None => return vacia("Consultando a Tailscale…", t),
+            None => return vacia(tr!("Consultando a Tailscale…"), t),
             Some(Err(e)) => return falla(e.clone(), t).into_any_element(),
             Some(Ok(r)) => r,
         };
         let (ts, si) = (&r.tailscale, r.settings.enabled);
         let permitir = Llave {
-            titulo: "Permitir entrar",
-            detalle: "Quien entra maneja las sesiones y sus terminales, y ve sus archivos, los pull requests, Jira y el baúl. Los ajustes se cambian solo desde esta PC.".into(),
+            titulo: tr!("Permitir entrar"),
+            detalle: tr!("Quien entra maneja las sesiones y sus terminales, y ve sus archivos, los pull requests, Jira y el baúl. Los ajustes se cambian solo desde esta PC.").into(),
             si,
             // Apagarlo tiene que poder hacerse siempre.
             activa: si || ts.running,
@@ -158,14 +158,14 @@ impl Ventana {
         let cambiar = cx.listener(move |v, _, window, cx| v.permitir_remoto(!si, window, cx));
         let usuarios = r.settings.allowed_users.clone();
         let quien = if usuarios.is_empty() {
-            "Nadie todavía. Al permitirlo queda tu usuario de Tailscale.".to_string()
+            tr!("Nadie todavía. Al permitirlo queda tu usuario de Tailscale.").to_string()
         } else {
             usuarios.clone()
         };
-        let editar =
-            chico("ce-quien", "Cambiar…", t).on_click(cx.listener(move |v, _, window, cx| v.cambiar_permitidos(&usuarios, si, window, cx)));
+        let editar = chico("ce-quien", tr!("Cambiar…"), t)
+            .on_click(cx.listener(move |v, _, window, cx| v.cambiar_permitidos(&usuarios, si, window, cx)));
         let lee = c.lee.is_some();
-        let consultar = chico("ce-leer", if lee { "Consultando…" } else { "Volver a consultar" }, t).map(|d| {
+        let consultar = chico("ce-leer", if lee { tr!("Consultando…") } else { tr!("Volver a consultar") }, t).map(|d| {
             if lee {
                 d.opacity(0.5).cursor_default()
             } else {
@@ -173,7 +173,9 @@ impl Ventana {
             }
         });
         let funnel = ts.funnel.then(|| {
-            let que = "Funnel está activo: publica esta PC en internet. Los pedidos que llegan por ahí se rechazan igual, pero conviene apagarlo:";
+            let que = tr!(
+                "Funnel está activo: publica esta PC en internet. Los pedidos que llegan por ahí se rechazan igual, pero conviene apagarlo:"
+            );
             div()
                 .flex()
                 .flex_col()
@@ -188,17 +190,17 @@ impl Ventana {
             .px_5()
             .children(funnel)
             .child(llave(permitir, &self.pantalla.focos[REMOTO], window, t, cambiar))
-            .child(ajuste("Quién puede entrar", quien, editar, t))
+            .child(ajuste(tr!("Quién puede entrar"), quien, editar, t))
             .child(
                 div()
                     .flex()
                     .items_end()
                     .justify_between()
-                    .child(subtitulo("Lo que hace falta"))
+                    .child(subtitulo(tr!("Lo que hace falta")))
                     .child(consultar),
             )
             .children(pasos(ts, r.port).into_iter().map(|p| self.fila_paso(p, cx)))
-            .child(subtitulo("Vincular un dispositivo"))
+            .child(subtitulo(tr!("Vincular un dispositivo")))
             .child(self.vincular_uno(r, cx))
             .into_any_element()
     }
@@ -239,7 +241,7 @@ impl Ventana {
             .child(div().flex_1().min_w_0().font_family(t.fuente.family.clone()).child(texto))
             .child(
                 accion(SharedString::from(format!("copiar-{copia}")), "copiar", t.apagado, t)
-                    .tooltip(cartel("Copiar"))
+                    .tooltip(cartel(tr!("Copiar")))
                     .on_click(cx.listener(move |v, _, _, cx| v.copiar(&copia, cx))),
             )
     }
@@ -248,26 +250,28 @@ impl Ventana {
         let t = cx.global::<Tema>();
         if !r.settings.enabled || r.link_url.is_empty() || !r.tailscale.serving {
             let falta = if r.link_url.is_empty() || !r.tailscale.serving {
-                "El código aparece cuando esté todo lo de arriba."
+                tr!("El código aparece cuando esté todo lo de arriba.")
             } else {
-                "El código aparece al permitir la entrada."
+                tr!("El código aparece al permitir la entrada.")
             };
             return div().py_2().text_color(t.apagado).child(falta).into_any_element();
         }
         let ver = self.pantalla.celular.a_la_vista;
-        let mostrar = chico("ce-ver", if ver { "Ocultar" } else { "Mostrar el código" }, t).on_click(cx.listener(|v, _, _, cx| {
-            v.pantalla.celular.a_la_vista ^= true;
-            cx.notify();
-        }));
+        let mostrar =
+            chico("ce-ver", if ver { tr!("Ocultar") } else { tr!("Mostrar el código") }, t).on_click(cx.listener(|v, _, _, cx| {
+                v.pantalla.celular.a_la_vista ^= true;
+                cx.notify();
+            }));
         let url = r.link_url.clone();
-        let copiar = chico("ce-url", "Copiar el enlace", t).on_click(cx.listener(move |v, _, _, cx| v.copiar(&url, cx)));
-        let rotar = chico("ce-rotar", "Desvincular todos…", t).on_click(cx.listener(|v, _, window, cx| v.desvincular_todos(window, cx)));
+        let copiar = chico("ce-url", tr!("Copiar el enlace"), t).on_click(cx.listener(move |v, _, _, cx| v.copiar(&url, cx)));
+        let rotar =
+            chico("ce-rotar", tr!("Desvincular todos…"), t).on_click(cx.listener(|v, _, window, cx| v.desvincular_todos(window, cx)));
         div()
             .flex()
             .flex_col()
             .child(ajuste(
-                "Con la cámara o la app",
-                "En el celular, con Tailscale prendido, escaneá el código. Quien lo vea puede vincularse si también está entre los que pueden entrar.",
+                tr!("Con la cámara o la app"),
+                tr!("En el celular, con Tailscale prendido, escaneá el código. Quien lo vea puede vincularse si también está entre los que pueden entrar."),
                 mostrar,
                 t,
             ))
@@ -279,10 +283,10 @@ impl Ventana {
                         .child(div().flex_none().size(med(LADO_QR)).rounded_lg().overflow_hidden().child(c))
                 }))
             })
-            .child(ajuste("En otra PC", "El mismo enlace, para abrirlo en su navegador.", copiar, t))
+            .child(ajuste(tr!("En otra PC"), tr!("El mismo enlace, para abrirlo en su navegador."), copiar, t))
             .child(ajuste(
-                "Dispositivos vinculados",
-                "Cada uno se renueva al usarlo; tras 30 días sin entrar hay que vincularlo de nuevo.",
+                tr!("Dispositivos vinculados"),
+                tr!("Cada uno se renueva al usarlo; tras 30 días sin entrar hay que vincularlo de nuevo."),
                 rotar,
                 t,
             ))
@@ -319,32 +323,35 @@ impl Ventana {
         let armar = move |f: &Formulario, cx: &App| -> Result<Trabajo, SharedString> {
             let quien = f.valor("quien", cx);
             if si && quien.is_empty() {
-                return Err("Poné al menos un usuario, o apagá «Permitir entrar».".into());
+                return Err(tr!("Poné al menos un usuario, o apagá «Permitir entrar».").into());
             }
             let cuerpo = json!({"remote": {"enabled": si, "allowedUsers": quien}});
             Ok(Box::new(move |s| s.pedir::<Value>("PUT", "/api/settings", cuerpo)))
         };
         let listo: Listo = Rc::new(|v, _, _, cx| {
             v.leer_remoto(cx);
-            v.contar("Guardado", cx);
+            v.contar(tr!("Guardado"), cx);
         });
         let f = cx.new(|cx| {
-            Formulario::new("Quién puede entrar", "Guardar", armar, listo, cx)
-                .texto("Usuarios de Tailscale, separados por coma. Además, cada dispositivo tiene que vincularse con el código.")
-                .campo("quien", "Usuarios", "nombre@mail.com", actual, cx)
+            Formulario::new(tr!("Quién puede entrar"), tr!("Guardar"), armar, listo, cx)
+                .texto(tr!(
+                    "Usuarios de Tailscale, separados por coma. Además, cada dispositivo tiene que vincularse con el código."
+                ))
+                .campo("quien", tr!("Usuarios"), tr!("nombre@mail.com"), actual, cx)
         });
         self.abrir_formulario(f, window, cx);
     }
 
     fn desvincular_todos(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let texto = "Todos los celulares y las PCs vinculados dejan de poder entrar, y el código cambia. Hay que vincularlos de nuevo.";
-        let d = cx.new(|cx| Dialogo::confirmar("¿Desvincular todos los dispositivos?", texto, "Desvincular", cx));
+        let texto =
+            tr!("Todos los celulares y las PCs vinculados dejan de poder entrar, y el código cambia. Hay que vincularlos de nuevo.");
+        let d = cx.new(|cx| Dialogo::confirmar(tr!("¿Desvincular todos los dispositivos?"), texto, tr!("Desvincular"), cx));
         let hacer = |v: &mut Self, _: String, _: bool, _: &mut Window, cx: &mut Context<Self>| {
             v.hacer(
                 |s| s.enviar("POST", "/api/remote/rotate", json!({})).map(|_| Value::Null),
                 |v, _, cx| {
                     v.leer_remoto(cx);
-                    v.contar("Dispositivos desvinculados", cx);
+                    v.contar(tr!("Dispositivos desvinculados"), cx);
                 },
                 cx,
             );

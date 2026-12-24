@@ -26,8 +26,8 @@ impl Ventana {
         let una = |i: usize| {
             let (clave, titulo, detalle) = LLAVES[i];
             let l = Llave {
-                titulo,
-                detalle: detalle.into(),
+                titulo: tr!(titulo),
+                detalle: tr!(detalle).into(),
                 si: si(clave),
                 activa: match clave {
                     "onlyUnfocused" => si("native"),
@@ -41,35 +41,36 @@ impl Ventana {
             llave(l, &self.pantalla.focos[clave], window, t, cambiar)
         };
         let que_canal = if canal.is_empty() {
-            "Instalá la app ntfy en el celular, suscribite a un canal con un nombre difícil de adivinar y ponelo acá.".to_string()
+            tr!("Instalá la app ntfy en el celular, suscribite a un canal con un nombre difícil de adivinar y ponelo acá.").to_string()
         } else {
-            format!(
+            trf!(
                 "{canal}, en {}. Quien sepa el nombre ve los avisos.",
+                "{canal}, on {}. Anyone who knows the name can see the alerts.",
                 servidor.trim_start_matches("https://")
             )
         };
         let probar = (!canal.is_empty()).then(|| {
-            chico("av-probar", "Probar", t).on_click(cx.listener(|v, _, _, cx| {
+            chico("av-probar", tr!("Probar"), t).on_click(cx.listener(|v, _, _, cx| {
                 v.hacer(
                     |s| s.enviar("POST", "/api/test-phone", json!({})).map(|_| Value::Null),
-                    |v, _, cx| v.contar("Aviso de prueba enviado", cx),
+                    |v, _, cx| v.contar(tr!("Aviso de prueba enviado"), cx),
                     cx,
                 )
             }))
         });
         let (servidor, tema) = (servidor.clone(), canal.clone());
-        let cambiar = chico("av-canal", if canal.is_empty() { "Elegir…" } else { "Cambiar…" }, t)
+        let cambiar = chico("av-canal", if canal.is_empty() { tr!("Elegir…") } else { tr!("Cambiar…") }, t)
             .on_click(cx.listener(move |v, _, window, cx| v.cambiar_canal(&servidor, &tema, window, cx)));
         div()
             .flex()
             .flex_col()
             .px_5()
             .children((0..3).map(una))
-            .child(subtitulo("En esta PC"))
+            .child(subtitulo(tr!("En esta PC")))
             .children((3..5).map(una))
-            .child(subtitulo("En el celular"))
+            .child(subtitulo(tr!("En el celular")))
             .child(ajuste(
-                "Canal de ntfy",
+                tr!("Canal de ntfy"),
                 que_canal,
                 div().flex().gap_2().children(probar).child(cambiar),
                 t,
@@ -108,10 +109,10 @@ impl Ventana {
             }))
         };
         let f = cx.new(|cx| {
-            Formulario::new("Canal de ntfy", "Guardar", armar, Self::al_guardar("Canal guardado"), cx)
-                .texto("Es el mismo nombre al que te suscribís en la app ntfy del celular. Que sea largo y difícil de adivinar: no tiene otra clave.")
-                .campo("canal", "Canal", "avisos-8f3k2q…", canal, cx)
-                .campo("servidor", "Servidor", "https://ntfy.sh", if servidor.is_empty() { "https://ntfy.sh" } else { servidor }, cx)
+            Formulario::new(tr!("Canal de ntfy"), tr!("Guardar"), armar, Self::al_guardar(tr!("Canal guardado")), cx)
+                .texto(tr!("Es el mismo nombre al que te suscribís en la app ntfy del celular. Que sea largo y difícil de adivinar: no tiene otra clave."))
+                .campo("canal", tr!("Canal"), tr!("avisos-8f3k2q…"), canal, cx)
+                .campo("servidor", tr!("Servidor"), "https://ntfy.sh", if servidor.is_empty() { "https://ntfy.sh" } else { servidor }, cx)
         });
         self.abrir_formulario(f, window, cx);
     }

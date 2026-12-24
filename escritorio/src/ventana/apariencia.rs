@@ -11,6 +11,8 @@ const POR_FILA: usize = 4;
 const TAMANOS: [u32; 7] = [80, 90, 100, 110, 125, 140, 150];
 /// Con las flechas se pasa por varios temas seguidos: se guarda el último.
 const PAUSA: Duration = Duration::from_millis(250);
+/// Cada idioma se nombra en el suyo, para encontrarlo aunque la ventana esté en el otro.
+const IDIOMAS: [(&str, &str); 3] = [("", "El del sistema"), ("es", "Español"), ("en", "English")];
 const ACENTOS: [(&str, &str); 8] = [
     ("#5b9dff", "Azul"),
     ("#2aa198", "Turquesa"),
@@ -23,7 +25,7 @@ const ACENTOS: [(&str, &str); 8] = [
 ];
 
 fn nombre_terminal(clave: &str) -> Option<&'static str> {
-    TERMINALES.iter().find(|x| x.0 == clave).map(|x| x.1)
+    TERMINALES.iter().find(|x| x.0 == clave).map(|x| tr!(x.1))
 }
 
 impl Ventana {
@@ -89,7 +91,7 @@ impl Ventana {
                 Err(e) => {
                     v.ajustes = v.ajustes_guardados.clone();
                     tema::cambiar(&v.ajustes, cx);
-                    v.avisar(format!("No se pudo guardar: {e:#}"), cx);
+                    v.avisar(trf!("No se pudo guardar: {e:#}", "Couldn't save: {e:#}"), cx);
                 }
             })
             .ok();
@@ -106,7 +108,7 @@ impl Ventana {
                 .px_5()
                 .py_2()
                 .flex_none()
-                .children(temas.iter().map(|(k, n)| self.tarjeta_tema(k, n, cx)))
+                .children(temas.iter().map(|(k, n)| self.tarjeta_tema(k, tr!(n), cx)))
         };
         let mas = div()
             .id("mas-temas")
@@ -120,7 +122,7 @@ impl Ventana {
             .text_color(t.apagado)
             .hover(|d| d.text_color(t.texto))
             .child(icono(if self.mas_temas { "abajo" } else { "derecha" }, t.apagado))
-            .child("Más temas")
+            .child(tr!("Más temas"))
             .on_click(cx.listener(|v, _, _, cx| {
                 v.mas_temas = !v.mas_temas;
                 cx.notify();
@@ -193,20 +195,27 @@ impl Ventana {
             .flex()
             .items_center()
             .gap_2()
-            .child(punto("".into(), "El del tema".into(), del_tema))
+            .child(punto("".into(), tr!("El del tema").into(), del_tema))
             .child(div().w(med(1.)).h(med(16.)).bg(t.linea_flota))
-            .children(ACENTOS.iter().map(|(c, n)| punto((*c).into(), n.to_string(), color(c, t.acento))))
+            .children(
+                ACENTOS
+                    .iter()
+                    .map(|(c, n)| punto((*c).into(), tr!(n).to_string(), color(c, t.acento))),
+            )
             .when(ajeno, |d| {
                 d.child(punto(
                     a.accent.clone().into(),
-                    format!("Elegido antes: {}", a.accent),
+                    trf!("Elegido antes: {}", "Previously chosen: {}", a.accent),
                     color(&a.accent, t.acento),
                 ))
             });
-        let terminal = desplegable("term-tema", "", nombre_terminal(&a.term_theme).unwrap_or("Los del tema"), t)
+        let terminal = desplegable("term-tema", "", nombre_terminal(&a.term_theme).unwrap_or(tr!("Los del tema")), t)
             .on_click(cx.listener(|v, e: &gpui::ClickEvent, window, cx| v.menu_colores(e.position(), window, cx)));
-        let tamano = desplegable("ui-tamano", "", format!("{} %", a.ui_zoom), t)
+        let tamano = desplegable("ui-tamano", "", trf!("{} %", "{}%", a.ui_zoom), t)
             .on_click(cx.listener(|v, e: &gpui::ClickEvent, window, cx| v.menu_tamano(e.position(), window, cx)));
+        let idioma = IDIOMAS.iter().find(|x| x.0 == a.lang).unwrap_or(&IDIOMAS[0]).1;
+        let idioma = desplegable("ui-idioma", "", tr!(idioma), t)
+            .on_click(cx.listener(|v, e: &gpui::ClickEvent, window, cx| v.menu_idioma(e.position(), window, cx)));
         let renglon = |rotulo: &'static str, control: AnyElement| {
             div()
                 .flex()
@@ -217,12 +226,12 @@ impl Ventana {
         };
         let nota = match (a.accent.is_empty(), a.term_theme.is_empty()) {
             (true, true) => None,
-            (false, true) => Some("El acento es aparte: no cambia con el tema."),
-            (true, false) => Some("La terminal es aparte: no cambia con el tema."),
-            (false, false) => Some("Acento y terminal son aparte: no cambian con el tema."),
+            (false, true) => Some(tr!("El acento es aparte: no cambia con el tema.")),
+            (true, false) => Some(tr!("La terminal es aparte: no cambia con el tema.")),
+            (false, false) => Some(tr!("Acento y terminal son aparte: no cambian con el tema.")),
         };
         let volver = nota.map(|_| {
-            chico("todo-del-tema", "Usar los del tema", t).on_click(cx.listener(|v, _, _, cx| {
+            chico("todo-del-tema", tr!("Usar los del tema"), t).on_click(cx.listener(|v, _, _, cx| {
                 v.pintar(
                     |a| {
                         a.accent.clear();
@@ -241,8 +250,9 @@ impl Ventana {
             .pt_2()
             .border_t_1()
             .border_color(t.linea_flota)
-            .child(renglon("Tamaño", tamano.into_any_element()))
-            .child(renglon("Color de acento", acentos.into_any_element()))
+            .child(renglon(tr!("Idioma"), idioma.into_any_element()))
+            .child(renglon(tr!("Tamaño"), tamano.into_any_element()))
+            .child(renglon(tr!("Color de acento"), acentos.into_any_element()))
             .child(renglon("Terminal", terminal.into_any_element()))
             // El lugar de la nota está siempre: usarla no achica lo que se está mirando.
             .child(
@@ -253,7 +263,7 @@ impl Ventana {
                     .h(med(44.))
                     .text_size(med(12.))
                     .text_color(t.apagado)
-                    .child(div().flex_1().min_w_0().child(nota.unwrap_or("Todo sale del tema.")))
+                    .child(div().flex_1().min_w_0().child(nota.unwrap_or(tr!("Todo sale del tema."))))
                     .children(volver),
             )
     }
@@ -270,10 +280,21 @@ impl Ventana {
             .into_iter()
             .map(|n| {
                 let poner = move |v: &mut Self, _: &mut Window, cx: &mut Context<Self>| v.pintar(|a| a.ui_zoom = n, cx);
-                Item::new(format!("{n} %"), poner).marcado(n == actual)
+                Item::new(trf!("{n} %", "{n}%"), poner).marcado(n == actual)
             })
             .collect();
-        self.abrir_menu("Tamaño de la ventana".into(), items, donde, window, cx);
+        self.abrir_menu(tr!("Tamaño de la ventana").into(), items, donde, window, cx);
+    }
+
+    fn menu_idioma(&mut self, donde: gpui::Point<gpui::Pixels>, window: &mut Window, cx: &mut Context<Self>) {
+        let items = IDIOMAS
+            .iter()
+            .map(|(k, n)| {
+                let poner = |v: &mut Self, _: &mut Window, cx: &mut Context<Self>| v.pintar(|a| a.lang = (*k).into(), cx);
+                Item::new(tr!(n), poner).marcado(self.ajustes.lang == *k)
+            })
+            .collect();
+        self.abrir_menu(tr!("Idioma").into(), items, donde, window, cx);
     }
 
     fn menu_colores(&mut self, donde: gpui::Point<gpui::Pixels>, window: &mut Window, cx: &mut Context<Self>) {
@@ -285,12 +306,12 @@ impl Ventana {
                     v.abrir_apariencia(window, cx);
                 } // el menú tomó su lugar: se vuelve a donde se estaba
             };
-            Item::new(nombre, elegir).marcado(self.ajustes.term_theme == clave)
+            Item::new(tr!(nombre), elegir).marcado(self.ajustes.term_theme == clave)
         };
-        let items = std::iter::once(uno("", "Los del tema"))
+        let items = std::iter::once(uno("", tr!("Los del tema")))
             .chain(TERMINALES.iter().map(|(k, n)| uno(k, n)))
             .collect();
-        self.abrir_menu("Colores de la terminal".into(), items, donde, window, cx);
+        self.abrir_menu(tr!("Colores de la terminal").into(), items, donde, window, cx);
     }
 }
 

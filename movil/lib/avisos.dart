@@ -6,6 +6,7 @@ import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import 'api.dart';
+import 'idioma.dart';
 import 'modelos.dart';
 import 'preferencias.dart';
 import 'textos.dart';
@@ -15,10 +16,13 @@ const _init = InitializationSettings(
   android: AndroidInitializationSettings('@mipmap/ic_launcher'),
 );
 
-const _canal = AndroidNotificationDetails(
+AndroidNotificationDetails get _canal => AndroidNotificationDetails(
   'avisos',
-  'Avisos de sesiones',
-  channelDescription: 'Cuando una sesión termina o necesita algo tuyo.',
+  tr('Avisos de sesiones', 'Session alerts'),
+  channelDescription: tr(
+    'Cuando una sesión termina o necesita algo tuyo.',
+    'When a session finishes or needs something from you.',
+  ),
   importance: Importance.high,
   priority: Priority.high,
 );
@@ -33,6 +37,7 @@ Future<void> accionDeAviso(NotificationResponse r) async {
   if (partes.length != 2 || !const {'allow', 'deny'}.contains(partes[0])) {
     return;
   }
+  await Idioma.cargarEnSegundoPlano();
   final plugin = FlutterLocalNotificationsPlugin();
   await plugin.initialize(settings: _init);
   try {
@@ -44,10 +49,13 @@ Future<void> accionDeAviso(NotificationResponse r) async {
   } catch (e) {
     await plugin.show(
       id: r.id ?? 2,
-      title: 'No se pudo enviar la respuesta',
-      body: 'Abrí la app para responder. ($e)',
+      title: tr('No se pudo enviar la respuesta', 'Couldn\'t send the answer'),
+      body: tr(
+        'Abrí la app para responder. ($e)',
+        'Open the app to answer. ($e)',
+      ),
       payload: r.payload,
-      notificationDetails: const NotificationDetails(android: _canal),
+      notificationDetails: NotificationDetails(android: _canal),
     );
   }
 }
@@ -69,8 +77,11 @@ class Avisos {
         // Importancia mínima: Android obliga a mostrar un aviso fijo mientras el servicio corre, pero así queda
         // plegado abajo, entre los silenciosos, y no compite con los avisos de sesiones.
         channelId: 'conexion_min',
-        channelName: 'Conexión con la PC',
-        channelDescription: 'Aviso fijo mientras la app sigue tus sesiones.',
+        channelName: tr('Conexión con la PC', 'Connection to the PC'),
+        channelDescription: tr(
+          'Aviso fijo mientras la app sigue tus sesiones.',
+          'Permanent notice while the app follows your sessions.',
+        ),
         channelImportance: NotificationChannelImportance.MIN,
         priority: NotificationPriority.MIN,
         onlyAlertOnce: true,
@@ -175,6 +186,7 @@ class _Servicio extends TaskHandler {
 
   @override
   Future<void> onStart(DateTime timestamp, TaskStarter starter) async {
+    await Idioma.cargarEnSegundoPlano();
     await plugin.initialize(
       settings: _init,
       onDidReceiveBackgroundNotificationResponse: accionDeAviso,
@@ -243,6 +255,8 @@ class _Servicio extends TaskHandler {
         _estado = e;
         _permisos = p;
         final pref = await Preferencias.cargar(recargar: true);
+        // También el idioma se pudo cambiar en la interfaz.
+        await Idioma.cargarEnSegundoPlano();
         for (final a in vigia.comparar(e, p, pref)) {
           await _mostrar(a, pref);
         }
@@ -306,12 +320,12 @@ class _Servicio extends TaskHandler {
                 ? [
                     AndroidNotificationAction(
                       'allow:${a.permiso}',
-                      'Permitir',
+                      T.permitir,
                       cancelNotification: true,
                     ),
                     AndroidNotificationAction(
                       'deny:${a.permiso}',
-                      'Rechazar',
+                      T.rechazar,
                       cancelNotification: true,
                     ),
                   ]

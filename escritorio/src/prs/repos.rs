@@ -140,7 +140,7 @@ impl ElegirRepos {
         listo: Listo,
         cx: &mut Context<Self>,
     ) -> Self {
-        let buscador = cx.new(|cx| Campo::new("Buscar un repo", cx));
+        let buscador = cx.new(|cx| Campo::new(tr!("Buscar un repo"), cx));
         cx.subscribe(&buscador, |_, _, _: &Cambio, cx| cx.notify()).detach();
         let mut e = Self {
             serv,
@@ -267,9 +267,9 @@ impl ElegirRepos {
             )
             .when(prs > 0, |x| {
                 let texto = if prs == 1 {
-                    "1 PR abierto".into()
+                    tr!("1 PR abierto", "1 open PR").into()
                 } else {
-                    format!("{prs} PRs abiertos")
+                    trf!("{prs} PRs abiertos", "{prs} open PRs")
                 };
                 x.child(div().flex_none().text_size(med(12.)).text_color(t.apagado).child(texto))
             })
@@ -287,9 +287,9 @@ impl ElegirRepos {
         let (encima, elegido) = (t.encima, t.elegido);
         let duenos = self.duenos.iter().enumerate().map(|(i, d)| {
             let suyo = if self.copia.solo.contains(&d.to_lowercase()) {
-                "Solo los tildados"
+                tr!("Solo los tildados")
             } else {
-                "Todos menos los ocultos"
+                tr!("Todos menos los ocultos")
             };
             div()
                 .id(("dueno", i))
@@ -330,9 +330,17 @@ impl ElegirRepos {
     fn lista_repos(&self, d: &str, repos: Vec<String>, cx: &Context<Self>) -> AnyElement {
         let t = cx.global::<Tema>();
         match self.listas.get(d) {
-            None => div().p_3().text_color(t.apagado).child("Cargando los repos…").into_any_element(),
+            None => div()
+                .p_3()
+                .text_color(t.apagado)
+                .child(tr!("Cargando los repos…"))
+                .into_any_element(),
             Some(Err(e)) => div().p_3().text_color(acercar(t.mal, t)).child(e.clone()).into_any_element(),
-            Some(Ok(_)) if repos.is_empty() => div().p_3().text_color(t.apagado).child("Ningún repo coincide.").into_any_element(),
+            Some(Ok(_)) if repos.is_empty() => div()
+                .p_3()
+                .text_color(t.apagado)
+                .child(tr!("Ningún repo coincide."))
+                .into_any_element(),
             Some(Ok(_)) => uniform_list(
                 "repos",
                 repos.len(),
@@ -396,8 +404,8 @@ impl Render for ElegirRepos {
                             .rounded_lg()
                             .border_1()
                             .border_color(t.linea)
-                            .child(modo("todos", "Todos menos los ocultos", false))
-                            .child(modo("solo", "Solo los tildados", true)),
+                            .child(modo("todos", tr!("Todos menos los ocultos"), false))
+                            .child(modo("solo", tr!("Solo los tildados"), true)),
                     ),
                 )
                 .child(
@@ -407,28 +415,33 @@ impl Render for ElegirRepos {
                         .gap_4()
                         .px_4()
                         .child(caja(&self.buscador, false, window, cx))
-                        .child(todos("tildar", "Tildar todos", true))
-                        .child(todos("destildar", "Destildar todos", false)),
+                        .child(todos("tildar", tr!("Tildar todos"), true))
+                        .child(todos("destildar", tr!("Destildar todos"), false)),
                 )
                 .child(div().flex_1().min_h_0().px_2().pb_2().child(lista)),
         );
         let ayuda = if solo {
-            "Un repo nuevo no aparece hasta que lo tildes."
+            tr!("Un repo nuevo no aparece hasta que lo tildes.")
         } else {
-            "Un repo nuevo aparece solo."
+            tr!("Un repo nuevo aparece solo.")
         };
         let cuenta = div()
             .flex_none()
             .text_size(med(12.))
             .text_color(t.apagado)
-            .child(format!("Se ven {vistos} de {total}"));
-        let guardar = principal("guardar", if self.ocupado { "Guardando…" } else { "Guardar" }, self.ocupado, t)
-            .on_click(cx.listener(|e, _, _, cx| e.guardar(cx)));
-        let cancelar = secundario("cancelar", "Cancelar", t)
+            .child(trf!("Se ven {vistos} de {total}", "Showing {vistos} of {total}"));
+        let guardar = principal(
+            "guardar",
+            if self.ocupado { tr!("Guardando…") } else { tr!("Guardar") },
+            self.ocupado,
+            t,
+        )
+        .on_click(cx.listener(|e, _, _, cx| e.guardar(cx)));
+        let cancelar = secundario("cancelar", tr!("Cancelar"), t)
             .on_click(cx.listener(|_, _, _, cx| cx.emit(Pedir::new(|v, window, cx| v.cerrar_modal(window, cx)))));
         let botones = div().flex().items_center().gap_3().child(cuenta).child(cancelar).child(guardar);
         let abajo = pie(ayuda, self.error.clone(), acercar(t.mal, t), botones, t);
-        marco("Qué repos se ven".into(), 780., cuerpo.into_any_element(), abajo, t)
+        marco(tr!("Qué repos se ven").into(), 780., cuerpo.into_any_element(), abajo, t)
             .track_focus(&self.foco)
             .on_key_down(cx.listener(Self::tecla))
     }

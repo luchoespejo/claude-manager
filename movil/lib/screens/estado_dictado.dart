@@ -76,7 +76,7 @@ class BandaDictado extends StatelessWidget {
                 visualDensity: VisualDensity.compact,
               ),
               onPressed: alParar,
-              child: const Row(
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(Icons.stop_rounded, size: 18),

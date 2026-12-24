@@ -278,7 +278,7 @@ class _OrqAltaState extends State<OrqAlta> {
       );
       if (mounted) setState(() => _creando = false);
     } catch (_) {
-      msj.showSnackBar(const SnackBar(content: Text(T.orqNoSePudoCrear)));
+      msj.showSnackBar(SnackBar(content: Text(T.orqNoSePudoCrear)));
       if (mounted) setState(() => _creando = false);
     }
   }
@@ -451,18 +451,18 @@ class _OrqAltaState extends State<OrqAlta> {
       key: const Key('orq-paso-1'),
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
       children: [
-        const Rotulo(T.nombre),
+        Rotulo(T.nombre),
         TextField(
           key: const Key('orq-nombre'),
           controller: _nombre,
           textCapitalization: TextCapitalization.sentences,
           onChanged: (_) => setState(() {}),
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             hintText: T.nombreAyuda,
             isDense: true,
           ),
         ),
-        const Rotulo(T.cuenta),
+        Rotulo(T.cuenta),
         CampoElegible(
           clave: const Key('orq-cuenta'),
           titulo: cuenta == null ? T.elegiCuenta : _tituloDeCuenta(cuenta),
@@ -471,7 +471,7 @@ class _OrqAltaState extends State<OrqAlta> {
           alTocar: _cuentas.length > 1 ? _elegirCuenta : null,
         ),
         if (_workspaces.length > 1) ...[
-          const Rotulo(T.workspace),
+          Rotulo(T.workspace),
           CampoElegible(
             clave: const Key('orq-workspace'),
             titulo:
@@ -491,7 +491,7 @@ class _OrqAltaState extends State<OrqAlta> {
             style: tt.bodySmall,
           ),
         ),
-        const Rotulo(T.orqModeloOrq),
+        Rotulo(T.orqModeloOrq),
         if (_modelosFallaron)
           Text(T.sinModelos, style: tt.bodySmall)
         else if (c == null)
@@ -506,7 +506,7 @@ class _OrqAltaState extends State<OrqAlta> {
             alTocar: _elegirModelo,
           ),
           if (niveles.isNotEmpty) ...[
-            const Rotulo(T.pensamiento),
+            Rotulo(T.pensamiento),
             Text(
               rotulo(_esfuerzo),
               key: const Key('orq-esfuerzo-actual'),
@@ -536,7 +536,7 @@ class _OrqAltaState extends State<OrqAlta> {
             ),
           ],
         ],
-        const Rotulo(T.orqBase),
+        Rotulo(T.orqBase),
         CampoElegible(
           clave: const Key('orq-base'),
           titulo: _base.isEmpty ? T.elegiCarpeta : _base,
@@ -579,13 +579,13 @@ class _OrqAltaState extends State<OrqAlta> {
       key: const Key('orq-paso-2'),
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
       children: [
-        const Rotulo(T.orqBase),
+        Rotulo(T.orqBase),
         Text(_base, style: mono),
         Padding(
           padding: const EdgeInsets.only(top: 4),
           child: Text(T.orqBaseNota, style: tt.bodySmall),
         ),
-        const Rotulo(T.orqCarpetas),
+        Rotulo(T.orqCarpetas),
         Text(T.orqCarpetasAyuda, style: tt.bodySmall),
         const SizedBox(height: 10),
         if (_bibliotecaFallo || (b != null && b.roles.isEmpty))
@@ -609,7 +609,7 @@ class _OrqAltaState extends State<OrqAlta> {
         TextButton(
           key: const Key('orq-agregar-carpeta'),
           onPressed: _agregarCarpeta,
-          child: const Text(T.orqAgregarCarpeta),
+          child: Text(T.orqAgregarCarpeta),
         ),
         if (enUso.isNotEmpty)
           InkWell(
@@ -669,7 +669,7 @@ class _OrqAltaState extends State<OrqAlta> {
           cuenta: cuenta?.etiqueta ?? _cuenta,
           ventanaPct: pct,
         ),
-        const Rotulo(T.orqResumenTitulo),
+        Rotulo(T.orqResumenTitulo),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
           decoration: BoxDecoration(
@@ -1085,7 +1085,7 @@ class _HojaRolState extends State<_HojaRol> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('${T.orqAjustarRol}: ${rol.nombre}', style: tt.titleMedium),
-              const Rotulo(T.modelo),
+              Rotulo(T.modelo),
               CampoElegible(
                 titulo: _modelo.isEmpty
                     ? (rol.modelo.isEmpty
@@ -1108,7 +1108,7 @@ class _HojaRolState extends State<_HojaRol> {
                         if (v != null && mounted) setState(() => _modelo = v);
                       },
               ),
-              const Rotulo(T.pensamiento),
+              Rotulo(T.pensamiento),
               Text(
                 _esfuerzo.isEmpty
                     ? (efectivoEsf.isEmpty
@@ -1140,7 +1140,7 @@ class _HojaRolState extends State<_HojaRol> {
                     child: OutlinedButton(
                       onPressed: () =>
                           Navigator.of(context).pop(const _Ajuste()),
-                      child: const Text(T.orqRolHereda),
+                      child: Text(T.orqRolHereda),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -1154,7 +1154,7 @@ class _HojaRolState extends State<_HojaRol> {
                           pasos: _pasos == rol.pasos ? 0 : _pasos,
                         ),
                       ),
-                      child: const Text(T.guardar),
+                      child: Text(T.guardar),
                     ),
                   ),
                 ],

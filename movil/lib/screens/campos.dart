@@ -241,19 +241,19 @@ class ElegirCarpetaState extends State<ElegirCarpeta> {
     final nombre = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text(T.nuevaCarpeta),
+        title: Text(T.nuevaCarpeta),
         content: TextField(
           controller: c,
           autofocus: true,
           autocorrect: false,
-          decoration: const InputDecoration(hintText: T.nombreCarpeta),
+          decoration: InputDecoration(hintText: T.nombreCarpeta),
           onSubmitted: (v) => Navigator.of(ctx).pop(v.trim()),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text(T.cancelar)),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(T.cancelar)),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(c.text.trim()),
-            child: const Text(T.crearCarpeta),
+            child: Text(T.crearCarpeta),
           ),
         ],
       ),
@@ -297,7 +297,7 @@ class ElegirCarpetaState extends State<ElegirCarpeta> {
                   ),
                   TextButton(
                     onPressed: () => Navigator.of(context).pop(_ruta),
-                    child: const Text(T.usarEstaCarpeta),
+                    child: Text(T.usarEstaCarpeta),
                   ),
                 ],
               ),

@@ -66,14 +66,14 @@ class Historial extends StatelessWidget {
                                 ),
                               ),
                               if (c.id == sesion.conversacion)
-                                const Etiqueta(T.actual),
+                                Etiqueta(T.actual),
                             ],
                           ),
                         ),
                     ],
                   ),
           ),
-          const PieAviso(T.avisoHistorial),
+          PieAviso(T.avisoHistorial),
         ],
       ),
     );

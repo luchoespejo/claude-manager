@@ -126,21 +126,28 @@ func suggestBranch(issueType, key, summary string) string {
 	return kind + "/" + key + "-" + slug
 }
 
-// jiraPrompt es el primer mensaje que se le deja a claude: lo justo para empezar, sin volcar la tarjeta entera.
-func jiraPrompt(d Detail, site string) string {
+// FirstMessage es el primer mensaje que se le deja a claude: lo justo para empezar, sin volcar la tarjeta entera. Va en el idioma de la
+// persona porque claude contesta en el mismo.
+func (d Detail) FirstMessage(ingles bool) string {
+	inicio, prioridad, descripcion, cierre := "Trabajamos la tarjeta %s de Jira.\nTítulo: %s\nEstado: %s", " · Prioridad: %s", "\nDescripción:\n%s\n",
+		"\nRama sugerida: %s\nLeé la tarjeta, mirá el código relacionado y proponeme un plan antes de cambiar nada."
+	if ingles {
+		inicio, prioridad, descripcion, cierre = "We're working on Jira issue %s.\nTitle: %s\nStatus: %s", " · Priority: %s", "\nDescription:\n%s\n",
+			"\nSuggested branch: %s\nRead the issue, look at the related code and propose a plan before changing anything."
+	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "Trabajamos la tarjeta %s de Jira.\nTítulo: %s\nEstado: %s", d.Key, d.Summary, d.Status)
+	fmt.Fprintf(&b, inicio, d.Key, d.Summary, d.Status)
 	if d.Priority != "" {
-		fmt.Fprintf(&b, " · Prioridad: %s", d.Priority)
+		fmt.Fprintf(&b, prioridad, d.Priority)
 	}
 	b.WriteString("\n")
 	if desc := []rune(d.Description); len(desc) > 0 {
 		if len(desc) > jiraPromptMax {
 			desc = append(desc[:jiraPromptMax], '…')
 		}
-		fmt.Fprintf(&b, "\nDescripción:\n%s\n", string(desc))
+		fmt.Fprintf(&b, descripcion, string(desc))
 	}
-	fmt.Fprintf(&b, "\nRama sugerida: %s\nLeé la tarjeta, mirá el código relacionado y proponeme un plan antes de cambiar nada.", d.Branch)
+	fmt.Fprintf(&b, cierre, d.Branch)
 	return b.String()
 }
 
@@ -209,7 +216,7 @@ func (j *Service) detail(ctx context.Context, a Account, token, key string) (Det
 		d.Assignee, d.AssigneeID = f.Assignee.DisplayName, f.Assignee.AccountID
 	}
 	d.Branch = suggestBranch(d.Type, d.Key, d.Summary)
-	d.Prompt = jiraPrompt(d, a.Site)
+	d.Prompt = d.FirstMessage(false)
 	return d, nil
 }
 

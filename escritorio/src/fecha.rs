@@ -8,22 +8,28 @@ pub fn ahora() -> i64 {
 
 pub fn hace(at: i64) -> String {
     match (ahora() - at).max(0) / 60 {
-        0 => "recién".into(),
-        m @ 1..60 => format!("hace {m} min"),
-        m @ 60..1440 => format!("hace {} h", m / 60),
-        m => format!("hace {} d", m / 1440),
+        0 => tr!("recién").into(),
+        m @ 1..60 => trf!("hace {m} min", "{m} min ago"),
+        m @ 60..1440 => trf!("hace {} h", "{} h ago", m / 60),
+        m => trf!("hace {} d", "{} d ago", m / 1440),
     }
 }
 
 /// «5 dic», de los días desde 1970.
 pub fn dia_mes(n: i64) -> String {
     const MESES: [&str; 12] = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+    const MONTHS: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     let z = n + 719_468;
     let del_siglo = z.rem_euclid(146_097);
     let ano = (del_siglo - del_siglo / 1460 + del_siglo / 36_524 - del_siglo / 146_096) / 365;
     let del_ano = del_siglo - (365 * ano + ano / 4 - ano / 100);
     let m = (5 * del_ano + 2) / 153;
-    format!("{} {}", del_ano - (153 * m + 2) / 5 + 1, MESES[((m + 2) % 12) as usize])
+    let (dia, mes) = (del_ano - (153 * m + 2) / 5 + 1, ((m + 2) % 12) as usize);
+    trf!(
+        "{dia} {}",
+        "{} {dia}",
+        if crate::idioma::ingles() { MONTHS[mes] } else { MESES[mes] }
+    )
 }
 
 /// Días desde 1970 de una fecha del calendario (el algoritmo de Howard Hinnant).

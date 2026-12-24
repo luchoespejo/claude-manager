@@ -76,7 +76,7 @@ func (a *App) wsChat(w http.ResponseWriter, r *http.Request) {
 	}
 	p, err := a.profile(s.Profile)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		httpMsg(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 	opts := wsOptions(r, false)

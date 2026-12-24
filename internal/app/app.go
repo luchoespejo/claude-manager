@@ -9,6 +9,7 @@ import (
 	"encoding/base64"
 	"flag"
 	"fmt"
+	"github.com/luchoespejo/claude-manager/internal/idioma"
 	"github.com/luchoespejo/claude-manager/internal/window"
 	"io/fs"
 	"log"
@@ -270,7 +271,7 @@ func (a *App) routes() http.Handler {
 	mux.HandleFunc("POST /hook/statusline", a.apiStatusline)
 	mux.HandleFunc("GET /ws/events", a.wsEvents)
 	mux.HandleFunc("GET /ws/term/{id}", a.wsTerm)
-	return httpgzip.Handler(a.guard(mux))
+	return httpgzip.Handler(idioma.Middleware(a.guard(mux)))
 }
 
 func loadToken(dir string) string {

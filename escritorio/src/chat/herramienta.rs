@@ -100,7 +100,7 @@ pub fn detalle(nombre: &str, entrada: &str, salida: Option<&Salida>, abierta: bo
     let mut todo = pedido(nombre, &e);
     if let Some(s) = salida {
         let vacia = s.texto.trim().is_empty();
-        todo.push((Tono::Salida, if vacia { "(sin salida)".into() } else { s.texto.clone() }));
+        todo.push((Tono::Salida, if vacia { tr!("(sin salida)").into() } else { s.texto.clone() }));
     }
     for (i, (tono, t)) in todo.into_iter().enumerate() {
         let corto = recortar(&t).filter(|_| !entera).map(str::to_string);

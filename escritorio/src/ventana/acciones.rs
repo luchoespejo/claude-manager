@@ -143,7 +143,7 @@ impl Ventana {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let d = cx.new(|cx| Dialogo::pedir(titulo, valor, "Guardar", cx));
+        let d = cx.new(|cx| Dialogo::pedir(titulo, valor, tr!("Guardar"), cx));
         self.preguntar(d, Box::new(|v, n, _, window, cx| al_aceptar(v, n, window, cx)), window, cx);
     }
 
@@ -157,8 +157,8 @@ impl Ventana {
         let (c1, c2, c3) = (s.cwd.clone(), s.cwd.clone(), s.cwd.clone());
         let claude = s.kind == "claude";
         let otro_modo = match s.en_chat() {
-            true => ("Ver como terminal", "terminal", "terminal"),
-            false => ("Ver como chat", "chat", "charla"),
+            true => (tr!("Ver como terminal"), "terminal", "terminal"),
+            false => (tr!("Ver como chat"), "chat", "charla"),
         };
         let mut cuentas: Vec<&Cuenta> = self.cuentas.values().filter(|c| c.name != s.profile).collect();
         cuentas.sort_by(|a, b| a.name.cmp(&b.name));
@@ -179,51 +179,53 @@ impl Ventana {
             destinos.push(Item::new(w.name.clone(), hacer).color(color(&w.color, t.acento)));
         }
         let suya = i();
-        let nuevo = Item::new("Workspace nuevo…", move |v, window, cx| {
+        let nuevo = Item::new(tr!("Workspace nuevo…"), move |v, window, cx| {
             v.nuevo_workspace(Some(suya.clone()), window, cx)
         });
         destinos.push(if destinos.is_empty() { nuevo } else { nuevo.raya() });
         let suya = i();
         let grilla = if self.en_grilla() && self.acomodo.celdas.contains(&s.id) {
-            Item::new("Quitar de la grilla", move |v, window, cx| v.quitar_de_la_grilla(&suya, window, cx))
+            Item::new(tr!("Quitar de la grilla"), move |v, window, cx| {
+                v.quitar_de_la_grilla(&suya, window, cx)
+            })
         } else {
-            Item::new("Ver al lado", move |v, window, cx| v.al_lado(&suya, window, cx)).apagado(self.elegida.as_ref() == Some(&s.id))
+            Item::new(tr!("Ver al lado"), move |v, window, cx| v.al_lado(&suya, window, cx)).apagado(self.elegida.as_ref() == Some(&s.id))
         };
         let grilla = grilla.icono("grilla");
         let items = vec![
-            Item::new("Renombrar", move |v, window, cx| v.renombrar(&i1, window, cx))
+            Item::new(tr!("Renombrar"), move |v, window, cx| v.renombrar(&i1, window, cx))
                 .icono("lapiz")
-                .tecla("doble clic"),
-            Item::new("Marcar como vista", move |v, _, cx| {
+                .tecla(tr!("doble clic")),
+            Item::new(tr!("Marcar como vista"), move |v, _, cx| {
                 v.pedir("POST", format!("/api/sessions/{i2}/seen"), json!({}), cx)
             })
             .icono("ojo")
             .apagado(s.state != "done"),
             grilla,
-            Item::sub("Mover a workspace", destinos).icono("mover"),
+            Item::sub(tr!("Mover a workspace"), destinos).icono("mover"),
             self.item_tarjeta(&s, cx),
-            Item::new("Abrir en VS Code", move |v, _, cx| v.abrir_en("vscode", &c1, cx))
+            Item::new(tr!("Abrir en VS Code"), move |v, _, cx| v.abrir_en("vscode", &c1, cx))
                 .icono("vscode")
                 .raya(),
-            Item::new("Abrir la carpeta", move |v, _, cx| v.abrir_en("folder", &c2, cx))
+            Item::new(tr!("Abrir la carpeta"), move |v, _, cx| v.abrir_en("folder", &c2, cx))
                 .icono("carpeta")
                 .apagado(remoto::otra().is_some()),
-            Item::new("Copiar la ruta", move |_, _, cx| crate::portapapeles::copiar(c3.clone(), cx)).icono("copiar"),
+            Item::new(tr!("Copiar la ruta"), move |_, _, cx| crate::portapapeles::copiar(c3.clone(), cx)).icono("copiar"),
             // También acá: con poco ancho la cabecera esconde el selector.
             Item::new(otro_modo.0, move |v, window, cx| v.cambiar_modo(&i6, otro_modo.1, window, cx))
                 .icono(otro_modo.2)
                 .apagado(!claude || s.state == "working")
                 .raya(),
-            Item::new("Bifurcar la conversación", move |v, window, cx| v.bifurcar(&i3, window, cx))
+            Item::new(tr!("Bifurcar la conversación"), move |v, window, cx| v.bifurcar(&i3, window, cx))
                 .icono("bifurcar")
                 .apagado(!claude || s.claude_session.is_empty()),
-            Item::new("Reiniciar", move |v, window, cx| v.reiniciar(&i4, window, cx)).icono("reiniciar"),
-            Item::sub("Abrir con otra cuenta", cuentas.clone())
+            Item::new(tr!("Reiniciar"), move |v, window, cx| v.reiniciar(&i4, window, cx)).icono("reiniciar"),
+            Item::sub(tr!("Abrir con otra cuenta"), cuentas.clone())
                 .icono("persona")
                 .apagado(cuentas.is_empty()),
-            Item::new("Cerrar la sesión", move |v, window, cx| v.cerrar_sesion(&i5, window, cx))
+            Item::new(tr!("Cerrar la sesión"), move |v, window, cx| v.cerrar_sesion(&i5, window, cx))
                 .icono("cerrar")
-                .tecla("clic del medio")
+                .tecla(tr!("clic del medio"))
                 .peligro()
                 .raya(),
         ];
@@ -248,26 +250,26 @@ impl Ventana {
         let colores = COLORES.map(|(c, nombre)| {
             let ruta = format!("/api/workspaces/{}", w.id);
             let hacer = move |v: &mut Self, _: &mut Window, cx: &mut Context<Self>| v.pedir("PATCH", ruta.clone(), json!({"color": c}), cx);
-            Item::new(nombre, hacer).color(color(c, t.acento))
+            Item::new(tr!(nombre), hacer).color(color(c, t.acento))
         });
         let (w1, w2, w3) = (w.id.clone(), w.clone(), w.clone());
         let items = vec![
-            Item::new("Nueva sesión acá", move |v, window, cx| {
+            Item::new(tr!("Nueva sesión acá"), move |v, window, cx| {
                 v.abrir_nueva(Some(w1.clone()), window, cx)
             })
             .icono("mas"),
-            Item::new("Renombrar", move |v, window, cx| {
+            Item::new(tr!("Renombrar"), move |v, window, cx| {
                 let ruta = format!("/api/workspaces/{}", w2.id);
                 let guardar =
                     move |v: &mut Self, n: String, _: &mut Window, cx: &mut Context<Self>| v.pedir("PATCH", ruta, json!({"name": n}), cx);
-                v.pedir_nombre("Renombrar el workspace", &w2.name, guardar, window, cx);
+                v.pedir_nombre(tr!("Renombrar el workspace"), &w2.name, guardar, window, cx);
             })
             .icono("lapiz"),
             Item::sub("Color", colores.into()).icono("opciones"),
-            Item::new("Subir", correr(i, i.saturating_sub(1))).apagado(i == 0).raya(),
-            Item::new("Bajar", correr(i, i + 1)).apagado(i == ultimo),
-            Item::new("Workspace nuevo…", |v, window, cx| v.nuevo_workspace(None, window, cx)).icono("carpeta-nueva"),
-            Item::new("Borrar el workspace", move |v, window, cx| v.borrar_workspace(&w3, window, cx))
+            Item::new(tr!("Subir"), correr(i, i.saturating_sub(1))).apagado(i == 0).raya(),
+            Item::new(tr!("Bajar"), correr(i, i + 1)).apagado(i == ultimo),
+            Item::new(tr!("Workspace nuevo…"), |v, window, cx| v.nuevo_workspace(None, window, cx)).icono("carpeta-nueva"),
+            Item::new(tr!("Borrar el workspace"), move |v, window, cx| v.borrar_workspace(&w3, window, cx))
                 .icono("borrar")
                 .peligro()
                 .apagado(ultimo == 0)
@@ -287,13 +289,13 @@ impl Ventana {
     ) {
         let (ws, r1, r2, r3) = (ws.to_string(), raiz.to_string(), raiz.to_string(), raiz.to_string());
         let items = vec![
-            Item::new("Nueva sesión en este repo", move |v, window, cx| {
+            Item::new(tr!("Nueva sesión en este repo"), move |v, window, cx| {
                 v.abrir_nueva(Some(ws.clone()), window, cx);
                 v.en_nueva(cx, |n, cx| n.en(&r1, cx));
             })
             .icono("mas"),
-            Item::new("Abrir en VS Code", move |v, _, cx| v.abrir_en("vscode", &r2, cx)).icono("vscode"),
-            Item::new("Abrir la carpeta", move |v, _, cx| v.abrir_en("folder", &r3, cx))
+            Item::new(tr!("Abrir en VS Code"), move |v, _, cx| v.abrir_en("vscode", &r2, cx)).icono("vscode"),
+            Item::new(tr!("Abrir la carpeta"), move |v, _, cx| v.abrir_en("folder", &r3, cx))
                 .icono("carpeta")
                 .apagado(remoto::otra().is_some()),
         ];
@@ -302,9 +304,9 @@ impl Ventana {
 
     pub(super) fn menu_lista(&mut self, donde: Point<Pixels>, window: &mut Window, cx: &mut Context<Self>) {
         let formas = [
-            ("inicial", "Cuenta: inicial con color"),
-            ("punto", "Cuenta: solo el color"),
-            ("nombre", "Cuenta: nombre"),
+            ("inicial", tr!("Cuenta: inicial con color")),
+            ("punto", tr!("Cuenta: solo el color")),
+            ("nombre", tr!("Cuenta: nombre")),
         ];
         let mut items: Vec<Item> = formas
             .into_iter()
@@ -317,10 +319,10 @@ impl Ventana {
                 Item::new(texto, elegir).marcado(self.acomodo.cuenta == clave)
             })
             .collect();
-        items.push(Item::new("Temas y colores…", |v, window, cx| v.abrir_apariencia(window, cx)).raya());
-        items.push(Item::new("Ajustes…", |v, window, cx| v.ver_ajustes(window, cx)).tecla("Ctrl+,"));
-        items.push(Item::new("Workspace nuevo…", |v, window, cx| v.nuevo_workspace(None, window, cx)).raya());
-        self.abrir_menu("Cómo se ve la lista".into(), items, donde, window, cx);
+        items.push(Item::new(tr!("Temas y colores…"), |v, window, cx| v.abrir_apariencia(window, cx)).raya());
+        items.push(Item::new(tr!("Ajustes…"), |v, window, cx| v.ver_ajustes(window, cx)).tecla("Ctrl+,"));
+        items.push(Item::new(tr!("Workspace nuevo…"), |v, window, cx| v.nuevo_workspace(None, window, cx)).raya());
+        self.abrir_menu(tr!("Cómo se ve la lista").into(), items, donde, window, cx);
     }
 
     // ---------------------------------------------------------------- acciones
@@ -377,7 +379,7 @@ impl Ventana {
                 let suyo = v.menu_chat(&id, c, *donde, cx);
                 match cosa {
                     Some(x) => v.menu_cosa(&id, x.clone(), pistas.clone(), suyo, *donde, window, cx),
-                    None => v.abrir_menu("Conversación".into(), suyo, *donde, window, cx),
+                    None => v.abrir_menu(tr!("Conversación").into(), suyo, *donde, window, cx),
                 }
             }
         })
@@ -387,7 +389,7 @@ impl Ventana {
     fn menu_chat(&self, id: &str, c: &Entity<Chat>, donde: Point<Pixels>, cx: &App) -> Vec<Item> {
         let (c1, c2, id) = (c.clone(), c.clone(), id.to_string());
         let mut v = vec![
-            Item::new("Copiar", move |_, _, cx| c1.update(cx, |c, cx| c.copiar(cx)))
+            Item::new(tr!("Copiar"), move |_, _, cx| c1.update(cx, |c, cx| c.copiar(cx)))
                 .icono("copiar")
                 .tecla("Ctrl+C")
                 .apagado(!c.read(cx).hay_seleccion()),
@@ -399,9 +401,14 @@ impl Ventana {
                 .cloned()
                 .map(|(nombre, texto)| Item::new(nombre, move |v, _, cx| v.copiar(&texto, cx)).icono("copiar")),
         );
-        v.push(Item::new("Seleccionar todo", move |_, _, cx| c2.update(cx, |c, cx| c.seleccionar_todo(cx))).icono("seleccion"));
         v.push(
-            Item::new("Opciones de la sesión…", move |v, window, cx| {
+            Item::new(tr!("Seleccionar todo"), move |_, _, cx| {
+                c2.update(cx, |c, cx| c.seleccionar_todo(cx))
+            })
+            .icono("seleccion"),
+        );
+        v.push(
+            Item::new(tr!("Opciones de la sesión…"), move |v, window, cx| {
                 v.menu_sesion(&id, donde, window, cx)
             })
             .icono("opciones")
@@ -413,16 +420,22 @@ impl Ventana {
     fn menu_terminal(&self, id: &str, t: &Entity<Terminal>, donde: Point<Pixels>, cx: &App) -> Vec<Item> {
         let (t1, t2, t3, t4, id) = (t.clone(), t.clone(), t.clone(), t.clone(), id.to_string());
         vec![
-            Item::new("Copiar", move |_, _, cx| t1.update(cx, |t, cx| t.copiar(cx)))
+            Item::new(tr!("Copiar"), move |_, _, cx| t1.update(cx, |t, cx| t.copiar(cx)))
                 .icono("copiar")
                 .tecla("Ctrl+Shift+C")
                 .apagado(!t.read(cx).hay_seleccion()),
-            Item::new("Pegar", move |_, _, cx| t2.update(cx, |t, cx| t.pegar(cx)))
+            Item::new(tr!("Pegar"), move |_, _, cx| t2.update(cx, |t, cx| t.pegar(cx)))
                 .icono("pegar")
                 .tecla("Ctrl+Shift+V"),
-            Item::new("Seleccionar todo", move |_, _, cx| t3.update(cx, |t, cx| t.seleccionar_todo(cx))).icono("seleccion"),
-            Item::new("Borrar lo que quedó arriba", move |_, _, cx| t4.update(cx, |t, cx| t.olvidar(cx))).icono("borrar"),
-            Item::new("Opciones de la sesión…", move |v, window, cx| {
+            Item::new(tr!("Seleccionar todo"), move |_, _, cx| {
+                t3.update(cx, |t, cx| t.seleccionar_todo(cx))
+            })
+            .icono("seleccion"),
+            Item::new(tr!("Borrar lo que quedó arriba"), move |_, _, cx| {
+                t4.update(cx, |t, cx| t.olvidar(cx))
+            })
+            .icono("borrar"),
+            Item::new(tr!("Opciones de la sesión…"), move |v, window, cx| {
                 v.menu_sesion(&id, donde, window, cx)
             })
             .icono("opciones")
@@ -449,8 +462,8 @@ impl Ventana {
             Cosa::Web(u) => {
                 let (abre, copia) = (u.clone(), u.clone());
                 let mut items = vec![
-                    Item::new("Abrir en el navegador", move |v, _, cx| v.abrir_en("browser", &abre, cx)).icono("afuera"),
-                    Item::new("Copiar la URL", move |v, _, cx| v.copiar(&copia, cx)).icono("copiar"),
+                    Item::new(tr!("Abrir en el navegador"), move |v, _, cx| v.abrir_en("browser", &abre, cx)).icono("afuera"),
+                    Item::new(tr!("Copiar la URL"), move |v, _, cx| v.copiar(&copia, cx)).icono("copiar"),
                 ];
                 items.extend(resto);
                 return self.abrir_menu(u, items, donde, window, cx);
@@ -460,7 +473,7 @@ impl Ventana {
         // En el texto de un pull request ajeno no hay carpeta donde buscarlo.
         if id.is_empty() {
             let copia = ruta.clone();
-            let mut items = vec![Item::new("Copiar la ruta", move |v, _, cx| v.copiar(&copia, cx)).icono("copiar")];
+            let mut items = vec![Item::new(tr!("Copiar la ruta"), move |v, _, cx| v.copiar(&copia, cx)).icono("copiar")];
             items.extend(resto);
             return self.abrir_menu(ruta, items, donde, window, cx);
         }
@@ -486,9 +499,13 @@ impl Ventana {
             this.update_in(cx, |v, window, cx| {
                 let r = match r {
                     Ok(r) => r,
-                    Err(e) => return v.avisar(format!("No se pudo buscar el archivo: {e:#}"), cx),
+                    Err(e) => return v.avisar(trf!("No se pudo buscar el archivo: {e:#}", "Couldn't look for the file: {e:#}"), cx),
                 };
-                let renglon = if linea > 0 { format!(" (línea {linea})") } else { String::new() };
+                let renglon = if linea > 0 {
+                    trf!(" (línea {linea})", " (line {linea})")
+                } else {
+                    String::new()
+                };
                 let (titulo, mut items) = if r.candidates.is_empty() {
                     (vista(&r.path), v.items_archivo(&sesion, &r, linea))
                 } else {
@@ -496,7 +513,10 @@ impl Ventana {
                         .candidates
                         .iter()
                         .map(|c| Item::sub(vista(&c.path), v.items_archivo(&sesion, c, linea)));
-                    (format!("{} archivos se llaman {ruta}", r.candidates.len()), cada.collect())
+                    (
+                        trf!("{} archivos se llaman {ruta}", "{} files are named {ruta}", r.candidates.len()),
+                        cada.collect(),
+                    )
                 };
                 items.extend(resto);
                 v.abrir_menu(titulo + &renglon, items, donde, window, cx);
@@ -508,7 +528,7 @@ impl Ventana {
 
     pub fn copiar(&mut self, texto: &str, cx: &mut Context<Self>) {
         crate::portapapeles::copiar(texto, cx);
-        self.contar("Copiado", cx);
+        self.contar(tr!("Copiado"), cx);
     }
 
     pub(super) fn mover(&mut self, id: String, ws: String, cx: &mut Context<Self>) {
@@ -519,7 +539,7 @@ impl Ventana {
         let Some(s) = self.una(id) else { return };
         let ruta = format!("/api/sessions/{id}");
         let guardar = move |v: &mut Self, n: String, _: &mut Window, cx: &mut Context<Self>| v.pedir("PATCH", ruta, json!({"name": n}), cx);
-        self.pedir_nombre("Renombrar la sesión", &s.name, guardar, window, cx);
+        self.pedir_nombre(tr!("Renombrar la sesión"), &s.name, guardar, window, cx);
     }
 
     /// Con `sesion`, además la muda al que se crea.
@@ -539,13 +559,18 @@ impl Ventana {
             });
             cx.spawn(async move |this, cx| {
                 if let Err(e) = t.await {
-                    this.update(cx, |v, cx| v.avisar(format!("No se pudo crear el workspace: {e:#}"), cx))
-                        .ok();
+                    this.update(cx, |v, cx| {
+                        v.avisar(
+                            trf!("No se pudo crear el workspace: {e:#}", "Couldn't create the workspace: {e:#}"),
+                            cx,
+                        )
+                    })
+                    .ok();
                 }
             })
             .detach();
         };
-        self.pedir_nombre("Workspace nuevo", "", crear, window, cx);
+        self.pedir_nombre(tr!("Workspace nuevo"), "", crear, window, cx);
     }
 
     fn borrar_workspace(&mut self, w: &Workspace, window: &mut Window, cx: &mut Context<Self>) {
@@ -559,11 +584,11 @@ impl Ventana {
             .map(|x| x.name.clone())
             .unwrap_or_default();
         let texto = match n {
-            0 => "No tiene sesiones.".into(),
-            1 => format!("Su sesión pasa a «{otro}»."),
-            _ => format!("Sus {n} sesiones pasan a «{otro}»."),
+            0 => tr!("No tiene sesiones.").into(),
+            1 => trf!("Su sesión pasa a «{otro}».", "Its session moves to “{otro}”."),
+            _ => trf!("Sus {n} sesiones pasan a «{otro}».", "Its {n} sessions move to “{otro}”."),
         };
-        let d = cx.new(|cx| Dialogo::confirmar(format!("¿Borrar «{}»?", w.name), texto, "Borrar", cx));
+        let d = cx.new(|cx| Dialogo::confirmar(trf!("¿Borrar «{}»?", "Delete “{}”?", w.name), texto, tr!("Borrar"), cx));
         let ruta = format!("/api/workspaces/{}", w.id);
         self.preguntar(d, Box::new(move |v, _, _, _, cx| v.borrar(ruta, |_, _, _| {}, cx)), window, cx);
     }
@@ -580,7 +605,7 @@ impl Ventana {
             let r = t.await;
             this.update(cx, |v, cx| match r {
                 Ok(r) => despues(v, r, cx),
-                Err(e) => v.avisar(format!("No se pudo: {e:#}"), cx),
+                Err(e) => v.avisar(trf!("No se pudo: {e:#}", "That didn't work: {e:#}"), cx),
             })
             .ok();
         })
@@ -601,7 +626,7 @@ impl Ventana {
                     v.actualizar(e, cx);
                     v.estrenar(id, window, cx);
                 }
-                Err(e) => v.avisar(format!("No se pudo abrir la sesión: {e:#}"), cx),
+                Err(e) => v.avisar(trf!("No se pudo abrir la sesión: {e:#}", "Couldn't open the session: {e:#}"), cx),
             })
             .ok();
         })
@@ -620,7 +645,7 @@ impl Ventana {
             let r = t.await;
             this.update_in(cx, |v, window, cx| {
                 if let Err(e) = r {
-                    return v.avisar(format!("No se pudo: {e:#}"), cx);
+                    return v.avisar(trf!("No se pudo: {e:#}", "That didn't work: {e:#}"), cx);
                 }
                 v.abiertas.remove(&id);
                 v.chats.remove(&id);
@@ -639,8 +664,8 @@ impl Ventana {
         if s.state != "working" {
             return self.cambiar_proceso(&id, ruta, json!({}), window, cx);
         }
-        let texto = "Está trabajando: se corta lo que está haciendo y después retoma la conversación.";
-        let d = cx.new(|cx| Dialogo::confirmar(format!("¿Reiniciar «{}»?", s.name), texto, "Reiniciar", cx));
+        let texto = tr!("Está trabajando: se corta lo que está haciendo y después retoma la conversación.");
+        let d = cx.new(|cx| Dialogo::confirmar(trf!("¿Reiniciar «{}»?", "Restart “{}”?", s.name), texto, tr!("Reiniciar"), cx));
         let hacer = move |v: &mut Self, _: String, _: bool, window: &mut Window, cx: &mut Context<Self>| {
             v.cambiar_proceso(&id, ruta, json!({}), window, cx)
         };
@@ -657,7 +682,7 @@ impl Ventana {
             let r = t.await;
             this.update_in(cx, |v, window, cx| {
                 if let Err(e) = r {
-                    return v.avisar(format!("No se pudo cambiar: {e:#}"), cx);
+                    return v.avisar(trf!("No se pudo cambiar: {e:#}", "Couldn't change it: {e:#}"), cx);
                 }
                 // Se anota acá sin esperar el aviso del servidor: si no, por un instante se abriría lo que ya no va.
                 let mut e = v.estado.clone();
@@ -697,25 +722,26 @@ impl Ventana {
 
     fn confirmar_cierre(&mut self, s: &Sesion, p: Option<Pendiente>, window: &mut Window, cx: &mut Context<Self>) {
         let extra = p.as_ref().map(|p| Extra {
-            titulo: "Borrar también su worktree",
+            titulo: tr!("Borrar también su worktree"),
             detalle: if p.pending {
-                format!(
+                trf!(
                     "Se pierde lo que no está subido de {}: {}, {}",
+                    "Anything not pushed from {} is lost: {}, {}",
                     p.branch,
-                    cuantos(p.dirty, "archivo cambiado", "archivos cambiados"),
+                    cuantos(p.dirty, tr!("archivo cambiado"), tr!("archivos cambiados")),
                     cuantos(p.unpushed, "commit", "commits")
                 )
             } else {
-                format!("La rama {} no tiene nada pendiente", p.branch)
+                trf!("La rama {} no tiene nada pendiente", "Branch {} has nothing pending", p.branch)
             }
             .into(),
             alerta: p.pending,
         });
         let d = cx.new(|cx| {
             let d = Dialogo::confirmar(
-                format!("¿Cerrar «{}»?", s.name),
-                "Se corta lo que esté corriendo.",
-                "Cerrar la sesión",
+                trf!("¿Cerrar «{}»?", "Close “{}”?", s.name),
+                tr!("Se corta lo que esté corriendo."),
+                tr!("Cerrar la sesión"),
                 cx,
             );
             match extra {
@@ -769,19 +795,26 @@ impl Ventana {
                     }
                     if r["worktree"] == "kept" {
                         let motivo = r["error"].as_str().unwrap_or_default();
-                        v.avisar(format!("Se cerró la sesión pero el worktree quedó: {motivo}"), cx);
+                        v.avisar(
+                            trf!(
+                                "Se cerró la sesión pero el worktree quedó: {motivo}",
+                                "The session was closed but the worktree remains: {motivo}"
+                            ),
+                            cx,
+                        );
                     }
                     cx.notify();
                 }
                 // Un orquestador con cambios sin aplicar: el servidor pide que se confirme aparte.
-                Err(e) if !forzar && e.to_string().contains("sin aplicar") => {
-                    let d = cx.new(|cx| Dialogo::confirmar("¿Cerrar y descartar los cambios?", format!("{e:#}."), "Descartar", cx));
+                Err(e) if !forzar && ["sin aplicar", "unapplied"].iter().any(|x| e.to_string().contains(x)) => {
+                    let d =
+                        cx.new(|cx| Dialogo::confirmar(tr!("¿Cerrar y descartar los cambios?"), format!("{e:#}."), tr!("Descartar"), cx));
                     let hacer = move |v: &mut Self, _: String, _: bool, window: &mut Window, cx: &mut Context<Self>| {
                         v.borrar_sesion(&s, true, mas, window, cx)
                     };
                     v.preguntar(d, Box::new(hacer), window, cx);
                 }
-                Err(e) => v.avisar(format!("No se pudo cerrar: {e:#}"), cx),
+                Err(e) => v.avisar(trf!("No se pudo cerrar: {e:#}", "Couldn't close it: {e:#}"), cx),
             })
             .ok();
         })

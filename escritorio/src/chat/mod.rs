@@ -141,7 +141,7 @@ impl EventEmitter<Suceso> for Chat {}
 
 impl Chat {
     pub fn new(serv: Servidor, sesion: Sesion, cx: &mut Context<Self>) -> Self {
-        let editor = cx.new(|cx| Editor::new("Escribile a Claude…", cx));
+        let editor = cx.new(|cx| Editor::new(tr!("Escribile a Claude…"), cx));
         cx.subscribe(&editor, Self::del_editor).detach();
         let esfuerzo = cx.new(Deslizador::new);
         cx.observe(&esfuerzo, |c, _, cx| c.cambio_esfuerzo(cx)).detach();
@@ -301,7 +301,7 @@ impl Chat {
                         c.conexion = Conexion::Reconectando;
                         // Con la conversación a la vista alcanza con el aviso de que se está reconectando.
                         if c.estado.mensajes.is_empty() {
-                            c.error = Some(format!("No se pudo leer la conversación: {e:#}").into());
+                            c.error = Some(trf!("No se pudo leer la conversación: {e:#}", "Couldn't read the conversation: {e:#}").into());
                         }
                         cx.notify();
                         None
@@ -423,7 +423,8 @@ impl Chat {
         let t = cx.background_executor().spawn(async move { s.enviar("POST", &ruta, cuerpo) });
         cx.spawn(async move |this, cx| {
             if let Err(e) = t.await {
-                this.update(cx, |c, cx| c.fallo(format!("No se pudo: {e:#}"), cx)).ok();
+                this.update(cx, |c, cx| c.fallo(trf!("No se pudo: {e:#}", "That didn't work: {e:#}"), cx))
+                    .ok();
             }
         })
         .detach();
@@ -467,7 +468,7 @@ impl Chat {
                         ed.poner(if nuevo.is_empty() { texto } else { format!("{texto}\n{nuevo}") }, cx)
                     });
                     c.adjuntos.splice(0..0, van);
-                    c.fallo(format!("No se pudo mandar: {e:#}"), cx);
+                    c.fallo(trf!("No se pudo mandar: {e:#}", "Couldn't send it: {e:#}"), cx);
                 }
             })
             .ok();

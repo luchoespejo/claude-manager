@@ -35,10 +35,18 @@ impl Pc {
             (1..=tope).contains(&t.len()) && t.chars().all(|c| c.is_ascii_alphanumeric() || otras.contains(c))
         };
         if !todas(&self.ssh, 100, "._@:-") || !self.ssh.starts_with(|c: char| c.is_ascii_alphanumeric()) {
-            bail!("el destino SSH de {} no es válido", self.name);
+            bail!(trf!(
+                "el destino SSH de {} no es válido",
+                "the SSH destination of {} isn't valid",
+                self.name
+            ));
         }
         if !todas(&self.runtime, 300, "._/~+-") {
-            bail!("la carpeta de estado de {} no es válida", self.name);
+            bail!(trf!(
+                "la carpeta de estado de {} no es válida",
+                "the state folder of {} isn't valid",
+                self.name
+            ));
         }
         Ok(())
     }
@@ -72,12 +80,12 @@ impl Otra {
 /// La lista la guarda el servidor de esta máquina; se lee directo para que la ventana no lo necesite andando.
 fn buscar(nombre: &str) -> Result<Pc> {
     let archivo = sistema::configuracion()
-        .context("no encuentro la carpeta de configuración")?
+        .context(tr!("no encuentro la carpeta de configuración"))?
         .join("remotos.json");
-    let b = std::fs::read(&archivo).with_context(|| format!("no pude leer {}", archivo.display()))?;
+    let b = std::fs::read(&archivo).with_context(|| trf!("no pude leer {}", "couldn't read {}", archivo.display()))?;
     let pcs: Vec<Pc> = serde_json::from_slice(&b)?;
     let pc = pcs.into_iter().find(|p| p.name == nombre);
-    let pc = pc.with_context(|| format!("no hay ninguna PC llamada «{nombre}»"))?;
+    let pc = pc.with_context(|| trf!("no hay ninguna PC llamada «{nombre}»", "there's no PC called “{nombre}”"))?;
     pc.revisar()?;
     Ok(pc)
 }
@@ -161,9 +169,9 @@ fn tender(pc: &Pc, entrada: u16) -> Result<Lazo> {
         .args(["-L", &format!("127.0.0.1:{entrada}:127.0.0.1:{}", pc.port), "--", &pc.ssh, &orden])
         .stderr(Stdio::piped())
         .spawn()
-        .context("no pude usar ssh")?;
+        .context(tr!("no pude usar ssh"))?;
     let (Some(vida), Some(sale), Some(mut queja)) = (ssh.stdin.take(), ssh.stdout.take(), ssh.stderr.take()) else {
-        bail!("no pude hablar con ssh");
+        bail!(tr!("no pude hablar con ssh"));
     };
     let (tx, rx) = mpsc::channel();
     std::thread::spawn(move || {
@@ -193,7 +201,7 @@ fn tender(pc: &Pc, entrada: u16) -> Result<Lazo> {
             Err(mpsc::RecvTimeoutError::Timeout) => {
                 ssh.kill().ok();
                 ssh.wait().ok();
-                bail!("{} no contestó a tiempo", pc.name);
+                bail!(trf!("{} no contestó a tiempo", "{} didn't answer in time", pc.name));
             }
             Err(mpsc::RecvTimeoutError::Disconnected) => {
                 ssh.wait().ok();
@@ -201,11 +209,20 @@ fn tender(pc: &Pc, entrada: u16) -> Result<Lazo> {
                 let t = t
                     .lines()
                     .rfind(|l| !l.trim().is_empty())
-                    .unwrap_or("ssh terminó sin decir por qué")
+                    .unwrap_or(tr!("ssh terminó sin decir por qué"))
                     .trim();
                 match casa {
-                    Some(_) => bail!("entré a {}, pero no pude leer la clave en {}: {t}", pc.name, pc.runtime),
-                    None => bail!("no pude entrar a {} por SSH: {t}", pc.name),
+                    Some(_) => bail!(trf!(
+                        "entré a {}, pero no pude leer la clave en {}: {t}",
+                        "got into {}, but couldn't read the key in {}: {t}",
+                        pc.name,
+                        pc.runtime
+                    )),
+                    None => bail!(trf!(
+                        "no pude entrar a {} por SSH: {t}",
+                        "couldn't get into {} over SSH: {t}",
+                        pc.name
+                    )),
                 }
             }
         }
@@ -226,11 +243,11 @@ pub fn conectar(nombre: &str) -> Result<Conexion> {
     if pc.port == 0 {
         pc.port = 8790;
     }
-    let dir = sistema::estado().context("no encuentro dónde guardar el estado")?;
+    let dir = sistema::estado().context(tr!("no encuentro dónde guardar el estado"))?;
     std::fs::create_dir_all(&dir)?;
     let turno = File::create(dir.join(format!("remoto-{nombre}.lock")))?;
     if turno.try_lock().is_err() {
-        bail!("{nombre} ya tiene una ventana abierta");
+        bail!(trf!("{nombre} ya tiene una ventana abierta", "{nombre} already has an open window"));
     }
     let entrada = std::net::TcpListener::bind("127.0.0.1:0")?.local_addr()?.port();
     let mut lazo = tender(&pc, entrada)?;
@@ -238,10 +255,11 @@ pub fn conectar(nombre: &str) -> Result<Conexion> {
     if let Err(e) = serv.leer::<IgnoredAny>("/api/profiles") {
         lazo.ssh.kill().ok();
         lazo.ssh.wait().ok();
-        bail!(
+        bail!(trf!(
             "entré a {nombre}, pero ahí el Claude Manager no contesta en el puerto {}: {e:#}",
+            "got into {nombre}, but its Claude Manager isn't answering on port {}: {e:#}",
             pc.port
-        );
+        ));
     }
     let otra = Otra {
         nombre: pc.name.clone(),

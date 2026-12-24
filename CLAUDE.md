@@ -24,7 +24,9 @@ para el celular.
 - **Plataforma:** lo que depende del sistema va en archivos `_linux.go` / `_other.go` o se decide con `runtime.GOOS`. Un cambio
   que toque terminales, procesos, ventana o arranque automático tiene que decir qué sistemas contempla.
 - **Sin paso de compilación en la interfaz:** `internal/web/static/` es HTML y JS sueltos, sin bundlers ni frameworks.
-- Comentarios y textos de la interfaz en español. Los comentarios explican el porqué, no el qué.
+- Comentarios en español, y explican el porqué, no el qué.
+- **Todo texto que lea una persona va en español y en inglés.** Se escribe en español y lleva su inglés al lado o en el
+  catálogo de cada parte; los tests avisan si falta. Cómo se hace: «Los dos idiomas» en `docs/ARQUITECTURA.md`.
 
 ## Comandos
 

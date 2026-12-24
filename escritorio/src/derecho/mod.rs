@@ -241,15 +241,15 @@ impl Render for Derecho {
             }))
         };
         let vista = |v: AnyView| v.into_any_element();
-        let falta = || sin_nada("Ninguna sesión elegida", "Elegí una de la lista de la izquierda.", t).into_any_element();
+        let falta = || sin_nada(tr!("Ninguna sesión elegida"), tr!("Elegí una de la lista de la izquierda."), t).into_any_element();
         let cuerpo: AnyElement = match (self.pestana, &self.sesion) {
             (Pestana::Notas, _) => vista(self.notas.clone().into()),
             (Pestana::Tareas, _) => vista(self.tareas.clone().into()),
             (Pestana::Visor, _) => match &self.visor {
                 Some(v) => vista(v.clone().into()),
                 None => sin_nada(
-                    "Nada abierto",
-                    "Con clic derecho en un archivo, «Ver el archivo en el panel derecho» lo deja acá mientras seguís con la conversación.",
+                    tr!("Nada abierto"),
+                    tr!("Con clic derecho en un archivo, «Ver el archivo en el panel derecho» lo deja acá mientras seguís con la conversación."),
                     t,
                 )
                 .into_any_element(),
@@ -294,16 +294,16 @@ impl Render for Derecho {
                             .gap(med(10.))
                             .overflow_hidden()
                             .child(una("Git", Pestana::Git))
-                            .child(una("Archivos", Pestana::Archivos))
-                            .child(una("PRs del repo", Pestana::Prs))
-                            .child(una("Notas", Pestana::Notas))
-                            .child(una("Tareas", Pestana::Tareas))
-                            .child(una("Ficha", Pestana::Ficha))
-                            .child(una("Visor", Pestana::Visor)),
+                            .child(una(tr!("Archivos"), Pestana::Archivos))
+                            .child(una(tr!("PRs del repo"), Pestana::Prs))
+                            .child(una(tr!("Notas"), Pestana::Notas))
+                            .child(una(tr!("Tareas"), Pestana::Tareas))
+                            .child(una(tr!("Ficha"), Pestana::Ficha))
+                            .child(una(tr!("Visor"), Pestana::Visor)),
                     )
                     .child(
                         accion("d-ocultar", "cerrar", t.apagado, t)
-                            .tooltip(cartel("Ocultar el panel (Ctrl+Shift+E)"))
+                            .tooltip(cartel(tr!("Ocultar el panel (Ctrl+Shift+E)")))
                             .on_click(cx.listener(|_, _, _, cx| cx.emit(Pedir::new(|v, window, cx| v.alternar_derecho(window, cx))))),
                     ),
             )

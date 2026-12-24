@@ -88,7 +88,12 @@ fn agrupar(todos: &[Destino], solo: Option<Clase>, busca: &str) -> Vec<Grupo> {
             resto = van.len().saturating_sub(POCOS);
             van.truncate(POCOS);
         }
-        Grupo { titulo, clase, van, resto }
+        Grupo {
+            titulo: tr!(titulo),
+            clase,
+            van,
+            resto,
+        }
     };
     CLASES
         .iter()
@@ -111,7 +116,7 @@ impl EventEmitter<Pedir> for Saltar {}
 impl Saltar {
     /// `desde` es la fila elegida al abrir.
     fn new(todos: Vec<Destino>, desde: usize, cx: &mut Context<Self>) -> Self {
-        let buscador = cx.new(|cx| Campo::new("Una sesión, una carpeta, una rama, una tarjeta…", cx));
+        let buscador = cx.new(|cx| Campo::new(tr!("Una sesión, una carpeta, una rama, una tarjeta…"), cx));
         cx.subscribe(&buscador, |s: &mut Self, _, _: &Cambio, cx| s.rehacer(cx)).detach();
         let grupos = agrupar(&todos, None, "");
         Self {
@@ -273,7 +278,7 @@ impl Saltar {
                         .text_color(t.apagado)
                         .cursor_pointer()
                         .hover(move |d| d.text_color(acento))
-                        .child(format!("Ver {} más", g.resto))
+                        .child(trf!("Ver {} más", "See {} more", g.resto))
                         .on_click(cx.listener(move |s, _, _, cx| s.filtrar(Some(clase), cx)))
                         .into_any_element(),
                 );
@@ -282,11 +287,14 @@ impl Saltar {
         if filas.is_empty() {
             let que = self.buscador.read(cx).texto().trim().to_string();
             let detalle = if que.is_empty() {
-                "Todavía no hay nada de esto.".into()
+                tr!("Todavía no hay nada de esto.").into()
             } else {
-                format!("No hay nada con «{que}». Probá con el nombre del repo, de la rama o la clave de la tarjeta.")
+                trf!(
+                    "No hay nada con «{que}». Probá con el nombre del repo, de la rama o la clave de la tarjeta.",
+                    "Nothing matches “{que}”. Try the name of the repo or branch, or the issue key."
+                )
             };
-            filas.push(sin_nada("Nada coincide", detalle, t).into_any_element());
+            filas.push(sin_nada(tr!("Nada coincide"), detalle, t).into_any_element());
         }
         filas
     }
@@ -295,7 +303,7 @@ impl Saltar {
 impl Render for Saltar {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let t = cx.global::<Tema>();
-        let filtros = [(None, "Todo")].into_iter().chain(CLASES.map(|c| (Some(c.0), c.2)));
+        let filtros = [(None, tr!("Todo"))].into_iter().chain(CLASES.map(|c| (Some(c.0), tr!(c.2))));
         let filtros = filtros.map(|(c, n)| segmento(n, n, 0, self.solo == c, t).on_click(cx.listener(move |s, _, _, cx| s.filtrar(c, cx))));
         let arriba = div()
             .flex()
@@ -335,7 +343,9 @@ impl Render for Saltar {
             .border_color(t.linea)
             .text_size(med(12.))
             .text_color(t.apagado)
-            .child("Flechas: moverse · Enter: ir · Ctrl+Enter: ver al lado · Tab: cambiar el filtro · Esc: cerrar");
+            .child(tr!(
+                "Flechas: moverse · Enter: ir · Ctrl+Enter: ver al lado · Tab: cambiar el filtro · Esc: cerrar"
+            ));
         div()
             .occlude()
             .w(med(720.))
@@ -365,7 +375,11 @@ fn movida(s: &Sesion) -> i64 {
 }
 
 fn cuantas(n: usize) -> String {
-    if n == 1 { "1 sesión".into() } else { format!("{n} sesiones") }
+    if n == 1 {
+        tr!("1 sesión").into()
+    } else {
+        trf!("{n} sesiones", "{n} sessions")
+    }
 }
 
 fn unir<'a>(partes: impl IntoIterator<Item = &'a str>) -> String {
@@ -483,7 +497,7 @@ impl Ventana {
         };
         let mut v = vec![
             lugar(
-                "Nueva sesión".into(),
+                tr!("Nueva sesión").into(),
                 "Ctrl+Shift+N",
                 "mas",
                 t.apagado,
@@ -498,7 +512,7 @@ impl Ventana {
             ),
         ];
         v.push(lugar(
-            "Varias sesiones a la vista".into(),
+            tr!("Varias sesiones a la vista").into(),
             "Ctrl+Shift+G",
             "grilla",
             t.apagado,
@@ -511,14 +525,14 @@ impl Ventana {
         }));
         let panel = |p: Panel| -> Ir { Rc::new(move |v, window, cx| v.abrir_panel(p, window, cx)) };
         v.push(lugar(
-            "Consumo de las cuentas".into(),
+            tr!("Consumo de las cuentas").into(),
             "",
             "reloj",
             t.apagado,
             panel(Panel::Consumo),
         ));
         v.push(lugar(
-            "Memoria de las sesiones".into(),
+            tr!("Memoria de las sesiones").into(),
             "",
             "chip",
             t.apagado,
@@ -526,7 +540,7 @@ impl Ventana {
         ));
         v.extend(ajustes::secciones().map(|(s, nombre, ic)| {
             let ir: Ir = Rc::new(move |v, window, cx| v.ver_ajustes_en(s, window, cx));
-            lugar(nombre.into(), "Ajustes", ic, t.apagado, ir)
+            lugar(nombre.into(), tr!("Ajustes"), ic, t.apagado, ir)
         }));
         v
     }

@@ -5,6 +5,8 @@ library;
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'idioma.dart';
+
 /// Un revisor de la PC: nombre, skill y cuenta sugerida. El rol (el prompt) se queda en la PC: el servidor arma el mensaje.
 class RevisorPr {
   const RevisorPr({required this.nombre, this.skill = '', this.cuenta = ''});
@@ -164,24 +166,36 @@ class PedidoRevision {
 ({String? bloqueo, List<String> avisos}) chequeoMerge(Pr p) {
   if (p.borrador) {
     return (
-      bloqueo: 'Es un borrador: pasalo a listo en GitHub antes de mergear.',
+      bloqueo: tr(
+        'Es un borrador: pasalo a listo en GitHub antes de mergear.',
+        'It\'s a draft: mark it as ready on GitHub before merging.',
+      ),
       avisos: const [],
     );
   }
   if (p.mergeable == 'conflicts') {
     return (
-      bloqueo: 'Tiene conflictos con ${p.base}: hay que resolverlos antes.',
+      bloqueo: tr(
+        'Tiene conflictos con ${p.base}: hay que resolverlos antes.',
+        'It has conflicts with ${p.base}: resolve them first.',
+      ),
       avisos: const [],
     );
   }
   return (
     bloqueo: null,
     avisos: [
-      if (p.checks == 'failure') 'Hay checks que fallan.',
-      if (p.checks == 'pending') 'Hay checks que todavía corren.',
-      if (p.revision != 'approved') 'Todavía no tiene una aprobación.',
+      if (p.checks == 'failure')
+        tr('Hay checks que fallan.', 'Some checks are failing.'),
+      if (p.checks == 'pending')
+        tr('Hay checks que todavía corren.', 'Some checks are still running.'),
+      if (p.revision != 'approved')
+        tr('Todavía no tiene una aprobación.', 'It hasn\'t been approved yet.'),
       if (p.mergeable == 'unknown')
-        'GitHub todavía está calculando si se puede mergear.',
+        tr(
+          'GitHub todavía está calculando si se puede mergear.',
+          'GitHub is still working out whether it can be merged.',
+        ),
     ],
   );
 }

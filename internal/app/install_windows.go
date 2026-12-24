@@ -53,26 +53,26 @@ func autostartCommand(exe string, port int) string { return service.AutostartCom
 func installCmd(port int) int {
 	exe := service.SelfPath()
 	if portUp(port) {
-		fmt.Fprintf(os.Stderr, "El puerto %d ya está ocupado por otra instancia. Cerrala (claude-manager.exe -desinstalar, o el Administrador de tareas) y volvé a instalar.\n", port)
+		fmt.Fprint(os.Stderr, aviso("El puerto %d ya está ocupado por otra instancia. Cerrala (claude-manager.exe -desinstalar, o el Administrador de tareas) y volvé a instalar.\n", port))
 		return 1
 	}
 	link := startMenuLink()
 	os.MkdirAll(filepath.Dir(link), 0o755)
 	if out, err := exec.Command("powershell", "-NoProfile", "-NonInteractive", "-Command", shortcutScript(link, exe, port)).CombinedOutput(); err != nil {
-		fmt.Fprintf(os.Stderr, "no pude crear el acceso directo: %v\n%s\n", err, strings.TrimSpace(string(out)))
+		fmt.Fprint(os.Stderr, aviso("no pude crear el acceso directo: %v\n%s\n", err, strings.TrimSpace(string(out))))
 		return 1
 	}
 	k, _, err := registry.CreateKey(registry.CURRENT_USER, runKeyPath, registry.SET_VALUE)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "no pude registrar el inicio automático:", err)
+		fmt.Fprintln(os.Stderr, aviso("no pude registrar el inicio automático:"), err)
 		return 1
 	}
 	defer k.Close()
 	if err := k.SetStringValue(runValue, autostartCommand(exe, port)); err != nil {
-		fmt.Fprintln(os.Stderr, "no pude registrar el inicio automático:", err)
+		fmt.Fprintln(os.Stderr, aviso("no pude registrar el inicio automático:"), err)
 		return 1
 	}
-	fmt.Printf("Listo.\n  Menú Inicio:  Claude Manager (%s)\n  Arranca solo al iniciar sesión (solo el servidor; la ventana se abre desde el menú Inicio).\n  Estado: %s\n", link, runtimeFor(port))
+	fmt.Print(aviso("Listo.\n  Menú Inicio:  Claude Manager (%s)\n  Arranca solo al iniciar sesión (solo el servidor; la ventana se abre desde el menú Inicio).\n  Estado: %s\n", link, runtimeFor(port)))
 	return 0
 }
 
@@ -86,7 +86,7 @@ func uninstallCmd() int {
 	exe := service.SelfPath()
 	closeNativa()
 	exec.Command("taskkill", "/F", "/T", "/IM", filepath.Base(exe), "/FI", fmt.Sprintf("PID ne %d", os.Getpid())).Run()
-	fmt.Println("Acceso directo, inicio automático y servidor quitados. El estado (.runtime-*) y los logins de las cuentas no se tocaron.")
+	fmt.Println(aviso("Acceso directo, inicio automático y servidor quitados. El estado (.runtime-*) y los logins de las cuentas no se tocaron."))
 	return 0
 }
 
@@ -113,12 +113,12 @@ func openCmd(port int) int {
 		// (y no DETACHED_PROCESS) tiene una consola oculta que heredan sus hijos; sin consola, cada git o powershell abriría una ventana negra.
 		cmd.SysProcAttr = &syscall.SysProcAttr{CreationFlags: createNoWindow | createNewProcessGroup, HideWindow: true}
 		if err := cmd.Start(); err != nil {
-			fmt.Fprintln(os.Stderr, "no pude arrancar el servidor:", err)
+			fmt.Fprintln(os.Stderr, aviso("no pude arrancar el servidor:"), err)
 			return 1
 		}
 		go cmd.Wait()
 		if !waitPort(port, 15*time.Second) {
-			fmt.Fprintln(os.Stderr, "Claude Manager no levantó.")
+			fmt.Fprintln(os.Stderr, aviso("Claude Manager no levantó."))
 			return 1
 		}
 	}

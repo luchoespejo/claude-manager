@@ -31,13 +31,17 @@ impl Servidor {
         let dir = match runtime {
             Some(d) => d,
             None => buscar_runtime(puerto).with_context(|| {
-                format!("No encontré un Claude Manager corriendo en el puerto {puerto}. Abrilo o indicá su carpeta con --runtime.")
+                trf!(
+                    "No encontré un Claude Manager corriendo en el puerto {puerto}. Abrilo o indicá su carpeta con --runtime.",
+                    "No Claude Manager found running on port {puerto}. Open it or give its folder with --runtime."
+                )
             })?,
         };
-        let clave = std::fs::read_to_string(dir.join("token")).with_context(|| format!("No pude leer la clave en {}", dir.display()))?;
+        let clave = std::fs::read_to_string(dir.join("token"))
+            .with_context(|| trf!("No pude leer la clave en {}", "Couldn't read the key in {}", dir.display()))?;
         let clave = clave.trim();
         if clave.is_empty() {
-            bail!("La clave de {} está vacía", dir.display());
+            bail!(trf!("La clave de {} está vacía", "The key in {} is empty", dir.display()));
         }
         Ok(Self::con_clave(puerto, puerto, clave))
     }
@@ -87,6 +91,7 @@ impl Servidor {
             .query_pairs(parametros.iter().copied())
             .header("Host", self.host())
             .header("Cookie", self.cookie())
+            .header("Cm-Idioma", crate::idioma::codigo())
             .call()?;
         // Una conversación larga pasa los 10 MB que ureq pone de tope. El servidor es de esta máquina: no hace falta cuidarse de él.
         Ok(revisar(r)?.body_mut().with_config().limit(TOPE).read_json()?)
@@ -100,6 +105,7 @@ impl Servidor {
             .query_pairs(parametros.iter().copied())
             .header("Host", self.host())
             .header("Cookie", self.cookie())
+            .header("Cm-Idioma", crate::idioma::codigo())
             .call()?;
         Ok(revisar(r)?.body_mut().with_config().limit(TOPE).read_to_vec()?)
     }
@@ -111,6 +117,7 @@ impl Servidor {
             .post(self.url(ruta))
             .header("Host", self.host())
             .header("Cookie", self.cookie())
+            .header("Cm-Idioma", crate::idioma::codigo())
             .header("Origin", self.origen())
             .header("Content-Type", tipo)
             .send(bytes)?;
@@ -134,6 +141,7 @@ impl Servidor {
             .delete(self.url(ruta))
             .header("Host", self.host())
             .header("Cookie", self.cookie())
+            .header("Cm-Idioma", crate::idioma::codigo())
             .header("Origin", self.origen())
             .call()?;
         let texto = revisar(r)?.body_mut().read_to_string()?;
@@ -151,6 +159,7 @@ impl Servidor {
         let r = pedido
             .header("Host", self.host())
             .header("Cookie", self.cookie())
+            .header("Cm-Idioma", crate::idioma::codigo())
             .header("Origin", self.origen())
             .send_json(cuerpo)?;
         revisar(r)
@@ -183,7 +192,7 @@ fn revisar(mut r: Response<Body>) -> Result<Response<Body>> {
     }
     let motivo = r.body_mut().read_to_string().unwrap_or_default();
     match motivo.trim() {
-        "" => bail!("el servidor contestó {}", r.status()),
+        "" => bail!(trf!("el servidor contestó {}", "the server answered {}", r.status())),
         m => bail!("{m}"),
     }
 }
@@ -457,6 +466,7 @@ pub struct Ajustes {
     pub cursor_style: String,
     pub cursor_blink: bool,
     pub ui_zoom: u32,
+    pub lang: String, // «es», «en», o nada para seguir al sistema
     pub default_cwd: String,
     pub alerts: Alertas,
 }
@@ -504,6 +514,7 @@ impl Ajustes {
                 ("cursorStyle", json!(a.cursor_style)),
                 ("cursorBlink", json!(a.cursor_blink)),
                 ("uiZoom", json!(a.ui_zoom)),
+                ("lang", json!(a.lang)),
             ]
         };
         let distintos = campos(self).into_iter().zip(campos(antes)).filter(|(n, a)| n != a);
@@ -526,6 +537,7 @@ impl Default for Ajustes {
             cursor_style: "block".into(),
             cursor_blink: true,
             ui_zoom: 100,
+            lang: String::new(),
             default_cwd: String::new(),
             alerts: Alertas::default(),
         }

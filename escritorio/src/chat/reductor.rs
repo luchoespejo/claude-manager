@@ -242,11 +242,12 @@ impl Mensaje {
             "This session is being continued from a previous conversation",
         ];
         if compactado.iter().any(|p| t.starts_with(p)) {
-            Some("Contexto compactado")
+            Some(tr!("Contexto compactado"))
         } else if t.starts_with("[Request interrupted by user") {
-            Some("Se cortó el turno")
+            Some(tr!("Se cortó el turno"))
         } else {
-            t.starts_with("<task-notification>").then_some("Aviso de tarea en segundo plano")
+            t.starts_with("<task-notification>")
+                .then_some(tr!("Aviso de tarea en segundo plano"))
         }
     }
 }
@@ -270,17 +271,17 @@ pub fn resumen(mensajes: &[Mensaje], ms: Option<u64>) -> String {
     let cuantos = |n: usize, uno: &str, varios: &str| (n > 0).then(|| format!("{n} {}", if n == 1 { uno } else { varios }));
     let duro = ms.map(|ms| {
         if ms < 60_000 {
-            format!("trabajó {} s", ((ms + 500) / 1000).max(1))
+            trf!("trabajó {} s", "worked {} s", ((ms + 500) / 1000).max(1))
         } else {
-            format!("trabajó {} min", (ms + 30_000) / 60_000)
+            trf!("trabajó {} min", "worked {} min", (ms + 30_000) / 60_000)
         }
     });
-    let edito = cuantos(archivos.len(), "archivo", "archivos").map(|t| format!("editó {t}"));
+    let edito = cuantos(archivos.len(), tr!("archivo", "file"), tr!("archivos", "files")).map(|t| trf!("editó {t}", "edited {t}"));
     let partes = [
         duro,
         edito,
-        cuantos(comandos, "comando", "comandos"),
-        cuantos(lecturas, "lectura", "lecturas"),
+        cuantos(comandos, tr!("comando", "command"), tr!("comandos", "commands")),
+        cuantos(lecturas, tr!("lectura"), tr!("lecturas")),
     ];
     partes.into_iter().flatten().collect::<Vec<_>>().join(" · ")
 }

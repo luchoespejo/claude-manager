@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api.dart';
 import '../controlador.dart';
+import '../idioma.dart';
 import '../prs.dart';
 import '../textos.dart';
 import '../theme.dart';
@@ -134,7 +135,7 @@ class _PanelPrsState extends State<PanelPrs> {
     if (cambio == true && mounted) unawaited(_cargar(refrescar: true));
   }
 
-  static const _rotulos = {
+  static Map<FiltroPr, String> get _rotulos => {
     FiltroPr.revisar: T.prsRevisar,
     FiltroPr.asignados: T.prsAsignados,
     FiltroPr.mios: T.prsMios,
@@ -405,9 +406,9 @@ class FilaPr extends StatelessWidget {
                     spacing: 6,
                     runSpacing: 4,
                     children: [
-                      if (pr.borrador) const Etiqueta(T.prsBorrador),
+                      if (pr.borrador) Etiqueta(T.prsBorrador),
                       if (pr.mergeable == 'conflicts')
-                        const Etiqueta(T.prsConflictos),
+                        Etiqueta(T.prsConflictos),
                       Text(
                         '+${pr.adiciones} −${pr.borrados}',
                         style: tt.bodySmall,
@@ -439,19 +440,19 @@ class IconoChecks extends StatelessWidget {
       Icons.check_circle_outline,
       size: 18,
       color: C.ok,
-      semanticLabel: 'checks ok',
+      semanticLabel: tr('checks ok', 'checks passing'),
     ),
     'failure' => Icon(
       Icons.cancel_outlined,
       size: 18,
       color: C.bad,
-      semanticLabel: 'checks fallan',
+      semanticLabel: tr('checks fallan', 'checks failing'),
     ),
     'pending' => Icon(
       Icons.schedule,
       size: 18,
       color: C.warn,
-      semanticLabel: 'checks corriendo',
+      semanticLabel: tr('checks corriendo', 'checks running'),
     ),
     _ => const SizedBox(width: 18),
   };
@@ -468,19 +469,19 @@ class IconoRevision extends StatelessWidget {
       Icons.thumb_up_alt_outlined,
       size: 18,
       color: C.ok,
-      semanticLabel: 'aprobado',
+      semanticLabel: tr('aprobado', 'approved'),
     ),
     'changes' => Icon(
       Icons.edit_note,
       size: 18,
       color: C.bad,
-      semanticLabel: 'piden cambios',
+      semanticLabel: tr('piden cambios', 'changes requested'),
     ),
     'required' => Icon(
       Icons.rate_review_outlined,
       size: 18,
       color: C.mute,
-      semanticLabel: 'falta revisión',
+      semanticLabel: tr('falta revisión', 'review required'),
     ),
     _ => const SizedBox(width: 18),
   };

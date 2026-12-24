@@ -322,7 +322,7 @@ class _NuevaSesionState extends State<NuevaSesion> {
       );
       if (mounted) setState(() => _abriendo = false);
     } catch (_) {
-      mensajes.showSnackBar(const SnackBar(content: Text(T.noSePudoAbrir)));
+      mensajes.showSnackBar(SnackBar(content: Text(T.noSePudoAbrir)));
       if (mounted) setState(() => _abriendo = false);
     }
   }
@@ -361,7 +361,7 @@ class _NuevaSesionState extends State<NuevaSesion> {
       );
       if (mounted) setState(() => _abriendo = false);
     } catch (_) {
-      mensajes.showSnackBar(const SnackBar(content: Text(T.noSePudoAbrir)));
+      mensajes.showSnackBar(SnackBar(content: Text(T.noSePudoAbrir)));
       if (mounted) setState(() => _abriendo = false);
     }
   }
@@ -452,17 +452,14 @@ class _NuevaSesionState extends State<NuevaSesion> {
   List<Widget> _modeloSeccion(TextTheme tt) {
     final c = _catalogo;
     if (_modelosFallaron) {
-      return [const Rotulo(T.modelo), Text(T.sinModelos, style: tt.bodySmall)];
+      return [Rotulo(T.modelo), Text(T.sinModelos, style: tt.bodySmall)];
     }
     if (c == null) {
-      return [
-        const Rotulo(T.modelo),
-        Text(T.cargandoModelos, style: tt.bodySmall),
-      ];
+      return [Rotulo(T.modelo), Text(T.cargandoModelos, style: tt.bodySmall)];
     }
     final elegido = c.efectivo(_modelo);
     return [
-      const Rotulo(T.modelo),
+      Rotulo(T.modelo),
       CampoElegible(
         clave: const Key('campo-modelo'),
         titulo: _modelo.isEmpty
@@ -488,7 +485,7 @@ class _NuevaSesionState extends State<NuevaSesion> {
     final porDefecto = _esfuerzo.isEmpty;
     final i = niveles.indexOf(_esfuerzo).clamp(0, niveles.length - 1);
     return [
-      const Rotulo(T.pensamiento),
+      Rotulo(T.pensamiento),
       SwitchListTile(
         key: const Key('pensamiento-defecto'),
         contentPadding: EdgeInsets.zero,
@@ -539,10 +536,10 @@ class _NuevaSesionState extends State<NuevaSesion> {
   }
 
   List<Widget> _arranqueSeccion(TextTheme tt) => [
-    const Rotulo(T.arranque),
+    Rotulo(T.arranque),
     Segmentos<String>(
       valor: _arranque,
-      opciones: const {
+      opciones: {
         '': T.arranqueCompleto,
         'lean': T.arranqueLiviano,
         'diagnostic': T.arranqueDiagnostico,
@@ -632,21 +629,21 @@ class _NuevaSesionState extends State<NuevaSesion> {
                         key: const Key('retomar-chat'),
                         onPressed: _abriendo ? null : _retomar,
                         icon: const Icon(Icons.history),
-                        label: const Text(T.retomarChat),
+                        label: Text(T.retomarChat),
                       ),
-                      const Rotulo(T.tipo),
+                      Rotulo(T.tipo),
                       Segmentos<String>(
                         valor: _tipo,
-                        opciones: const {
+                        opciones: {
                           'claude': T.tipoClaude,
                           'shell': T.tipoShell,
                         },
                         alElegir: (v) => setState(() => _tipo = v),
                       ),
                     ],
-                    const Rotulo(T.cuenta),
+                    Rotulo(T.cuenta),
                     _cuentaCampo(),
-                    const Rotulo(T.carpeta),
+                    Rotulo(T.carpeta),
                     CampoElegible(
                       clave: const Key('campo-carpeta'),
                       titulo: _carpeta.isEmpty
@@ -700,7 +697,7 @@ class _NuevaSesionState extends State<NuevaSesion> {
                               onPressed: _abriendo
                                   ? null
                                   : () => _retomar(carpeta: _carpeta),
-                              child: const Text(T.retomarEsta),
+                              child: Text(T.retomarEsta),
                             ),
                           ],
                         ),
@@ -709,7 +706,7 @@ class _NuevaSesionState extends State<NuevaSesion> {
                       SwitchListTile(
                         key: const Key('worktree-nuevo'),
                         contentPadding: EdgeInsets.zero,
-                        title: const Text(T.worktreeCrear),
+                        title: Text(T.worktreeCrear),
                         subtitle: Text(
                           T.worktreeCrearDetalle,
                           style: tt.bodySmall,
@@ -725,7 +722,7 @@ class _NuevaSesionState extends State<NuevaSesion> {
                       const SizedBox(height: 10),
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
-                        title: const Text(T.pantallaCompleta),
+                        title: Text(T.pantallaCompleta),
                         subtitle: Text(
                           T.pantallaCompletaDetalle,
                           style: tt.bodySmall,
@@ -735,7 +732,7 @@ class _NuevaSesionState extends State<NuevaSesion> {
                       ),
                     ],
                     if (_workspaces.length > 1) ...[
-                      const Rotulo(T.workspace),
+                      Rotulo(T.workspace),
                       CampoElegible(
                         clave: const Key('campo-workspace'),
                         titulo: ws?.nombre ?? T.elegiWorkspace,
@@ -743,7 +740,7 @@ class _NuevaSesionState extends State<NuevaSesion> {
                         alTocar: _abriendo ? null : _elegirWorkspace,
                       ),
                     ],
-                    const Rotulo(T.nombre),
+                    Rotulo(T.nombre),
                     TextField(
                       controller: _nombre,
                       textCapitalization: TextCapitalization.sentences,
@@ -766,7 +763,7 @@ class _NuevaSesionState extends State<NuevaSesion> {
                     Expanded(
                       child: OutlinedButton(
                         onPressed: _abriendo ? null : _salir,
-                        child: const Text(T.cancelar),
+                        child: Text(T.cancelar),
                       ),
                     ),
                     const SizedBox(width: 10),

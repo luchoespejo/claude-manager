@@ -136,7 +136,7 @@ class _HojaRetomarState extends State<_HojaRetomar> {
                 children: [
                   ChoiceChip(
                     key: const Key('filtro-todas'),
-                    label: const Text(T.todasLasCuentas),
+                    label: Text(T.todasLasCuentas),
                     selected: _filtro.isEmpty,
                     onSelected: (_) => _elegirFiltro(''),
                   ),
@@ -195,7 +195,7 @@ class _HojaRetomarState extends State<_HojaRetomar> {
                     TextButton(
                       key: const Key('chats-ver-mas'),
                       onPressed: () => _cargar(),
-                      child: const Text(T.verMas),
+                      child: Text(T.verMas),
                     ),
                 ],
               ),

@@ -275,7 +275,7 @@ pub fn titulos(primero: &'static str, columnas: &[&Columna], t: &Tema) -> Div {
         .text_size(med(12.))
         .text_color(t.apagado)
         .child(div().flex_1().min_w_0().child(primero))
-        .children(columnas.iter().map(|c| celda(c.ancho).child(c.titulo)))
+        .children(columnas.iter().map(|c| celda(c.ancho).child(tr!(c.titulo))))
 }
 
 /// Una aclaración sobre lo que no se ve.

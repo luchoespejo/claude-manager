@@ -51,7 +51,7 @@ impl Libreta {
 
 impl Notas {
     pub fn new(serv: Servidor, cx: &mut Context<Self>) -> Self {
-        let editor = cx.new(|cx| Editor::new("Notas libres del workspace. Se guardan solas.", cx).de_renglones(None));
+        let editor = cx.new(|cx| Editor::new(tr!("Notas libres del workspace. Se guardan solas."), cx).de_renglones(None));
         cx.subscribe(&editor, |n: &mut Self, _, e: &Suceso, cx| {
             if matches!(e, Suceso::Cambio) {
                 n.libreta.pendiente = true;
@@ -116,7 +116,10 @@ impl Notas {
                     n.sin_guardar.insert(ws, copia);
                 }
                 cx.emit(Pedir::new(move |v, _, cx| {
-                    v.avisar(format!("No se pudieron guardar las notas: {e:#}"), cx)
+                    v.avisar(
+                        trf!("No se pudieron guardar las notas: {e:#}", "Couldn't save the notes: {e:#}"),
+                        cx,
+                    )
                 }));
             })
             .ok();

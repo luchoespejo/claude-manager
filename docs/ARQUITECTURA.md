@@ -133,6 +133,22 @@ El servidor la busca al lado suyo (`claude-manager-nativa`), después en el `PAT
 - **Chat del celular:** `/ws/chat` lee en vivo el `.jsonl` de la conversación que Claude escribe en disco.
 - **Estado liviano:** el celular pide `/api/state?lite=1`, sin los workers del orquestador.
 
+## Los dos idiomas
+
+Los textos se escriben en español en el código y llevan su inglés. La regla es la misma en todos lados: sin elegir nada, español si el
+sistema está en español e inglés en cualquier otro caso. Lo que escribe la persona, y lo que viene de git, Jira o GitHub, no se traduce.
+
+| Parte | Cómo se escribe | Dónde está el inglés | Qué avisa si falta |
+|---|---|---|---|
+| Ventana | `tr!("texto")`, o `trf!("{} de {}", "{} of {}", …)` si lleva datos | `escritorio/recursos/en.json` | `cargo test` |
+| Servidor | Normal: el error se arma en español | `internal/idioma/en.json`, con `%s` donde va un dato | `go test ./internal/idioma` |
+| Celular | `tr('texto', 'text')`, casi todo en `lib/textos.dart` | Al lado | No compila |
+
+El servidor traduce al salir, no al armar el mensaje: la ventana y el celular mandan la cabecera `Cm-Idioma: en` y el paquete `idioma` pasa
+al inglés los errores y las notas de la respuesta. Así los registros quedan siempre igual y quien escribe un error no piensa en idiomas. No
+se usa `Accept-Language` porque el navegador la manda solo, y la interfaz anterior está únicamente en español. Tampoco están en inglés el
+orquestador ni las herramientas MCP, que las lee Claude.
+
 ## Qué se guarda y dónde
 
 El estado de una instancia vive en `.runtime-<puerto>/`, junto al servidor: `token`, `state.json` (workspaces, sesiones y tareas, con escritura atómica),

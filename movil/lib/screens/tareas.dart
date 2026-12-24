@@ -46,7 +46,7 @@ class _PestanaTareasState extends State<PestanaTareas> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text(T.tareaNoSePudo)));
+            .showSnackBar(SnackBar(content: Text(T.tareaNoSePudo)));
       }
       return false;
     }
@@ -87,7 +87,7 @@ class _PestanaTareasState extends State<PestanaTareas> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: const Text(T.tareaBorrada),
+          content: Text(T.tareaBorrada),
           action: SnackBarAction(
             label: T.deshacer,
             onPressed: () => _recrear(t),
@@ -135,7 +135,7 @@ class _PestanaTareasState extends State<PestanaTareas> {
                     maxLength: 200,
                     textInputAction: TextInputAction.done,
                     onSubmitted: (_) => _agregar(),
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       hintText: T.tareaHint,
                       counterText: '',
                     ),
@@ -270,7 +270,7 @@ class _PedirTextoState extends State<_PedirTexto> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text(T.tareaEditar),
+    title: Text(T.tareaEditar),
     content: TextField(
       key: const Key('tarea-editar'),
       controller: _c,
@@ -282,11 +282,11 @@ class _PedirTextoState extends State<_PedirTexto> {
     actions: [
       TextButton(
         onPressed: () => Navigator.of(context).pop(),
-        child: const Text(T.cancelar),
+        child: Text(T.cancelar),
       ),
       TextButton(
         onPressed: () => Navigator.of(context).pop(_c.text),
-        child: const Text(T.guardar),
+        child: Text(T.guardar),
       ),
     ],
   );

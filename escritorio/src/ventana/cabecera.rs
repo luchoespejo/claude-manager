@@ -27,7 +27,7 @@ fn contexto_usado(s: &Sesion, t: &Tema) -> Option<Stateful<Div>> {
                     .child(barra(c, tinta, t).w(med(44.)))
                     .child(div().w(med(32.)).child(format!("{c:.0}%")))
             }))
-            .tooltip(cartel("Modelo y cuánto del contexto lleva usado la conversación"))
+            .tooltip(cartel(tr!("Modelo y cuánto del contexto lleva usado la conversación")))
     })
 }
 
@@ -45,14 +45,18 @@ fn acciones_de(s: &Sesion, cx: &Context<Ventana>) -> Div {
         .items_center()
         .gap_1()
         .child(
-            boton("b-chats", "reloj", "Conversaciones de esta carpeta")
+            boton("b-chats", "reloj", tr!("Conversaciones de esta carpeta"))
                 .on_click(cx.listener(move |v, _, window, cx| v.retomar_en(&c_chat, window, cx))),
         )
-        .child(boton("b-code", "vscode", "Abrir en VS Code").on_click(cx.listener(move |v, _, _, cx| v.abrir_en("vscode", &c_code, cx))))
-        .child(boton("b-dir", "carpeta", "Abrir la carpeta").on_click(cx.listener(move |v, _, _, cx| v.abrir_en("folder", &c_dir, cx))))
+        .child(
+            boton("b-code", "vscode", tr!("Abrir en VS Code")).on_click(cx.listener(move |v, _, _, cx| v.abrir_en("vscode", &c_code, cx))),
+        )
+        .child(
+            boton("b-dir", "carpeta", tr!("Abrir la carpeta")).on_click(cx.listener(move |v, _, _, cx| v.abrir_en("folder", &c_dir, cx))),
+        )
         .child(raya())
         .child(
-            boton("b-bif", "bifurcar", "Bifurcar: sigue la conversación en otra sesión").map(|d| {
+            boton("b-bif", "bifurcar", tr!("Bifurcar: sigue la conversación en otra sesión")).map(|d| {
                 if sin_charla {
                     d.opacity(0.35).cursor_default()
                 } else {
@@ -61,7 +65,7 @@ fn acciones_de(s: &Sesion, cx: &Context<Ventana>) -> Div {
             }),
         )
         .child(
-            boton("b-rei", "reiniciar", "Reiniciar (retoma la conversación)")
+            boton("b-rei", "reiniciar", tr!("Reiniciar (retoma la conversación)"))
                 .on_click(cx.listener(move |v, _, window, cx| v.reiniciar(&i_rei, window, cx))),
         )
 }
@@ -104,14 +108,14 @@ impl Ventana {
             .border_color(t.linea)
             .child(
                 accion("b-panel", "panel", t.apagado, t)
-                    .tooltip(cartel("Mostrar u ocultar la lista (Ctrl+Shift+B)"))
+                    .tooltip(cartel(tr!("Mostrar u ocultar la lista (Ctrl+Shift+B)")))
                     .on_click(cx.listener(|v, _, _, cx| v.alternar_panel(cx))),
             )
             .children(self.de_que_pc(t))
             .child(lista)
             .child(
                 accion("b-mas", "mas", t.apagado, t)
-                    .tooltip(cartel("Nueva sesión en este workspace"))
+                    .tooltip(cartel(tr!("Nueva sesión en este workspace")))
                     .on_click(cx.listener(move |v, _, window, cx| v.abrir_nueva(ws.clone(), window, cx))),
             )
             .child(div().flex_1())
@@ -121,7 +125,7 @@ impl Ventana {
                 accion("b-lateral", "lateral", t.apagado, t)
                     .when(self.con_derecho(window), |d| d.bg(t.elegido))
                     .when(!self.en_sesion(), |d| d.opacity(0.35).cursor_default())
-                    .tooltip(cartel("Git, archivos, notas y tareas (Ctrl+Shift+E)"))
+                    .tooltip(cartel(tr!("Git, archivos, notas y tareas (Ctrl+Shift+E)")))
                     .on_click(cx.listener(|v, _, window, cx| v.alternar_derecho(window, cx))),
             )
     }
@@ -160,7 +164,7 @@ impl Ventana {
                 accion("x", "cerrar", t.apagado, t)
                     .size(med(20.))
                     .when(!elegida, |d| d.opacity(0.).group_hover(grupo, |d| d.opacity(1.)))
-                    .tooltip(cartel("Cerrar la sesión"))
+                    .tooltip(cartel(tr!("Cerrar la sesión")))
                     .on_click(cx.listener(move |v, _, window, cx| {
                         cx.stop_propagation();
                         v.cerrar_sesion(&x, window, cx);
@@ -191,7 +195,7 @@ impl Ventana {
         let (i_nom, ruta) = (s.id.clone(), s.cwd.clone());
         let git = s.git.as_ref().filter(|_| medio).map(|g| {
             let rama = if g.branch.is_empty() {
-                "sin rama".to_string()
+                tr!("sin rama").to_string()
             } else {
                 g.branch.clone()
             };
@@ -225,7 +229,7 @@ impl Ventana {
             .children(self.cuenta(s, t))
             .when(s.skip_permissions, |d| {
                 let e = div().id("h-escudo").flex_none().child(icono("escudo", t.aviso).size(med(15.)));
-                d.child(e.tooltip(cartel("Permiso total: claude no pregunta antes de actuar")))
+                d.child(e.tooltip(cartel(tr!("Permiso total: claude no pregunta antes de actuar"))))
             })
             .children(s.jira.as_ref().filter(|_| medio).map(|j| {
                 let (cuenta, clave, tinta) = (j.account.clone(), j.key.clone(), t.texto);
@@ -234,7 +238,7 @@ impl Ventana {
                     .flex_none()
                     .cursor_pointer()
                     .hover(move |d| d.text_color(tinta))
-                    .tooltip(cartel("Ver la tarjeta de Jira"))
+                    .tooltip(cartel(tr!("Ver la tarjeta de Jira")))
                     .on_click(cx.listener(move |v, _, window, cx| {
                         let x = Tarjeta {
                             key: clave.clone(),
@@ -256,10 +260,10 @@ impl Ventana {
                         })
                         .cursor_pointer()
                         .hover(|d| d.text_color(t.texto))
-                        .tooltip(cartel("Copiar la ruta"))
+                        .tooltip(cartel(tr!("Copiar la ruta")))
                         .on_click(cx.listener(move |v, _, _, cx| {
                             crate::portapapeles::copiar(ruta.clone(), cx);
-                            v.contar("Ruta copiada", cx);
+                            v.contar(tr!("Ruta copiada"), cx);
                         })),
                 )
             })
@@ -276,19 +280,19 @@ impl Ventana {
 
         let contexto = amplio.then(|| contexto_usado(s, t)).flatten();
         let datos = self.datos_sesion(s, medio, amplio, cx);
-        let abajo = boton("b-abajo", "terminal", "Terminal en esta carpeta (Ctrl+Shift+J)")
+        let abajo = boton("b-abajo", "terminal", tr!("Terminal en esta carpeta (Ctrl+Shift+J)"))
             .when(con_abajo, |d| d.bg(t.elegido))
             .on_click(cx.listener(|v, _, window, cx| v.alternar_abajo(window, cx)));
         // En el chat el micrófono está en la caja donde se escribe.
         let dictar = (!s.en_chat()).then(|| {
-            boton("b-dictar", "microfono", "Dictar en esta sesión (Ctrl+Shift+M)")
+            boton("b-dictar", "microfono", tr!("Dictar en esta sesión (Ctrl+Shift+M)"))
                 .when(self.dictando(), |d| d.bg(t.elegido))
                 .on_click(cx.listener(|v, _, window, cx| v.alternar_dictado(window, cx)))
         });
         let foco = boton(
             "b-solo",
             if self.solo { "desfoco" } else { "foco" },
-            "Modo foco: solo esta sesión (Ctrl+Shift+F)",
+            tr!("Modo foco: solo esta sesión (Ctrl+Shift+F)"),
         )
         .when(self.solo, |d| d.bg(t.elegido))
         .on_click(cx.listener(|v, _, _, cx| {
@@ -321,11 +325,11 @@ impl Ventana {
                     .child(foco)
                     .children(otros)
                     .child(
-                        boton("b-cer", "cerrar", "Cerrar la sesión")
+                        boton("b-cer", "cerrar", tr!("Cerrar la sesión"))
                             .on_click(cx.listener(move |v, _, window, cx| v.cerrar_sesion(&i_cer, window, cx))),
                     )
                     .child(
-                        boton("b-pts", "puntos", "Más opciones").on_click(
+                        boton("b-pts", "puntos", tr!("Más opciones")).on_click(
                             cx.listener(move |v, e: &gpui::ClickEvent, window, cx| v.menu_sesion(&i_pts, e.position(), window, cx)),
                         ),
                     ),
@@ -342,9 +346,9 @@ impl Ventana {
         let en_chat = s.en_chat();
         let cambia = s.kind == "claude" && s.state != "working";
         let motivo = match (s.kind.as_str(), cambia) {
-            ("claude", true) => "La misma conversación, como terminal o como chat",
-            ("claude", false) => "Se puede cambiar cuando Claude termine",
-            _ => "Esta sesión es solo una terminal",
+            ("claude", true) => tr!("La misma conversación, como terminal o como chat"),
+            ("claude", false) => tr!("Se puede cambiar cuando Claude termine"),
+            _ => tr!("Esta sesión es solo una terminal"),
         };
         let uno = |texto: &'static str, modo: &'static str, activo: bool| {
             let id = s.id.clone();
@@ -397,17 +401,17 @@ impl Ventana {
             .child(dato("terminal", corta(&s.cwd), t).flex_1().min_w_0())
             .child(
                 accion("a-fuera", "afuera", t.apagado, t)
-                    .tooltip(cartel("Abrir en tu terminal, en otra ventana"))
+                    .tooltip(cartel(tr!("Abrir en tu terminal, en otra ventana")))
                     .on_click(cx.listener(move |v, _, _, cx| v.abrir_terminal(carpeta.clone(), cx))),
             )
             .child(
                 accion("a-ocultar", "abajo", t.apagado, t)
-                    .tooltip(cartel("Ocultar: lo que corre sigue (Ctrl+Shift+J)"))
+                    .tooltip(cartel(tr!("Ocultar: lo que corre sigue (Ctrl+Shift+J)")))
                     .on_click(cx.listener(|v, _, window, cx| v.alternar_abajo(window, cx))),
             )
             .child(
                 accion("a-terminar", "cerrar", t.apagado, t)
-                    .tooltip(cartel("Terminar esta terminal"))
+                    .tooltip(cartel(tr!("Terminar esta terminal")))
                     .on_click(cx.listener(|v, _, window, cx| {
                         if let Some(id) = v.elegida.clone() {
                             v.terminar_abajo(&id, window, cx);

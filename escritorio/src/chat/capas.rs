@@ -87,23 +87,23 @@ const MODOS: [Modo; 4] = [
 
 fn categoria(n: &str) -> &str {
     match n {
-        "System prompt" => "Prompt de sistema",
-        "System tools" => "Herramientas",
-        "MCP server instructions" => "Instrucciones de MCP",
-        "MCP tools" | "MCP tools (deferred)" => "Herramientas MCP",
-        "Custom agents" => "Agentes",
-        "Memory files" => "Memoria (CLAUDE.md)",
-        "Messages" => "Mensajes",
-        "Autocompact buffer" => "Reserva para compactar",
-        "Free space" => "Libre",
-        "System tools (deferred)" => "Herramientas del sistema",
+        "System prompt" => tr!("Prompt de sistema"),
+        "System tools" => tr!("Herramientas"),
+        "MCP server instructions" => tr!("Instrucciones de MCP"),
+        "MCP tools" | "MCP tools (deferred)" => tr!("Herramientas MCP"),
+        "Custom agents" => tr!("Agentes"),
+        "Memory files" => tr!("Memoria (CLAUDE.md)"),
+        "Messages" => tr!("Mensajes"),
+        "Autocompact buffer" => tr!("Reserva para compactar"),
+        "Free space" => tr!("Libre"),
+        "System tools (deferred)" => tr!("Herramientas del sistema"),
         otro => otro,
     }
 }
 
 /// 1234567 → 1,2M; 45600 → 45,6k.
 fn miles(n: u64) -> String {
-    let con = |v: f64, letra: &str| format!("{v:.1}{letra}").replace(&format!(".0{letra}"), letra).replace('.', ",");
+    let con = |v: f64, letra: &str| format!("{}{letra}", crate::idioma::decimal(v, usize::from((v * 10.).round() % 10. != 0.)));
     match n {
         1_000_000.. => con(n as f64 / 1e6, "M"),
         1000.. => con(n as f64 / 1e3, "k"),
@@ -205,7 +205,7 @@ impl Chat {
                     volver(c);
                     c.nota = None;
                     c.poner_esfuerzos(cx);
-                    c.fallo(format!("No se pudo cambiar: {e:#}"), cx);
+                    c.fallo(trf!("No se pudo cambiar: {e:#}", "Couldn't change it: {e:#}"), cx);
                 })
                 .ok();
             }
@@ -248,7 +248,7 @@ impl Chat {
             cx.background_executor().timer(Duration::from_millis(600)).await;
             this.update(cx, |c, cx| {
                 let antes = std::mem::replace(&mut c.sesion.effort, nuevo.clone());
-                let aviso = "El esfuerzo nuevo se aplica desde el próximo mensaje: Claude arranca de nuevo con la misma conversación.";
+                let aviso = tr!("El esfuerzo nuevo se aplica desde el próximo mensaje: Claude arranca de nuevo con la misma conversación.");
                 c.nota = Some(aviso.into());
                 c.ajustar(json!({"effort": nuevo}), move |c| c.sesion.effort = antes, cx);
             })
@@ -317,7 +317,7 @@ impl Chat {
             "" => usado.or(self.catalogo.de_la_cuenta().map(Into::into)),
             m => Some(self.catalogo.nombre(m).unwrap_or(m).to_string()),
         };
-        let modelo = modelo.unwrap_or("Modelo de la cuenta".into());
+        let modelo = modelo.unwrap_or(tr!("Modelo de la cuenta").into());
         match self.sesion.effort.as_str() {
             "" => modelo,
             e => format!("{modelo} · {}", nombre_nivel(e)),
@@ -337,10 +337,10 @@ impl Chat {
             d.child(deferred(capa).priority(2))
         });
         let ayuda = match c {
-            Capa::Permisos => "Qué puede hacer Claude sin preguntar",
-            Capa::Modelo => "Modelo y pensamiento",
-            Capa::Contexto => "Cuánto del contexto ocupa la conversación",
-            Capa::Lectura => "Tamaño del texto y ancho",
+            Capa::Permisos => tr!("Qué puede hacer Claude sin preguntar"),
+            Capa::Modelo => tr!("Modelo y pensamiento"),
+            Capa::Contexto => tr!("Cuánto del contexto ocupa la conversación"),
+            Capa::Lectura => tr!("Tamaño del texto y ancho"),
         };
         let t = cx.global::<Tema>();
         let encima = t.encima;
@@ -430,7 +430,7 @@ impl Chat {
         let filas = MODOS
             .iter()
             .enumerate()
-            .map(|(i, m)| self.opcion(i, m.icono, m.nombre.into(), m.detalle.into(), m.valor == vigente, cx));
+            .map(|(i, m)| self.opcion(i, m.icono, tr!(m.nombre).into(), tr!(m.detalle).into(), m.valor == vigente, cx));
         div().w(med(500.)).children(filas)
     }
 
@@ -450,9 +450,9 @@ impl Chat {
         let t = cx.global::<Tema>();
         let e = self.catalogo.esfuerzos(&self.sesion.model);
         let actual = match (e.regulable, self.esfuerzo.read(cx).valor()) {
-            (false, _) => "Este modelo no lo regula".to_string(),
-            (_, "") if !e.base.is_empty() => format!("Por defecto ({})", e.base),
-            (_, "") => "Por defecto".into(),
+            (false, _) => tr!("Este modelo no lo regula").to_string(),
+            (_, "") if !e.base.is_empty() => trf!("Por defecto ({})", "Default ({})", e.base),
+            (_, "") => tr!("Por defecto").into(),
             (_, v) => nombre_nivel(v),
         };
         let esfuerzo = div()
@@ -465,16 +465,16 @@ impl Chat {
                 div()
                     .flex()
                     .justify_between()
-                    .child(div().text_color(t.apagado).child("Pensamiento"))
+                    .child(div().text_color(t.apagado).child(tr!("Pensamiento")))
                     .child(actual),
             )
             .child(self.esfuerzo.clone());
         let libre = !self.trabajando();
         // El renglón del aviso está siempre: que aparezca al empezar un turno movería todo lo de arriba.
         let aviso = if libre {
-            "Cambiar el pensamiento reinicia a Claude con la misma conversación."
+            tr!("Cambiar el pensamiento reinicia a Claude con la misma conversación.")
         } else {
-            "Se puede cambiar cuando Claude termine el turno."
+            tr!("Se puede cambiar cuando Claude termine el turno.")
         };
         div()
             .w(med(460.))
@@ -514,18 +514,18 @@ impl Chat {
                 div()
                     .flex()
                     .justify_between()
-                    .child("Contexto")
-                    .child(format!("{} de {}", miles(total), miles(tope))),
+                    .child(tr!("Contexto"))
+                    .child(trf!("{} de {}", "{} of {}", miles(total), miles(tope))),
             )
             .child(piezas::barra(pct, piezas::nivel(pct, t), t))
             .children(self.sin_contexto.clone().map(nota))
-            .when(espera, |d| d.child(nota("Calculando el detalle…".into())))
+            .when(espera, |d| d.child(nota(tr!("Calculando el detalle…").into())))
             .children(cuentan.iter().map(|c| {
                 let por = c.tokens as f32 * 100. / tope.max(1) as f32;
-                fila(&c.name, format!("{por:.1}%").replace('.', ","))
+                fila(&c.name, format!("{}%", crate::idioma::decimal(por.into(), 1)))
             }))
             .when(!difieren.is_empty(), |d| {
-                d.child(nota("Se cargan cuando hacen falta: no cuentan en el total.".into()))
+                d.child(nota(tr!("Se cargan cuando hacen falta: no cuentan en el total.").into()))
                     .children(difieren.iter().map(|c| fila(&c.name, miles(c.tokens))))
             })
     }
@@ -535,7 +535,7 @@ impl Chat {
         let l = *cx.global::<Lectura>();
         let rotulo = |s: &'static str| div().text_color(t.apagado).child(s);
         let anchos = Lectura::ANCHOS.map(|(nombre, ancho)| {
-            piezas::segmento(nombre, nombre, 0, l.ancho == ancho, t)
+            piezas::segmento(nombre, tr!(nombre), 0, l.ancho == ancho, t)
                 .on_click(cx.listener(move |_, _, _, cx| cx.emit(Suceso::Lectura(Lectura { ancho, ..l }))))
         });
         div()
@@ -548,11 +548,11 @@ impl Chat {
                 div()
                     .flex()
                     .justify_between()
-                    .child(rotulo("Tamaño del texto"))
-                    .child(div().text_size(med(12.)).text_color(t.apagado).child("Ctrl + y Ctrl −")),
+                    .child(rotulo(tr!("Tamaño del texto")))
+                    .child(div().text_size(med(12.)).text_color(t.apagado).child(tr!("Ctrl + y Ctrl −"))),
             )
             .child(self.letra.clone())
-            .child(rotulo("Ancho de la columna"))
+            .child(rotulo(tr!("Ancho de la columna")))
             .child(div().flex().h(med(30.)).p(med(2.)).rounded_md().bg(t.encima).children(anchos))
     }
 

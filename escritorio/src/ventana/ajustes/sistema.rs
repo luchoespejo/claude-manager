@@ -37,28 +37,37 @@ impl Ventana {
         let t = cx.global::<Tema>();
         let c = &self.pantalla.claude;
         let (detalle, nueva) = match &c.version {
-            _ if c.actualiza => ("Actualizando… puede tardar un minuto.".to_string(), None),
-            None => ("Consultando la versión…".into(), None),
+            _ if c.actualiza => (tr!("Actualizando… puede tardar un minuto.").to_string(), None),
+            None => (tr!("Consultando la versión…").into(), None),
             Some(Err(e)) => (e.clone(), None),
             Some(Ok(v)) => {
                 let tiene = if v.installed.is_empty() {
-                    "No se pudo saber qué versión hay.".into()
+                    tr!("No se pudo saber qué versión hay.").into()
                 } else {
-                    format!("Versión {}.", v.installed)
+                    trf!("Versión {}.", "Version {}.", v.installed)
                 };
                 match (v.can_update, v.latest.is_empty()) {
-                    (false, _) => (format!("{tiene} Se actualiza con el mismo instalador que usaste."), None),
-                    (true, true) => (format!("{tiene} Es la última."), None),
-                    (true, false) => (format!("{tiene} Hay una nueva: {}.", v.latest), Some(v.clone())),
+                    (false, _) => (
+                        trf!(
+                            "{tiene} Se actualiza con el mismo instalador que usaste.",
+                            "{tiene} Update it with the same installer you used."
+                        ),
+                        None,
+                    ),
+                    (true, true) => (trf!("{tiene} Es la última.", "{tiene} It's the latest."), None),
+                    (true, false) => (
+                        trf!("{tiene} Hay una nueva: {}.", "{tiene} There's a new one: {}.", v.latest),
+                        Some(v.clone()),
+                    ),
                 }
             }
         };
         let actualizar = nueva.map(|n| {
-            chico("si-claude", "Actualizar…", t).on_click(cx.listener(move |v, _, window, cx| v.confirmar_claude(&n, window, cx)))
+            chico("si-claude", tr!("Actualizar…"), t).on_click(cx.listener(move |v, _, window, cx| v.confirmar_claude(&n, window, cx)))
         });
         let arranque = Llave {
-            titulo: "Arrancar con la PC",
-            detalle: "El servidor queda listo al iniciar tu sesión, y las terminales se reabren solas.".into(),
+            titulo: tr!("Arrancar con la PC"),
+            detalle: tr!("El servidor queda listo al iniciar tu sesión, y las terminales se reabren solas.").into(),
             si: self.pantalla.arranque,
             activa: true,
             color: t.acento,
@@ -73,17 +82,18 @@ impl Ventana {
                 cx,
             );
         });
-        let reiniciar = chico("si-reiniciar", "Reiniciar…", t).on_click(cx.listener(|v, _, window, cx| v.confirmar_reinicio(window, cx)));
+        let reiniciar =
+            chico("si-reiniciar", tr!("Reiniciar…"), t).on_click(cx.listener(|v, _, window, cx| v.confirmar_reinicio(window, cx)));
         div()
             .flex()
             .flex_col()
             .px_5()
             .child(ajuste("Claude Code", detalle, div().children(actualizar), t))
-            .child(subtitulo("Servidor"))
+            .child(subtitulo(tr!("Servidor")))
             .child(llave(arranque, &self.pantalla.focos[ARRANQUE], window, t, cambiar))
             .child(ajuste(
-                "Reiniciar el servidor",
-                "Sirve para que tome una versión nueva. Las terminales se cierran y se reabren, y cada Claude retoma su conversación.",
+                tr!("Reiniciar el servidor"),
+                tr!("Sirve para que tome una versión nueva. Las terminales se cierran y se reabren, y cada Claude retoma su conversación."),
                 reiniciar,
                 t,
             ))
@@ -95,19 +105,31 @@ impl Ventana {
         let ocupada = |s: &&Sesion| s.alive && ["working", "attention"].contains(&s.state.as_str());
         let v: Vec<String> = self.estado.sessions.iter().filter(ocupada).map(Sesion::titulo).collect();
         match v.as_slice() {
-            [] => "Ninguna sesión está trabajando ahora.".into(),
-            [una] => format!("«{una}» está en medio de algo y se interrumpe."),
-            v => format!("{} sesiones están en medio de algo y se interrumpen: {}.", v.len(), v.join(", ")),
+            [] => tr!("Ninguna sesión está trabajando ahora.").into(),
+            [una] => trf!(
+                "«{una}» está en medio de algo y se interrumpe.",
+                "“{una}” is in the middle of something and will be interrupted."
+            ),
+            v => trf!(
+                "{} sesiones están en medio de algo y se interrumpen: {}.",
+                "{} sessions are in the middle of something and will be interrupted: {}.",
+                v.len(),
+                v.join(", ")
+            ),
         }
     }
 
     fn confirmar_reinicio(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let texto = format!("Se cierran todas las terminales y se reabren solas. {}", self.ocupadas());
-        let d = cx.new(|cx| Dialogo::confirmar("¿Reiniciar el servidor?", texto, "Reiniciar", cx));
+        let texto = trf!(
+            "Se cierran todas las terminales y se reabren solas. {}",
+            "All terminals close and reopen on their own. {}",
+            self.ocupadas()
+        );
+        let d = cx.new(|cx| Dialogo::confirmar(tr!("¿Reiniciar el servidor?"), texto, tr!("Reiniciar"), cx));
         let hacer = |v: &mut Self, _: String, _: bool, _: &mut Window, cx: &mut Context<Self>| {
             v.hacer(
                 |s| s.enviar("POST", "/api/restart", json!({})).map(|_| Value::Null),
-                |v, _, cx| v.contar("Reiniciando: la ventana se conecta sola", cx),
+                |v, _, cx| v.contar(tr!("Reiniciando: la ventana se conecta sola"), cx),
                 cx,
             );
         };
@@ -119,14 +141,15 @@ impl Ventana {
             let es = |s: &&Sesion| s.kind == "claude" && s.alive;
             v.estado.sessions.iter().filter(es).map(|s| s.id.clone()).collect()
         };
-        let texto = format!(
+        let texto = trf!(
             "De la {} a la {}. Las sesiones de Claude abiertas ({}) se cierran y se reabren para usarla, cada una en su conversación. {}",
+            "From {} to {}. Open Claude sessions ({}) close and reopen to use it, each in its own conversation. {}",
             n.installed,
             n.latest,
             abiertas(self).len(),
             self.ocupadas()
         );
-        let d = cx.new(|cx| Dialogo::confirmar("¿Actualizar Claude Code?", texto, "Actualizar", cx));
+        let d = cx.new(|cx| Dialogo::confirmar(tr!("¿Actualizar Claude Code?"), texto, tr!("Actualizar"), cx));
         let hacer = move |v: &mut Self, _: String, _: bool, _: &mut Window, cx: &mut Context<Self>| {
             v.pantalla.claude.actualiza = true;
             cx.notify();
@@ -141,12 +164,25 @@ impl Ventana {
                 this.update(cx, |v, cx| {
                     v.pantalla.claude.actualiza = false;
                     match r {
-                        Ok((n, 0)) => v.decir(format!("Claude Code quedó en la versión {}", n.installed), cx),
-                        Ok((_, k)) => v.avisar(
-                            format!("Claude Code se actualizó, pero {k} sesiones no se reabrieron: reinicialas a mano."),
+                        Ok((n, 0)) => v.decir(
+                            trf!(
+                                "Claude Code quedó en la versión {}",
+                                "Claude Code is now on version {}",
+                                n.installed
+                            ),
                             cx,
                         ),
-                        Err(e) => v.avisar(format!("No se pudo actualizar Claude Code: {e:#}"), cx),
+                        Ok((_, k)) => v.avisar(
+                            trf!(
+                                "Claude Code se actualizó, pero {k} sesiones no se reabrieron: reinicialas a mano.",
+                                "Claude Code was updated, but {k} sessions didn't reopen: restart them by hand."
+                            ),
+                            cx,
+                        ),
+                        Err(e) => v.avisar(
+                            trf!("No se pudo actualizar Claude Code: {e:#}", "Couldn't update Claude Code: {e:#}"),
+                            cx,
+                        ),
                     }
                     v.leer_claude(cx);
                 })

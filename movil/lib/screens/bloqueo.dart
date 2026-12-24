@@ -81,7 +81,7 @@ class _BloqueoState extends State<Bloqueo> with WidgetsBindingObserver {
               const SizedBox(height: 12),
               Text(T.bloqueada, style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: 16),
-              FilledButton(onPressed: _pedir, child: const Text(T.desbloquear)),
+              FilledButton(onPressed: _pedir, child: Text(T.desbloquear)),
             ],
           ),
         ),

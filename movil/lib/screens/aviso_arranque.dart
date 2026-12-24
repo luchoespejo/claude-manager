@@ -116,7 +116,7 @@ class _AvisoArranqueState extends State<AvisoArranque> {
                   child: OutlinedButton(
                     key: const Key('confianza-no'),
                     onPressed: _enviando ? null : () => _contestar(false),
-                    child: const Text(T.noConfiar),
+                    child: Text(T.noConfiar),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -125,7 +125,7 @@ class _AvisoArranqueState extends State<AvisoArranque> {
                   child: FilledButton(
                     key: const Key('confianza-si'),
                     onPressed: _enviando ? null : () => _contestar(true),
-                    child: const Text(T.confiar),
+                    child: Text(T.confiar),
                   ),
                 ),
               ],

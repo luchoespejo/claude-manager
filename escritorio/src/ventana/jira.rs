@@ -82,11 +82,11 @@ impl Ventana {
         let Some(n) = nuevas.first().cloned() else { return };
         let texto = match nuevas.len() {
             1 => format!("{}\n{}", n.texto(), n.summary),
-            2 => format!("{}, y otra novedad en Jira", n.texto()),
-            c => format!("{}, y otras {} novedades en Jira", n.texto(), c - 1),
+            2 => trf!("{}, y otra novedad en Jira", "{}, and one more Jira update", n.texto()),
+            c => trf!("{}, y otras {} novedades en Jira", "{}, and {} more Jira updates", n.texto(), c - 1),
         };
         let ver: Accion = Rc::new(move |v, window, cx| v.ver_novedad(&n, window, cx));
-        self.mostrar_aviso(texto.into(), false, Some(("Ver", ver)), cx);
+        self.mostrar_aviso(texto.into(), false, Some((tr!("Ver"), ver)), cx);
     }
 
     /// Abre el formulario de sesión con la tarjeta cargada. El detalle se pide en el momento: la rama y el primer mensaje los arma el servidor.
@@ -98,7 +98,7 @@ impl Ventana {
             let r = t.await;
             this.update_in(cx, |v, window, cx| match r {
                 Ok(d) => v.encargar_tarjeta(cuenta, d, window, cx),
-                Err(e) => v.avisar(format!("No se pudo leer la tarjeta: {e:#}"), cx),
+                Err(e) => v.avisar(trf!("No se pudo leer la tarjeta: {e:#}", "Couldn't read the issue: {e:#}"), cx),
             })
             .ok();
         })
@@ -110,7 +110,7 @@ impl Ventana {
         let proyecto = x.key.split('-').next().unwrap_or_default();
         let recordar = format!("jira:{cuenta}:{proyecto}");
         let e = Encargo {
-            titulo: format!("Trabajar {} con Claude", x.key),
+            titulo: trf!("Trabajar {} con Claude", "Work on {} with Claude", x.key),
             ruta: "/api/jira/open".into(),
             carpeta: self.acomodo.carpetas.get(&recordar).cloned().unwrap_or_default(),
             clave: recordar,
@@ -153,18 +153,22 @@ impl Ventana {
             Item::new(texto, move |v, window, cx| v.elegir_tarjeta(&id, window, cx)).apagado(sin_cuentas)
         };
         let Some(j) = &s.jira else {
-            return elegir("Vincular una tarjeta…").icono("tarjeta");
+            return elegir(tr!("Vincular una tarjeta…")).icono("tarjeta");
         };
         let (cuenta, clave, id) = (j.account.clone(), j.key.clone(), s.id.clone());
-        let ver = Item::new("Ver en Jira", move |v, window, cx| {
+        let ver = Item::new(tr!("Ver en Jira"), move |v, window, cx| {
             let x = Tarjeta {
                 key: clave.clone(),
                 ..Default::default()
             };
             v.ver_tarjeta(&cuenta, x, window, cx);
         });
-        let soltar = Item::new("Desvincular", move |v, _, cx| v.vincular(&id, None, cx)).raya();
-        Item::sub(format!("Tarjeta {}", j.key), vec![ver, elegir("Cambiar por otra…"), soltar]).icono("tarjeta")
+        let soltar = Item::new(tr!("Desvincular", "Unlink"), move |v, _, cx| v.vincular(&id, None, cx)).raya();
+        Item::sub(
+            trf!("Tarjeta {}", "Issue {}", j.key),
+            vec![ver, elegir(tr!("Cambiar por otra…")), soltar],
+        )
+        .icono("tarjeta")
     }
 
     // ---------------------------------------------------------------- escribir en Jira: siempre se ve qué cambia antes de mandarlo
@@ -180,8 +184,13 @@ impl Ventana {
         let ruta = format!("/api/jira/accounts/{cuenta}/issues/{}", x.key);
         let de = format!("{ruta}/transitions");
         let vacio = match a {
-            Some(a) => format!("Jira no permite pasar {} de «{}» a «{a}».", x.key, x.status),
-            None => "Jira no ofrece cambios de estado para esta tarjeta.".into(),
+            Some(a) => trf!(
+                "Jira no permite pasar {} de «{}» a «{a}».",
+                "Jira doesn't allow moving {} from “{}” to “{a}”.",
+                x.key,
+                x.status
+            ),
+            None => tr!("Jira no ofrece cambios de estado para esta tarjeta.").into(),
         };
         let (con_destino, a) = (a.is_some(), a.map(String::from));
         let traer = move |s: &Servidor, _: &str| {
@@ -203,15 +212,15 @@ impl Ventana {
             cuenta,
             x,
             Escritura {
-                titulo: format!("Cambiar el estado de {}", x.key),
-                texto: "Esto cambia la tarjeta en Jira, a tu nombre. No se puede deshacer desde acá.",
-                ahora: ("Estado actual", x.status.clone()),
-                rotulo: "Pasar a",
-                boton: "Cambiar en Jira",
-                falta: "Elegí a qué estado pasa.",
+                titulo: trf!("Cambiar el estado de {}", "Change the status of {}", x.key),
+                texto: tr!("Esto cambia la tarjeta en Jira, a tu nombre. No se puede deshacer desde acá."),
+                ahora: (tr!("Estado actual"), x.status.clone()),
+                rotulo: tr!("Pasar a"),
+                boton: tr!("Cambiar en Jira"),
+                falta: tr!("Elegí a qué estado pasa."),
                 ruta: format!("{ruta}/transition"),
                 campo: "transition",
-                hecho: "pasó a",
+                hecho: tr!("pasó a"),
             },
             e,
             window,
@@ -224,24 +233,26 @@ impl Ventana {
         let (de, ahora) = (format!("{ruta}/assignees"), x.assignee.clone());
         let traer = move |s: &Servidor, texto: &str| {
             let gente = s.leer_con::<Option<Vec<Persona>>>(&de, &[("q", texto)])?.unwrap_or_default();
-            let una = |p: &Persona| Opcion::new(&p.account_id, &p.name).detalle(if p.name == ahora { "la tiene ahora" } else { "" });
+            let una = |p: &Persona| Opcion::new(&p.account_id, &p.name).detalle(if p.name == ahora { tr!("la tiene ahora") } else { "" });
             Ok(gente.iter().map(una).collect())
         };
         let serv = self.serv.clone();
-        let e = cx.new(|cx| Eleccion::new(serv, "Jira no encontró a nadie para asignar.", traer, cx).con_buscador("Buscar por nombre", cx));
+        let e = cx.new(|cx| {
+            Eleccion::new(serv, tr!("Jira no encontró a nadie para asignar."), traer, cx).con_buscador(tr!("Buscar por nombre"), cx)
+        });
         self.escribir_tarjeta(
             cuenta,
             x,
             Escritura {
-                titulo: format!("Reasignar {}", x.key),
-                texto: "Esto cambia la tarjeta en Jira, a tu nombre.",
-                ahora: ("Asignada a", x.quien().to_string()),
-                rotulo: "Nueva persona asignada",
-                boton: "Reasignar en Jira",
-                falta: "Elegí una persona.",
+                titulo: trf!("Reasignar {}", "Reassign {}", x.key),
+                texto: tr!("Esto cambia la tarjeta en Jira, a tu nombre."),
+                ahora: (tr!("Asignada a"), x.quien().to_string()),
+                rotulo: tr!("Nueva persona asignada"),
+                boton: tr!("Reasignar en Jira"),
+                falta: tr!("Elegí una persona."),
                 ruta: format!("{ruta}/assign"),
                 campo: "accountId",
-                hecho: "ahora es de",
+                hecho: tr!("ahora es de"),
             },
             e,
             window,
@@ -278,7 +289,7 @@ impl Ventana {
         let f = cx.new(|cx| {
             Formulario::new(e.titulo, e.boton, armar, listo, cx)
                 .texto(e.texto)
-                .dato("Tarjeta", x.summary.clone())
+                .dato(tr!("Tarjeta"), x.summary.clone())
                 .dato(e.ahora.0, e.ahora.1)
                 .eleccion("cual", e.rotulo, lista, cx)
         });
@@ -295,14 +306,14 @@ impl Ventana {
         }
         match suyas.as_slice() {
             [] => {}
-            [s] => items.push(ir(format!("Ir a la sesión «{}»", s.nombre), s.sesion.clone())),
+            [s] => items.push(ir(trf!("Ir a la sesión «{}»", "Go to session “{}”", s.nombre), s.sesion.clone())),
             varias => {
                 let cada = varias.iter().map(|s| ir(s.nombre.clone(), s.sesion.clone())).collect();
-                items.push(Item::sub("Ir a la sesión", cada).icono("claude"));
+                items.push(Item::sub(tr!("Ir a la sesión"), cada).icono("claude"));
             }
         }
         let (c, k) = (cuenta.to_string(), x.key.clone());
-        let abrir = Item::new("Abrir una sesión con esta tarjeta…", move |v, window, cx| {
+        let abrir = Item::new(tr!("Abrir una sesión con esta tarjeta…"), move |v, window, cx| {
             v.trabajar_tarjeta(&c, &k, window, cx)
         });
         items.push(abrir.icono("mas"));
@@ -315,17 +326,22 @@ impl Ventana {
             })
         };
         // Vincular reemplaza a la que tenga: se dice cuál.
-        let con = |s: &Sesion| s.jira.as_ref().map_or(s.titulo(), |j| format!("{} (ahora {})", s.titulo(), j.key));
+        let con = |s: &Sesion| {
+            s.jira
+                .as_ref()
+                .map_or(s.titulo(), |j| trf!("{} (ahora {})", "{} (now {})", s.titulo(), j.key))
+        };
         let actual = self.sesion();
         if let Some(s) = actual {
             items.push(if suya(s) {
                 let id = s.id.clone();
-                Item::new(format!("Desvincular de «{}»", s.titulo()), move |v, _, cx| {
-                    v.vincular(&id, None, cx)
-                })
+                Item::new(
+                    trf!("Desvincular de «{}»", "Unlink from “{}”", s.titulo()),
+                    move |v, _, cx| v.vincular(&id, None, cx),
+                )
                 .icono("tarjeta")
             } else {
-                unir(format!("Vincular a {}", con(s)), s).icono("tarjeta")
+                unir(trf!("Vincular a {}", "Link to {}", con(s)), s).icono("tarjeta")
             });
         }
         let otras: Vec<Item> = self
@@ -338,9 +354,9 @@ impl Ventana {
             .collect();
         if !otras.is_empty() {
             let texto = if actual.is_some() {
-                "Vincular a otra sesión"
+                tr!("Vincular a otra sesión")
             } else {
-                "Vincular a una sesión"
+                tr!("Vincular a una sesión")
             };
             items.push(Item::sub(texto, otras).icono("tarjeta"));
         }
@@ -354,18 +370,18 @@ impl Ventana {
             let (c, x) = (cuenta.to_string(), x.clone());
             Item::new(texto, move |v, window, cx| hace(v, &c, &x, window, cx))
         };
-        items.push(cambiar("Cambiar el estado…", Self::mover_tarjeta).icono("mover").raya());
-        items.push(cambiar("Reasignar…", Self::reasignar_tarjeta).icono("persona"));
+        items.push(cambiar(tr!("Cambiar el estado…"), Self::mover_tarjeta).icono("mover").raya());
+        items.push(cambiar(tr!("Reasignar…"), Self::reasignar_tarjeta).icono("persona"));
         let web = x.url.clone();
         items.push(
-            Item::new("Abrir en Jira", move |v, _, cx| v.abrir_en("browser", &web, cx))
+            Item::new(tr!("Abrir en Jira"), move |v, _, cx| v.abrir_en("browser", &web, cx))
                 .icono("afuera")
                 .raya(),
         );
-        items.push(copiar("Copiar la clave", x.key.clone()).raya());
-        items.push(copiar("Copiar el título", x.summary.clone()));
-        items.push(copiar("Copiar la clave y el título", format!("{} {}", x.key, x.summary)));
-        items.push(copiar("Copiar el link", x.url.clone()));
+        items.push(copiar(tr!("Copiar la clave"), x.key.clone()).raya());
+        items.push(copiar(tr!("Copiar el título"), x.summary.clone()));
+        items.push(copiar(tr!("Copiar la clave y el título"), format!("{} {}", x.key, x.summary)));
+        items.push(copiar(tr!("Copiar el link"), x.url.clone()));
         self.abrir_menu(x.key.clone(), items, donde, window, cx);
     }
 
@@ -379,10 +395,10 @@ impl Ventana {
         let cada = cuentas.into_iter().zip(datos).map(|(c, (conteo, sin_ver))| {
             let chica = |c: Hsla| div().flex_none().text_size(med(11.)).text_color(c);
             let ayuda = match (&conteo, sin_ver) {
-                (Conteo::Falla(e), _) => format!("No se pudo consultar Jira: {e}"),
-                (_, 1) => "Una novedad sin ver".into(),
-                (_, n) if n > 1 => format!("{n} novedades sin ver"),
-                _ => format!("Tus tarjetas sin terminar en {}", c.name),
+                (Conteo::Falla(e), _) => trf!("No se pudo consultar Jira: {e}", "Couldn't reach Jira: {e}"),
+                (_, 1) => tr!("Una novedad sin ver").into(),
+                (_, n) if n > 1 => trf!("{n} novedades sin ver", "{n} unseen updates"),
+                _ => trf!("Tus tarjetas sin terminar en {}", "Your unfinished issues in {}", c.name),
             };
             let id = c.id.clone();
             fila(format!("jira-{}", c.id), med(30.), med(8.), actual.as_ref() == Some(&c.id), t)

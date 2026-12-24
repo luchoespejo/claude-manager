@@ -45,11 +45,9 @@ impl Ventana {
             .flex()
             .flex_col()
             .child(div().flex().flex_col().gap_1().px_2().children(filas))
-            .child(
-                div().flex().px_5().pt_4().child(
-                    chico("cc-nueva", "Agregar una cuenta…", t).on_click(cx.listener(|v, _, window, cx| v.agregar_claude(window, cx))),
-                ),
-            )
+            .child(div().flex().px_5().pt_4().child(
+                chico("cc-nueva", tr!("Agregar una cuenta…"), t).on_click(cx.listener(|v, _, window, cx| v.agregar_claude(window, cx))),
+            ))
             .into_any_element()
     }
 
@@ -57,14 +55,14 @@ impl Ventana {
         let t = cx.global::<Tema>();
         let plan = self.pantalla.planes.get(&c.name);
         let (quien, falta) = match plan {
-            None => ("Consultando…".to_string(), false),
+            None => (tr!("Consultando…").to_string(), false),
             Some(Some(p)) if p.logged_in => {
                 let partes = [p.email.as_str(), p.plan.as_str()];
                 (partes.into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" · "), false)
             }
-            Some(Some(_)) => ("Sin iniciar sesión".into(), true),
+            Some(Some(_)) => (tr!("Sin iniciar sesión").into(), true),
             // claude contesta igual si no hay sesión iniciada que si falla: no se puede afirmar cuál de las dos es.
-            Some(None) => ("Sin iniciar sesión, o claude no respondió".into(), true),
+            Some(None) => (tr!("Sin iniciar sesión, o claude no respondió").into(), true),
         };
         let detalle = format!("{quien} · {}", cuantas_abiertas(self.abiertas_de(&c.name)));
         let (c1, c2, c3, cuenta) = (c.clone(), c.clone(), c.clone(), c.name.clone());
@@ -79,16 +77,16 @@ impl Ventana {
         )
         .when(falta, |d| {
             d.child(
-                chico("cc-entrar", "Iniciar sesión…", t).on_click(cx.listener(move |v, _, window, cx| {
+                chico("cc-entrar", tr!("Iniciar sesión…"), t).on_click(cx.listener(move |v, _, window, cx| {
                     cx.stop_propagation();
                     v.nueva_con(&cuenta, window, cx);
-                    v.contar("Al abrirse la terminal, escribí /login si claude no te lo pide solo", cx);
+                    v.contar(tr!("Al abrirse la terminal, escribí /login si claude no te lo pide solo"), cx);
                 })),
             )
         })
         .child(
             accion("cc-menu", "puntos", t.apagado, t)
-                .tooltip(cartel("Más opciones"))
+                .tooltip(cartel(tr!("Más opciones")))
                 .on_click(cx.listener(move |v, e: &gpui::ClickEvent, window, cx| {
                     cx.stop_propagation();
                     v.menu_claude(&c1, e.position(), window, cx)
@@ -105,22 +103,23 @@ impl Ventana {
     fn menu_claude(&mut self, c: &Cuenta, donde: gpui::Point<gpui::Pixels>, window: &mut Window, cx: &mut Context<Self>) {
         let (cuenta, quitar) = (c.name.clone(), c.clone());
         let impide = match (c.se_puede_quitar(), self.abiertas_de(&c.name)) {
-            (false, _) => Some("Quitar: está en el archivo de cuentas"),
-            (true, 1..) => Some("Quitar: primero cerrá sus sesiones"),
+            (false, _) => Some(tr!("Quitar: está en el archivo de cuentas")),
+            (true, 1..) => Some(tr!("Quitar: primero cerrá sus sesiones")),
             _ => None,
         };
         let items = vec![
             Item::new(
-                "Nueva sesión con esta cuenta",
+                tr!("Nueva sesión con esta cuenta"),
                 move |v: &mut Self, window: &mut Window, cx: &mut Context<Self>| v.nueva_con(&cuenta, window, cx),
             )
             .icono("mas"),
-            Item::new("Ver el consumo", |v: &mut Self, window: &mut Window, cx: &mut Context<Self>| {
-                v.abrir_panel(Panel::Consumo, window, cx)
-            })
+            Item::new(
+                tr!("Ver el consumo"),
+                |v: &mut Self, window: &mut Window, cx: &mut Context<Self>| v.abrir_panel(Panel::Consumo, window, cx),
+            )
             .icono("reloj"),
             Item::new(
-                impide.unwrap_or("Quitar de la lista"),
+                impide.unwrap_or(tr!("Quitar de la lista")),
                 move |v: &mut Self, window: &mut Window, cx: &mut Context<Self>| v.quitar_claude(&quitar, window, cx),
             )
             .icono("borrar")
@@ -138,37 +137,50 @@ impl Ventana {
             .find(|x| !self.cuentas.values().any(|c| c.color == x.0))
             .unwrap_or(&COLORES[0])
             .0;
-        let colores = COLORES.iter().map(|(k, n)| Opcion::new(k, n).color(color(k, t.acento))).collect();
+        let colores = COLORES
+            .iter()
+            .map(|(k, n)| Opcion::new(k, tr!(n)).color(color(k, t.acento)))
+            .collect();
         let armar = |f: &Formulario, cx: &App| -> Result<Trabajo, SharedString> {
             let (nombre, escrita) = (f.valor("nombre", cx), f.valor("clave", cx));
             if nombre.is_empty() {
-                return Err("Falta el nombre.".into());
+                return Err(tr!("Falta el nombre.").into());
             }
             if nombre.chars().count() > MAX_NOMBRE {
-                return Err(format!("El nombre va hasta {MAX_NOMBRE} letras.").into());
+                return Err(trf!(
+                    "El nombre va hasta {MAX_NOMBRE} letras.",
+                    "The name can have up to {MAX_NOMBRE} characters."
+                )
+                .into());
             }
             let clave = clave_de(if escrita.is_empty() { &nombre } else { &escrita });
             if clave.is_empty() {
-                return Err("Escribí una carpeta con letras o números.".into());
+                return Err(tr!("Escribí una carpeta con letras o números.").into());
             }
             if !escrita.is_empty() && clave != escrita {
-                return Err(format!("La carpeta va en minúsculas, números y guiones: {clave}.").into());
+                return Err(trf!(
+                    "La carpeta va en minúsculas, números y guiones: {clave}.",
+                    "The folder takes lowercase letters, numbers and hyphens: {clave}."
+                )
+                .into());
             }
             let cuerpo =
                 json!({"name": clave, "label": nombre, "color": f.valor("color", cx), "share": !f.valor("comparte", cx).is_empty()});
             Ok(Box::new(move |s| s.enviar("POST", "/api/profiles", cuerpo).map(|_| Value::Null)))
         };
-        let listo = Self::al_guardar("Cuenta agregada. Falta iniciar sesión");
+        let listo = Self::al_guardar(tr!("Cuenta agregada. Falta iniciar sesión"));
         let f = cx.new(|cx| {
-            Formulario::new("Agregar una cuenta de Claude", "Agregar", armar, listo, cx)
-                .texto("Crea su carpeta en esta PC. Después iniciás sesión desde una terminal, como siempre.")
-                .campo("nombre", "Nombre", "Trabajo", "", cx)
+            Formulario::new(tr!("Agregar una cuenta de Claude"), tr!("Agregar"), armar, listo, cx)
+                .texto(tr!(
+                    "Crea su carpeta en esta PC. Después iniciás sesión desde una terminal, como siempre."
+                ))
+                .campo("nombre", tr!("Nombre"), tr!("Trabajo"), "", cx)
                 .selector("color", "Color", colores, libre, cx)
-                .campo("clave", "Carpeta ~/.claude-", "Vacía: sale del nombre", "", cx)
+                .campo("clave", tr!("Carpeta ~/.claude-"), tr!("Vacía: sale del nombre"), "", cx)
                 .llave(
                     "comparte",
-                    "Compartir skills, agentes, comandos, plugins y ajustes",
-                    "Son enlaces a ~/.claude: la cuenta ve lo mismo, sin copiar nada.",
+                    tr!("Compartir skills, agentes, comandos, plugins y ajustes"),
+                    tr!("Son enlaces a ~/.claude: la cuenta ve lo mismo, sin copiar nada."),
                     true,
                     cx,
                 )
@@ -179,9 +191,13 @@ impl Ventana {
     fn quitar_claude(&mut self, c: &Cuenta, window: &mut Window, cx: &mut Context<Self>) {
         let d = cx.new(|cx| {
             Dialogo::confirmar(
-                format!("¿Quitar la cuenta «{}» de la lista?", c.nombre()),
-                "Su carpeta y su inicio de sesión quedan en la PC. Si la volvés a agregar con la misma carpeta, sigue donde estaba.",
-                "Quitar de la lista",
+                trf!(
+                    "¿Quitar la cuenta «{}» de la lista?",
+                    "Remove the account “{}” from the list?",
+                    c.nombre()
+                ),
+                tr!("Su carpeta y su inicio de sesión quedan en la PC. Si la volvés a agregar con la misma carpeta, sigue donde estaba."),
+                tr!("Quitar de la lista"),
                 cx,
             )
         });

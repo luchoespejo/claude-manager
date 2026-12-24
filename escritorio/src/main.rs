@@ -2,6 +2,9 @@
 // Sin esto Windows abre una consola negra atrás de la ventana.
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+#[macro_use]
+mod idioma; // primero: sus macros valen en lo que viene después
+
 mod api;
 mod campo;
 mod chat;
@@ -143,7 +146,9 @@ fn opciones() -> Result<Opciones> {
             ("--runtime", Some(v)) => o.runtime = Some(v.into()),
             ("--sesion", Some(v)) => o.sesion = Some(v),
             ("--remoto", Some(v)) => o.remoto = Some(v),
-            _ => bail!("Uso: claude-manager-escritorio [--puerto 8790] [--runtime CARPETA] [--sesion ID] [--remoto NOMBRE]"),
+            _ => bail!(tr!(
+                "Uso: claude-manager-escritorio [--puerto 8790] [--runtime CARPETA] [--sesion ID] [--remoto NOMBRE]"
+            )),
         }
     }
     Ok(o)
@@ -168,6 +173,7 @@ fn main() {
     #[cfg(windows)]
     local::limpiar_entorno();
     let inicio = Instant::now();
+    idioma::poner(""); // hasta leer los ajustes, el del sistema
     let hecho = opciones().and_then(|o| Ok((conectar(&o)?, o.sesion, o.remoto.is_some())));
     let ((serv, tunel), sesion, es_remota) = match hecho {
         Ok(x) => x,
@@ -193,7 +199,8 @@ fn main() {
                 eprintln!("El servidor no respondió: {e:#}");
                 std::process::exit(1);
             }
-            let ajustes = ajustes.unwrap_or_default();
+            let ajustes: api::Ajustes = ajustes.unwrap_or_default();
+            idioma::poner(&ajustes.lang);
             tema::aplicar(&ajustes, cx);
             let limites = Bounds::centered(None, size(px(1280.), px(800.)), cx);
             cx.open_window(

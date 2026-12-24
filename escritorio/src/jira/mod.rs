@@ -151,7 +151,11 @@ impl Tarjeta {
     }
 
     pub fn quien(&self) -> &str {
-        if self.assignee.is_empty() { "Sin asignar" } else { &self.assignee }
+        if self.assignee.is_empty() {
+            tr!("Sin asignar")
+        } else {
+            &self.assignee
+        }
     }
 
     pub fn proyecto(&self) -> &str {
@@ -166,7 +170,7 @@ impl Tarjeta {
 impl Detalle {
     pub fn texto(&self) -> String {
         match self.description.trim() {
-            "" => "Sin descripción.".into(),
+            "" => tr!("Sin descripción.").into(),
             t => t.into(),
         }
     }
@@ -207,14 +211,15 @@ impl Propio {
 impl Novedad {
     pub fn texto(&self) -> String {
         match self.kind.as_str() {
-            "mention" => format!(
+            "mention" => trf!(
                 "{} te mencionó en {}",
-                if self.from.is_empty() { "Alguien" } else { &self.from },
+                "{} mentioned you in {}",
+                if self.from.is_empty() { tr!("Alguien") } else { &self.from },
                 self.key
             ),
-            "status" => format!("{} pasó de «{}» a «{}»", self.key, self.from, self.to),
-            "removed" => format!("Te sacaron {}", self.key),
-            _ => format!("Te asignaron {}", self.key),
+            "status" => trf!("{} pasó de «{}» a «{}»", "{} moved from “{}” to “{}”", self.key, self.from, self.to),
+            "removed" => trf!("Te sacaron {}", "{} was taken off you", self.key),
+            _ => trf!("Te asignaron {}", "{} was assigned to you", self.key),
         }
     }
 }

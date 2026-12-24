@@ -31,7 +31,7 @@ class _EscanerState extends State<Escaner> {
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: Colors.black,
-    appBar: AppBar(title: const Text(T.escanearTitulo)),
+    appBar: AppBar(title: Text(T.escanearTitulo)),
     body: Stack(
       children: [
         MobileScanner(

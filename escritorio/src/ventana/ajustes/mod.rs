@@ -52,7 +52,7 @@ const SECCIONES: [Ficha; 10] = [
         es: Seccion::Apariencia,
         icono: "opciones",
         nombre: "Apariencia",
-        detalle: "Los colores de la ventana. Cambian al instante.",
+        detalle: "Los colores, el tamaño y el idioma. Cambian al instante.",
     },
     Ficha {
         es: Seccion::Terminal,
@@ -112,7 +112,7 @@ const SECCIONES: [Ficha; 10] = [
 
 /// Para poder ir directo a una: cuál, cómo se llama y su icono.
 pub(super) fn secciones() -> impl Iterator<Item = (Seccion, &'static str, &'static str)> {
-    SECCIONES.iter().map(|f| (f.es, f.nombre, f.icono))
+    SECCIONES.iter().map(|f| (f.es, tr!(f.nombre), f.icono))
 }
 
 /// Los ajustes del servidor que se tocan acá. Los de cómo se ve la ventana están en `Ventana::ajustes`.
@@ -261,7 +261,7 @@ impl Ventana {
         let cuerpo = match (actual, &self.pantalla.datos) {
             (Seccion::Apariencia, _) => self.apariencia(cx),
             (Seccion::Acerca, _) => vec![self.ajustes_acerca(cx)],
-            (_, None) => vec![vacia("Leyendo los ajustes…", cx.global::<Tema>())],
+            (_, None) => vec![vacia(tr!("Leyendo los ajustes…"), cx.global::<Tema>())],
             (_, Some(Err(e))) => vec![falla(e.clone(), cx.global::<Tema>()).into_any_element()],
             (Seccion::Terminal, Some(Ok(d))) => vec![self.ajustes_terminal(d, window, cx)],
             (Seccion::Claude, _) => vec![self.ajustes_claude(cx)],
@@ -275,9 +275,9 @@ impl Ventana {
         let t = cx.global::<Tema>();
         let secciones = SECCIONES.iter().map(|f| {
             let es = f.es;
-            fila(f.nombre.into(), med(34.), med(10.), es == actual, t)
+            fila(tr!(f.nombre).into(), med(34.), med(10.), es == actual, t)
                 .child(icono(f.icono, t.apagado).size(med(15.)))
-                .child(nombre(f.nombre))
+                .child(nombre(tr!(f.nombre)))
                 .on_click(cx.listener(move |v, _, _, cx| v.ver_seccion(es, cx)))
         });
         let nav = div()
@@ -295,15 +295,15 @@ impl Ventana {
                     .pb_3()
                     .text_size(med(17.))
                     .font_weight(FontWeight::SEMIBOLD)
-                    .child("Ajustes"),
+                    .child(tr!("Ajustes")),
             )
             .children(secciones);
         let titulo = div()
             .flex_none()
             .px_5()
             .pb_4()
-            .child(div().text_size(med(17.)).font_weight(FontWeight::SEMIBOLD).child(f.nombre))
-            .child(div().pt_1().text_color(t.apagado).child(f.detalle));
+            .child(div().text_size(med(17.)).font_weight(FontWeight::SEMIBOLD).child(tr!(f.nombre)))
+            .child(div().pt_1().text_color(t.apagado).child(tr!(f.detalle)));
         let hoja = div()
             .id(("ajustes", actual as usize)) // cada sección tiene su desplazamiento
             .flex_1()

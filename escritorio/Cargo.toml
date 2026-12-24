@@ -20,6 +20,7 @@ async-tungstenite = "0.35.0"
 smol = "2.0.2"
 pulldown-cmark = { version = "0.13.6", default-features = false }
 qrcodegen = "1.8.0"
+sys-locale = "0.3.2"
 
 [build-dependencies]
 winresource = "0.1"

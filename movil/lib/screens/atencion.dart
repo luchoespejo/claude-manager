@@ -147,7 +147,7 @@ class Atencion extends StatelessWidget {
                             alignment: Alignment.centerRight,
                             child: TextButton(
                               onPressed: c.marcarJiraVistos,
-                              child: const Text(T.marcarVistas),
+                              child: Text(T.marcarVistas),
                             ),
                           ),
                         ],
@@ -166,7 +166,7 @@ class Atencion extends StatelessWidget {
                                   preguntaEnChat(o) &&
                                       !o.esperaOk &&
                                       !queSigue(o).urgente
-                                  ? const QueSigue(
+                                  ? QueSigue(
                                       T.orqPreguntaTitulo,
                                       T.orqPreguntaDetalle,
                                       urgente: true,
@@ -339,7 +339,7 @@ class _FilaPermiso extends StatelessWidget {
     } on SinConfirmar {
       // no se identificó: la fila sigue como estaba
     } catch (_) {
-      mensajes.showSnackBar(const SnackBar(content: Text(T.noSePudoDecidir)));
+      mensajes.showSnackBar(SnackBar(content: Text(T.noSePudoDecidir)));
     }
   }
 
@@ -398,7 +398,7 @@ class _FilaPermiso extends StatelessWidget {
                         key: const Key('permiso-rechazar'),
                         onPressed: () => _decidir(context, false),
                         icon: Icon(Icons.close, size: 18, color: C.bad),
-                        label: const Text(T.rechazar),
+                        label: Text(T.rechazar),
                         style: OutlinedButton.styleFrom(
                           minimumSize: const Size(48, 48),
                         ),
@@ -411,7 +411,7 @@ class _FilaPermiso extends StatelessWidget {
                         key: const Key('permiso-permitir'),
                         onPressed: () => _decidir(context, true),
                         icon: const Icon(Icons.check, size: 18),
-                        label: const Text(T.permitir),
+                        label: Text(T.permitir),
                         style: FilledButton.styleFrom(
                           minimumSize: const Size(48, 48),
                         ),

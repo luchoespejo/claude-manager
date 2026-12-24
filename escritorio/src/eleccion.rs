@@ -167,7 +167,7 @@ impl Render for Eleccion {
                 .on_click(cx.listener(move |e, _, _, cx| e.elegir(i, cx)))
         });
         let texto: Option<SharedString> = match (buscando, self.opciones.is_empty()) {
-            (true, true) => Some("Consultando Jira…".into()),
+            (true, true) => Some(tr!("Consultando Jira…").into()),
             (false, true) if self.error.is_empty() => Some(self.vacio.clone()),
             _ => None,
         };
@@ -179,7 +179,7 @@ impl Render for Eleccion {
                     .text_color(t.texto)
                     .underline()
                     .cursor_pointer()
-                    .child("Reintentar")
+                    .child(tr!("Reintentar"))
                     .on_click(cx.listener(|e, _, _, cx| e.cargar(Duration::ZERO, cx))),
             )
         });

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../controlador.dart';
+import '../idioma.dart';
 import '../modelos.dart';
 import '../seguridad.dart';
 import '../textos.dart';
@@ -12,7 +13,7 @@ import 'pendiente.dart';
 /// Texto corto de cuánto falta para `fin`: «40 min», «3 h 40 min», «2 d 5 h»; «ya se renovó» si pasó. `ahora` se fija en pruebas.
 String enCuanto(DateTime fin, {DateTime? ahora}) {
   final min = fin.difference(ahora ?? DateTime.now()).inMinutes;
-  if (min <= 0) return 'ya se renovó';
+  if (min <= 0) return tr('ya se renovó', 'already renewed');
   if (min < 60) return '$min min';
   if (min < 1440) {
     return '${min ~/ 60} h ${(min % 60).toString().padLeft(2, '0')} min';
@@ -150,10 +151,12 @@ class _TarjetaCuenta extends StatelessWidget {
 /// «hace 1 min» a partir de un instante; separado de `hace()` porque aquel trabaja con segundos desde 1970.
 String haceDesde(DateTime t, {DateTime? ahora}) {
   final d = (ahora ?? DateTime.now()).difference(t);
-  if (d.inMinutes < 1) return 'hace un momento';
-  if (d.inMinutes < 60) return 'hace ${d.inMinutes} min';
-  if (d.inHours < 24) return 'hace ${d.inHours} h';
-  return 'hace ${d.inDays} d';
+  if (d.inMinutes < 1) return tr('hace un momento', 'just now');
+  if (d.inMinutes < 60) {
+    return tr('hace ${d.inMinutes} min', '${d.inMinutes} min ago');
+  }
+  if (d.inHours < 24) return tr('hace ${d.inHours} h', '${d.inHours} h ago');
+  return tr('hace ${d.inDays} d', '${d.inDays} d ago');
 }
 
 class Medidor extends StatelessWidget {
@@ -246,15 +249,15 @@ class _Tokens extends StatelessWidget {
       ),
       clipBehavior: Clip.antiAlias,
       child: ListTile(
-        title: const Text(T.costoTokens),
+        title: Text(T.costoTokens),
         subtitle: Text(
           T.costoTokensDetalle,
           style: Theme.of(context).textTheme.bodySmall,
         ),
-        trailing: const Etiqueta(T.enDesarrollo),
+        trailing: Etiqueta(T.enDesarrollo),
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute<void>(
-            builder: (_) => const Scaffold(
+            builder: (_) => Scaffold(
               body: SafeArea(
                 child: Pendiente(
                   titulo: T.costoTokens,

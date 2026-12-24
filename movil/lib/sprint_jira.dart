@@ -3,6 +3,8 @@
 /// muestran los mismos números.
 library;
 
+import 'idioma.dart';
+
 const _dia = Duration.millisecondsPerDay;
 
 class DiaSprint {
@@ -207,19 +209,30 @@ class SprintVista {
 
   /// La frase de «tiempo contra trabajo».
   String get mensaje {
-    if (total == 0) return 'El sprint no tiene tarjetas.';
-    if (restantes == 0) return 'Todo cerrado.';
+    if (total == 0) {
+      return tr('El sprint no tiene tarjetas.', 'The sprint has no issues.');
+    }
+    if (restantes == 0) return tr('Todo cerrado.', 'Everything is closed.');
     if (vencidoHace > 0) {
-      return 'El sprint venció y quedan $restantes sin cerrar.';
+      return tr(
+        'El sprint venció y quedan $restantes sin cerrar.',
+        'The sprint is over and $restantes are still open.',
+      );
     }
     final brecha = pctTiempo - pctTrabajo;
     if (brecha > 10) {
       final dia = (restantes / (quedan < 1 ? 1 : quedan)).ceil();
-      return 'Va por detrás del tiempo: $brecha puntos de diferencia. '
-          'Para llegar hay que cerrar unas $dia por día.';
+      return tr(
+        'Va por detrás del tiempo: $brecha puntos de diferencia. '
+            'Para llegar hay que cerrar unas $dia por día.',
+        'Behind schedule by $brecha points. '
+            'To make it, about $dia have to be closed per day.',
+      );
     }
-    if (brecha < -10) return 'Va más adelantado que el tiempo.';
-    return 'Va al ritmo del tiempo.';
+    if (brecha < -10) {
+      return tr('Va más adelantado que el tiempo.', 'Ahead of schedule.');
+    }
+    return tr('Va al ritmo del tiempo.', 'On schedule.');
   }
 
   bool get atrasado =>

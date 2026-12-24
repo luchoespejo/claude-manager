@@ -50,7 +50,7 @@ pub(super) struct Equipo {
 fn pesa(n: u64) -> String {
     match n {
         0 => String::new(),
-        n if n >= 1_000_000_000 => format!("{:.1} GB", n as f64 / 1e9).replace('.', ","),
+        n if n >= 1_000_000_000 => format!("{} GB", crate::idioma::decimal(n as f64 / 1e9, 1)),
         n => format!("{} MB", n / 1_000_000),
     }
 }
@@ -59,10 +59,10 @@ fn pesa(n: u64) -> String {
 fn falta(v: &Voz, e: &Equipo) -> Option<&'static str> {
     let modelo = e.models.iter().any(|m| m.id == v.model && m.downloaded);
     match v.provider.as_str() {
-        "groq" if !e.has_groq_key => Some("Falta la clave de Groq: sin ella no se puede dictar."),
+        "groq" if !e.has_groq_key => Some(tr!("Falta la clave de Groq: sin ella no se puede dictar.")),
         "groq" => None,
-        _ if !e.local => Some("En esta PC falta whisper-local: elegí Groq para poder dictar."),
-        _ if !modelo => Some("El modelo elegido no está descargado: bajalo o usá otro."),
+        _ if !e.local => Some(tr!("En esta PC falta whisper-local: elegí Groq para poder dictar.")),
+        _ if !modelo => Some(tr!("El modelo elegido no está descargado: bajalo o usá otro.")),
         _ => None,
     }
 }
@@ -108,14 +108,17 @@ impl Ventana {
         cx: &Context<Self>,
     ) -> impl IntoElement + use<> {
         let t = cx.global::<Tema>();
-        let valor = opciones.iter().find(|o| o.0 == actual).map_or(actual.to_string(), |o| o.1.into());
+        let valor = opciones
+            .iter()
+            .find(|o| o.0 == actual)
+            .map_or(actual.to_string(), |o| tr!(o.1).into());
         let actual = actual.to_string();
         desplegable(clave, "", valor, t).on_click(cx.listener(move |v, e: &gpui::ClickEvent, window, cx| {
             let items = opciones
                 .iter()
                 .map(|(k, n)| {
                     let poner = move |v: &mut Self, _: &mut Window, cx: &mut Context<Self>| v.poner_voz(clave, json!(k), cx);
-                    Item::new(*n, poner).marcado(actual == *k)
+                    Item::new(tr!(n), poner).marcado(actual == *k)
                 })
                 .collect();
             v.abrir_menu(titulo.into(), items, e.position(), window, cx);
@@ -125,13 +128,13 @@ impl Ventana {
     pub(super) fn ajustes_voz(&self, d: &Datos, window: &Window, cx: &mut Context<Self>) -> AnyElement {
         let t = cx.global::<Tema>();
         let e = match &self.pantalla.voz {
-            None => return vacia("Mirando qué hay para transcribir…", t),
+            None => return vacia(tr!("Mirando qué hay para transcribir…"), t),
             Some(Err(e)) => return falla(e.clone(), t).into_any_element(),
             Some(Ok(e)) => e,
         };
         let v = &d.voice;
         let groq = v.provider == "groq";
-        let dos = [("local", "En esta PC", !groq), ("groq", "Groq", groq)]
+        let dos = [("local", tr!("En esta PC"), !groq), ("groq", "Groq", groq)]
             .map(|(k, n, si)| segmento(k, n, 0, si, t).on_click(cx.listener(move |v, _, _, cx| v.poner_voz("provider", json!(k), cx))));
         let dos = div()
             .flex()
@@ -146,15 +149,15 @@ impl Ventana {
             .flex()
             .gap_2()
             .when(e.has_groq_key, |d| {
-                d.child(chico("v-sin", "Borrar…", t).on_click(cx.listener(|v, _, window, cx| v.borrar_clave_groq(window, cx))))
+                d.child(chico("v-sin", tr!("Borrar…"), t).on_click(cx.listener(|v, _, window, cx| v.borrar_clave_groq(window, cx))))
             })
             .child(
-                chico("v-clave", if e.has_groq_key { "Cambiar…" } else { "Cargar…" }, t)
+                chico("v-clave", if e.has_groq_key { tr!("Cambiar…") } else { tr!("Cargar…") }, t)
                     .on_click(cx.listener(|v, _, window, cx| v.cargar_clave_groq(window, cx))),
             );
         let respaldo = Llave {
-            titulo: "Si Groq falla, usar el modelo de esta PC",
-            detalle: "Sin conexión o con la clave vencida, se transcribe igual.".into(),
+            titulo: tr!("Si Groq falla, usar el modelo de esta PC"),
+            detalle: tr!("Sin conexión o con la clave vencida, se transcribe igual.").into(),
             si: v.fallback,
             activa: groq && e.local,
             color: t.acento,
@@ -166,41 +169,41 @@ impl Ventana {
             .flex_col()
             .px_5()
             .child(ajuste(
-                "Con qué transcribir",
+                tr!("Con qué transcribir"),
                 if groq {
-                    "El audio sale de tu PC hacia Groq. Contesta en alrededor de un segundo."
+                    tr!("El audio sale de tu PC hacia Groq. Contesta en alrededor de un segundo.")
                 } else {
-                    "El audio no sale de tu PC. Tarda más, porque lo hace el procesador."
+                    tr!("El audio no sale de tu PC. Tarda más, porque lo hace el procesador.")
                 },
                 dos,
                 t,
             ))
             .children(falta(v, e).map(|f| div().py_2().text_color(t.aviso).child(f)))
             .child(ajuste(
-                "Idioma",
-                "Decirlo de antemano mejora la precisión.",
-                self.opciones_voz("lang", "Idioma del dictado", &IDIOMAS, &v.lang, cx),
+                tr!("Idioma"),
+                tr!("Decirlo de antemano mejora la precisión."),
+                self.opciones_voz("lang", tr!("Idioma del dictado"), &IDIOMAS, &v.lang, cx),
                 t,
             ))
             .child(subtitulo("Groq"))
             .child(ajuste(
-                "Clave",
+                tr!("Clave"),
                 if e.has_groq_key {
-                    "Hay una guardada en tu PC. No se vuelve a mostrar."
+                    tr!("Hay una guardada en tu PC. No se vuelve a mostrar.")
                 } else {
-                    "Se crea en console.groq.com, en API Keys. Se guarda solo en tu PC."
+                    tr!("Se crea en console.groq.com, en API Keys. Se guarda solo en tu PC.")
                 },
                 clave,
                 t,
             ))
             .child(ajuste(
-                "Modelo",
+                tr!("Modelo"),
                 "",
-                self.opciones_voz("groqModel", "Modelo de Groq", &DE_GROQ, &v.groq_model, cx),
+                self.opciones_voz("groqModel", tr!("Modelo de Groq"), &DE_GROQ, &v.groq_model, cx),
                 t,
             ))
             .child(llave(respaldo, &self.pantalla.focos[RESPALDO], window, t, cambiar))
-            .child(subtitulo("Modelos en esta PC"))
+            .child(subtitulo(tr!("Modelos en esta PC")))
             .children(e.models.iter().map(|m| self.fila_modelo(m, m.id == v.model, e.local, cx)))
             .into_any_element()
     }
@@ -223,7 +226,7 @@ impl Ventana {
                 .child(barra(pct, t.acento, t).w(med(120.)))
                 .child(div().w(med(36.)).child(format!("{pct:.0}%")))
         } else if !m.downloaded {
-            let bajar = boton("bajar", "Descargar").map(|d| {
+            let bajar = boton("bajar", tr!("Descargar")).map(|d| {
                 if se_puede {
                     d.on_click(cx.listener(move |v, _, _, cx| {
                         let ruta = format!("/api/voz/modelos/{id}");
@@ -234,18 +237,20 @@ impl Ventana {
                         )
                     }))
                 } else {
-                    d.opacity(0.4).cursor_default().tooltip(cartel("En esta PC falta whisper-local"))
+                    d.opacity(0.4)
+                        .cursor_default()
+                        .tooltip(cartel(tr!("En esta PC falta whisper-local")))
                 }
             });
             div().child(bajar)
         } else if en_uso {
-            div().px_3().text_color(acercar(t.bien, t)).child("En uso") // no se ofrece borrarlo: el servidor tampoco lo deja
+            div().px_3().text_color(acercar(t.bien, t)).child(tr!("En uso")) // no se ofrece borrarlo: el servidor tampoco lo deja
         } else {
             div()
                 .flex()
                 .gap_2()
-                .child(boton("borrar", "Borrar…").on_click(cx.listener(move |v, _, window, cx| v.borrar_modelo(&borrar, window, cx))))
-                .child(boton("usar", "Usar").on_click(cx.listener(move |v, _, _, cx| v.poner_voz("model", json!(id), cx))))
+                .child(boton("borrar", tr!("Borrar…")).on_click(cx.listener(move |v, _, window, cx| v.borrar_modelo(&borrar, window, cx))))
+                .child(boton("usar", tr!("Usar")).on_click(cx.listener(move |v, _, _, cx| v.poner_voz("model", json!(id), cx))))
         };
         let nota = if peso.is_empty() {
             m.note.clone()
@@ -277,7 +282,7 @@ impl Ventana {
         let armar = |f: &Formulario, cx: &App| -> Result<Trabajo, SharedString> {
             let clave = f.valor("clave", cx);
             if clave.is_empty() {
-                return Err("Pegá la clave.".into());
+                return Err(tr!("Pegá la clave.").into());
             }
             Ok(Box::new(move |s| {
                 s.enviar("PUT", "/api/voz/groq", json!({"key": clave})).map(|_| Value::Null)
@@ -285,12 +290,14 @@ impl Ventana {
         };
         let listo: Listo = Rc::new(|v, _, _, cx| {
             v.leer_voz(cx);
-            v.contar("Clave guardada", cx);
+            v.contar(tr!("Clave guardada"), cx);
         });
         let f = cx.new(|cx| {
-            Formulario::new("Clave de Groq", "Guardar", armar, listo, cx)
-                .texto("Se crea en console.groq.com, en API Keys. Queda guardada solo en tu PC y no se vuelve a mostrar.")
-                .secreto("clave", "Clave", "gsk_…", cx)
+            Formulario::new(tr!("Clave de Groq"), tr!("Guardar"), armar, listo, cx)
+                .texto(tr!(
+                    "Se crea en console.groq.com, en API Keys. Queda guardada solo en tu PC y no se vuelve a mostrar."
+                ))
+                .secreto("clave", tr!("Clave"), "gsk_…", cx)
         });
         self.abrir_formulario(f, window, cx);
     }
@@ -298,9 +305,9 @@ impl Ventana {
     fn borrar_clave_groq(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let d = cx.new(|cx| {
             Dialogo::confirmar(
-                "¿Borrar la clave de Groq?",
-                "Para volver a usarla vas a tener que cargarla de nuevo.",
-                "Borrar",
+                tr!("¿Borrar la clave de Groq?"),
+                tr!("Para volver a usarla vas a tener que cargarla de nuevo."),
+                tr!("Borrar"),
                 cx,
             )
         });
@@ -311,8 +318,12 @@ impl Ventana {
     }
 
     fn borrar_modelo(&mut self, m: &Modelo, window: &mut Window, cx: &mut Context<Self>) {
-        let texto = format!("Libera {}. Se puede volver a descargar.", pesa(m.on_disk));
-        let d = cx.new(|cx| Dialogo::confirmar(format!("¿Borrar {}?", m.label), texto, "Borrar", cx));
+        let texto = trf!(
+            "Libera {}. Se puede volver a descargar.",
+            "Frees {}. You can download it again.",
+            pesa(m.on_disk)
+        );
+        let d = cx.new(|cx| Dialogo::confirmar(trf!("¿Borrar {}?", "Delete {}?", m.label), texto, tr!("Borrar"), cx));
         let ruta = format!("/api/voz/modelos/{}", m.id);
         let hacer = move |v: &mut Self, _: String, _: bool, _: &mut Window, cx: &mut Context<Self>| {
             v.hacer(move |s| s.borrar(&ruta), |v, _, cx| v.leer_voz(cx), cx)

@@ -112,7 +112,7 @@ impl Revisor {
     /// Sin ninguno configurado igual se puede revisar.
     pub fn estandar() -> Self {
         Self {
-            name: "Revisión estándar".into(),
+            name: tr!("Revisión estándar").into(),
             skill: "/review-pr".into(),
             ..Default::default()
         }
@@ -121,14 +121,20 @@ impl Revisor {
     /// El primer mensaje. La skill va adelante: Claude Code la toma como comando solo si el mensaje empieza con ella.
     pub fn mensaje(&self, p: &Pr) -> String {
         let pedido = match self.skill.as_str() {
-            "" => format!("Revisá el pull request {}", p.url),
+            "" => trf!("Revisá el pull request {}", "Review pull request {}", p.url),
             s => format!("{s} {}", p.url),
         };
-        let cual = format!(
+        let cual = trf!(
             "PR: {} #{} · «{}» ({} → {}), de {}.",
-            p.repo, p.number, p.title, p.head, p.base, p.author
+            "PR: {} #{} · “{}” ({} → {}), by {}.",
+            p.repo,
+            p.number,
+            p.title,
+            p.head,
+            p.base,
+            p.author
         );
-        let partes = [pedido.as_str(), self.prompt.trim(), &cual, REGLA];
+        let partes = [pedido.as_str(), self.prompt.trim(), &cual, tr!(REGLA)];
         partes.into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join("\n\n")
     }
 }
@@ -147,22 +153,28 @@ impl Pr {
     /// Lo que impide mergear sin ninguna duda. Las reglas de la rama las hace cumplir GitHub.
     pub fn traba(&self) -> Option<String> {
         if self.draft {
-            return Some("Es un borrador: pasalo a «listo para revisar» en GitHub antes de mergear.".into());
+            return Some(tr!("Es un borrador: pasalo a «listo para revisar» en GitHub antes de mergear.").into());
         }
-        (self.mergeable == "conflicts").then(|| format!("Tiene conflictos con {}: hay que resolverlos antes.", self.base))
+        (self.mergeable == "conflicts").then(|| {
+            trf!(
+                "Tiene conflictos con {}: hay que resolverlos antes.",
+                "It has conflicts with {}: resolve them first.",
+                self.base
+            )
+        })
     }
 
     /// Lo que conviene saber antes de mergear.
     pub fn reparos(&self) -> Vec<&'static str> {
         let checks = match self.checks.as_str() {
-            "failure" => Some("Los checks fallan."),
-            "pending" => Some("Hay checks todavía en curso."),
+            "failure" => Some(tr!("Los checks fallan.")),
+            "pending" => Some(tr!("Hay checks todavía en curso.")),
             _ => None,
         };
         let revision = match self.review.as_str() {
-            "changes" => Some("Alguien pidió cambios."),
+            "changes" => Some(tr!("Alguien pidió cambios.")),
             "approved" => None,
-            _ => Some("No tiene una aprobación."),
+            _ => Some(tr!("No tiene una aprobación.")),
         };
         checks.into_iter().chain(revision).collect()
     }
@@ -171,9 +183,9 @@ impl Pr {
 /// Icono, palabra y color de los checks.
 pub fn checks(c: &str, t: &Tema) -> Option<(&'static str, &'static str, Hsla)> {
     match c {
-        "success" => Some(("tilde", "Pasan", t.bien)),
-        "failure" => Some(("cerrar", "Fallan", t.mal)),
-        "pending" => Some(("reloj", "En curso", t.aviso)),
+        "success" => Some(("tilde", tr!("Pasan"), t.bien)),
+        "failure" => Some(("cerrar", tr!("Fallan"), t.mal)),
+        "pending" => Some(("reloj", tr!("En curso"), t.aviso)),
         _ => None,
     }
 }
@@ -182,16 +194,16 @@ pub fn checks(c: &str, t: &Tema) -> Option<(&'static str, &'static str, Hsla)> {
 pub fn estados(borrador: bool, revision: &str, conflictos: bool, t: &Tema) -> Vec<(SharedString, Hsla)> {
     let mut v = vec![];
     if borrador {
-        v.push(("Borrador".into(), t.apagado));
+        v.push((tr!("Borrador").into(), t.apagado));
     }
     match revision {
-        "approved" => v.push(("Aprobado".into(), t.bien)),
-        "changes" => v.push(("Cambios pedidos".into(), t.mal)),
-        "required" => v.push(("Falta revisión".into(), t.aviso)),
+        "approved" => v.push((tr!("Aprobado").into(), t.bien)),
+        "changes" => v.push((tr!("Cambios pedidos").into(), t.mal)),
+        "required" => v.push((tr!("Falta revisión").into(), t.aviso)),
         _ => {}
     }
     if conflictos {
-        v.push(("Conflictos".into(), t.mal));
+        v.push((tr!("Conflictos").into(), t.mal));
     }
     v
 }
@@ -199,11 +211,11 @@ pub fn estados(borrador: bool, revision: &str, conflictos: bool, t: &Tema) -> Ve
 /// En qué quedó un revisor.
 pub fn decision(estado: &str, t: &Tema) -> (&'static str, Hsla) {
     match estado {
-        "pending" => ("pendiente", t.aviso),
-        "approved" => ("aprobó", t.bien),
-        "changes" => ("pidió cambios", t.mal),
-        "commented" => ("comentó", t.acento),
-        "dismissed" => ("descartada", t.apagado),
+        "pending" => (tr!("pendiente", "pending"), t.aviso),
+        "approved" => (tr!("aprobó"), t.bien),
+        "changes" => (tr!("pidió cambios"), t.mal),
+        "commented" => (tr!("comentó"), t.acento),
+        "dismissed" => (tr!("descartada", "dismissed"), t.apagado),
         _ => ("", t.apagado),
     }
 }

@@ -17,7 +17,7 @@ fn ahora() -> f64 {
 
 fn memoria(mb: f32) -> String {
     if mb >= 1024. {
-        format!("{:.1} GB", mb / 1024.).replace('.', ",")
+        format!("{} GB", crate::idioma::decimal(f64::from(mb) / 1024., 1))
     } else {
         format!("{mb:.0} MB")
     }
@@ -26,10 +26,10 @@ fn memoria(mb: f32) -> String {
 fn falta(hasta: f64) -> String {
     let min = ((hasta - ahora()) / 60.).round() as i64;
     match min {
-        ..=0 => "ya se renovó".into(),
-        1..60 => format!("se renueva en {min} min"),
-        60..1440 => format!("se renueva en {} h {:02} min", min / 60, min % 60),
-        _ => format!("se renueva en {} d {} h", min / 1440, min % 1440 / 60),
+        ..=0 => tr!("ya se renovó").into(),
+        1..60 => trf!("se renueva en {min} min", "renews in {min} min"),
+        60..1440 => trf!("se renueva en {} h {:02} min", "renews in {} h {:02} min", min / 60, min % 60),
+        _ => trf!("se renueva en {} d {} h", "renews in {} d {} h", min / 1440, min % 1440 / 60),
     }
 }
 
@@ -88,7 +88,7 @@ impl Ventana {
             .map(|c| c.nombre().to_string());
         self.uso = uso;
         if let Some(c) = agotada {
-            self.avisar(format!("La cuenta {c} llegó a su límite"), cx);
+            self.avisar(trf!("La cuenta {c} llegó a su límite", "Account {c} reached its limit"), cx);
         }
         cx.notify();
     }
@@ -134,7 +134,7 @@ impl Ventana {
                             .text_color(if c == t.aviso { c } else { t.texto })
                             .child(memoria(r.total_mb)),
                     )
-                    .tooltip(cartel("Memoria y procesador de cada sesión"))
+                    .tooltip(cartel(tr!("Memoria y procesador de cada sesión")))
                     .on_click(cx.listener(|v, _, window, cx| v.abrir_panel(Panel::Recursos, window, cx)))
                     .into_any_element(),
             );
@@ -166,7 +166,7 @@ impl Ventana {
             v.push(
                 boton("b-uso", self.panel == Some(Panel::Consumo))
                     .children(cuentas)
-                    .tooltip(cartel("Consumo de las cuentas: el límite más cerca del tope"))
+                    .tooltip(cartel(tr!("Consumo de las cuentas: el límite más cerca del tope")))
                     .on_click(cx.listener(|v, _, window, cx| v.abrir_panel(Panel::Consumo, window, cx)))
                     .into_any_element(),
             );
@@ -176,13 +176,13 @@ impl Ventana {
 
     pub(super) fn desplegado(&self, p: Panel, cx: &mut Context<Self>) -> AnyElement {
         let (titulo, detalle, cuerpo) = match p {
-            Panel::Recursos => ("Recursos por sesión", "Se actualiza cada 5 s", self.recursos(cx)),
+            Panel::Recursos => (tr!("Recursos por sesión"), tr!("Se actualiza cada 5 s"), self.recursos(cx)),
             Panel::Consumo => (
-                "Consumo de las cuentas",
-                "Se actualiza cuando una sesión responde",
+                tr!("Consumo de las cuentas"),
+                tr!("Se actualiza cuando una sesión responde"),
                 self.limites(cx),
             ),
-            Panel::Apariencia => ("Apariencia", "Las flechas recorren los temas", self.apariencia(cx)),
+            Panel::Apariencia => (tr!("Apariencia"), tr!("Las flechas recorren los temas"), self.apariencia(cx)),
         };
         let t = cx.global::<Tema>();
         div()
@@ -217,7 +217,7 @@ impl Ventana {
                     .child(div().flex_1().text_size(med(12.)).text_color(t.apagado).child(detalle))
                     .child(
                         accion("p-cerrar", "cerrar", t.apagado, t)
-                            .tooltip(cartel("Cerrar (Esc)"))
+                            .tooltip(cartel(tr!("Cerrar (Esc)")))
                             .on_click(cx.listener(|v, _, window, cx| v.destapar(window, cx))),
                     ),
             )
@@ -237,7 +237,7 @@ impl Ventana {
     fn recursos(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let t = cx.global::<Tema>();
         let Some(r) = &self.recursos else {
-            return vec![vacia("Midiendo…", t)];
+            return vec![vacia(tr!("Midiendo…"), t)];
         };
         let total = |rotulo: &'static str, mb: f32| {
             div()
@@ -251,20 +251,23 @@ impl Ventana {
             .px_5()
             .pt_1()
             .pb_3()
-            .child(total("Sesiones", r.total_mb))
-            .child(total("Servidor", r.manager_mb))
-            .child(total("Libre en la PC", r.free_mb));
+            .child(total(tr!("Sesiones"), r.total_mb))
+            .child(total(tr!("Servidor"), r.manager_mb))
+            .child(total(tr!("Libre en la PC"), r.free_mb));
         let mayor = r.sessions.iter().map(|s| s.mb).fold(1., f32::max);
         let mut v = vec![totales.into_any_element()];
         v.extend(r.sessions.iter().map(|g| self.fila_gasto(g, mayor, cx)));
         if r.sessions.is_empty() {
-            v.push(vacia("No hay sesiones abiertas", t));
+            v.push(vacia(tr!("No hay sesiones abiertas"), t));
         }
         let whisper = match r.whisper.loaded {
-            true => format!("cargado, {}", memoria(r.whisper.mb)),
-            false => "apagado".into(),
+            true => trf!("cargado, {}", "loaded, {}", memoria(r.whisper.mb)),
+            false => tr!("apagado").into(),
         };
-        let pie = format!("Dictado (Whisper): {whisper}. La cantidad de MCP es aproximada.");
+        let pie = trf!(
+            "Dictado (Whisper): {whisper}. La cantidad de MCP es aproximada.",
+            "Dictation (Whisper): {whisper}. The number of MCPs is approximate."
+        );
         v.push(
             div()
                 .px_5()
@@ -283,7 +286,11 @@ impl Ventana {
         let s = self.estado.sessions.iter().find(|s| s.id == g.id);
         let c = if g.mb >= MUCHO { t.aviso } else { t.acento };
         let (id, encima) = (g.id.clone(), t.encima);
-        let procesos = if g.procs == 1 { "proceso" } else { "procesos" };
+        let procesos = if g.procs == 1 {
+            tr!("proceso", "process")
+        } else {
+            tr!("procesos", "processes")
+        };
         div()
             .id(SharedString::from(format!("g-{}", g.id)))
             .flex()
@@ -351,18 +358,19 @@ impl Ventana {
                         .child(cuando),
                 )
         };
-        let administrar = div()
-            .flex()
-            .flex_none()
-            .px_5()
-            .pt_2()
-            .pb_1()
-            .child(
-                chico("u-cuentas", "Administrar las cuentas…", t).on_click(cx.listener(|v, _, window, cx| {
-                    v.destapar(window, cx);
-                    v.ver_ajustes_en(ajustes::Seccion::Claude, window, cx);
-                })),
-            );
+        let administrar =
+            div()
+                .flex()
+                .flex_none()
+                .px_5()
+                .pt_2()
+                .pb_1()
+                .child(
+                    chico("u-cuentas", tr!("Administrar las cuentas…"), t).on_click(cx.listener(|v, _, window, cx| {
+                        v.destapar(window, cx);
+                        v.ver_ajustes_en(ajustes::Seccion::Claude, window, cx);
+                    })),
+                );
         let nada = Uso::default();
         self.en_orden()
             .into_iter()
@@ -372,10 +380,10 @@ impl Ventana {
                 let abiertas = self.abiertas_de(&c.name);
                 let hace = ((ahora() - u.at) / 60.) as i64;
                 let cuando = match (u.at, hace) {
-                    (0., _) => "sin datos hasta que una sesión responda".into(),
-                    (_, ..10) => "en vivo".into(),
-                    (_, 10..120) => format!("dato de hace {hace} min"),
-                    _ => format!("dato de hace {} h", hace / 60),
+                    (0., _) => tr!("sin datos hasta que una sesión responda").into(),
+                    (_, ..10) => tr!("en vivo").into(),
+                    (_, 10..120) => trf!("dato de hace {hace} min", "data from {hace} min ago"),
+                    _ => trf!("dato de hace {} h", "data from {} h ago", hace / 60),
                 };
                 let nombre_cuenta = c.name.clone();
                 div()
@@ -403,12 +411,12 @@ impl Ventana {
                             )
                             .child(
                                 accion(SharedString::from(format!("u-{}", c.name)), "mas", t.apagado, t)
-                                    .tooltip(cartel("Nueva sesión con esta cuenta"))
+                                    .tooltip(cartel(tr!("Nueva sesión con esta cuenta")))
                                     .on_click(cx.listener(move |v, _, window, cx| v.nueva_con(&nombre_cuenta, window, cx))),
                             ),
                     )
-                    .child(medidor("5 horas", &u.five_hour))
-                    .child(medidor("Semana", &u.seven_day))
+                    .child(medidor(tr!("5 horas", "5 hours"), &u.five_hour))
+                    .child(medidor(tr!("Semana"), &u.seven_day))
                     .into_any_element()
             })
             .chain([administrar.into_any_element()])
@@ -428,7 +436,7 @@ impl Ventana {
 
 pub(super) fn cuantas_abiertas(n: usize) -> String {
     match n {
-        1 => "1 sesión abierta".into(),
-        n => format!("{n} sesiones abiertas"),
+        1 => tr!("1 sesión abierta").into(),
+        n => trf!("{n} sesiones abiertas", "{n} open sessions"),
     }
 }

@@ -113,7 +113,7 @@ class _CargaState<R> extends State<Carga<R>> {
                       _f = widget.pedir();
                     });
                   },
-                  child: const Text(T.reintentar),
+                  child: Text(T.reintentar),
                 ),
               ],
             ),
@@ -187,7 +187,7 @@ Future<bool> confirmarAccion(
         TextButton(
           onPressed: () => Navigator.of(d).pop(false),
           style: TextButton.styleFrom(foregroundColor: C.mute),
-          child: const Text(T.cancelar),
+          child: Text(T.cancelar),
         ),
         FilledButton(
           key: const Key('confirmar-accion'),
@@ -228,7 +228,7 @@ class VistaError extends StatelessWidget {
             key: const Key('reintentar'),
             onPressed: alReintentar,
             style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
-            child: const Text(T.reintentar),
+            child: Text(T.reintentar),
           ),
         ],
       ),

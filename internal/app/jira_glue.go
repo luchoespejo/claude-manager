@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/luchoespejo/claude-manager/internal/idioma"
 	"github.com/luchoespejo/claude-manager/internal/jira"
 	"github.com/luchoespejo/claude-manager/internal/notify"
 )
@@ -28,12 +29,13 @@ func (a *App) jiraNotify(evs []jira.Event) {
 		evs = evs[:5] // un diluvio de avisos no sirve; el resto queda en la lista
 	}
 	for _, e := range evs {
-		msg := "🎫 " + e.AccountName + ": " + e.Text()
+		text := idioma.Decir(a.ingles(), e.Text())
+		msg := "🎫 " + e.AccountName + ": " + text
 		if cfg.Native && !(cfg.OnlyUnfocused && a.Hub.FocusedWindows() > 0) {
-			go notify.Desktop("Jira · "+e.AccountName, e.Text())
+			go notify.Desktop("Jira · "+e.AccountName, text)
 		}
 		if cfg.Phone {
-			go notify.Phone(cfg, msg, "jira")
+			go notify.Phone(cfg, msg, "jira", a.ingles())
 		}
 	}
 }

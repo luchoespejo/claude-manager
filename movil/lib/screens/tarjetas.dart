@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../api.dart';
 import '../controlador.dart';
 import '../enlaces.dart';
+import '../idioma.dart';
 import '../jira_foco.dart';
 import '../modelos.dart';
 import '../textos.dart';
@@ -40,7 +41,10 @@ class Tarjetas extends StatefulWidget {
 /// «cambió ayer», «cambió hace 3 días»: cuándo pasó la tarjeta a su estado actual. Las hechas no lo muestran.
 String? _cambioDeEstado(TarjetaJira t) =>
     t.categoria != 'done' && t.cambioEstado > 0
-    ? 'cambió ${hace(t.cambioEstado ~/ 1000)}'
+    ? tr(
+        'cambió ${hace(t.cambioEstado ~/ 1000)}',
+        'changed ${hace(t.cambioEstado ~/ 1000)}',
+      )
     : null;
 
 class _TarjetasState extends State<Tarjetas> {
@@ -75,7 +79,8 @@ class _TarjetasState extends State<Tarjetas> {
 
   static const _filasVisibles = 4;
 
-  static final _info = {
+  // Se arma al dibujar: los colores siguen al tema y los textos al idioma, y los dos cambian con la app abierta.
+  static Map<SeccionFoco, (String, Color, bool)> get _info => {
     SeccionFoco.trabajando: (T.jiraTrabajando, C.ok, true),
     SeccionFoco.prioridad: (T.jiraPrioridad, C.bad, true),
     SeccionFoco.probar: (T.jiraProbar, C.accent, false),
@@ -104,7 +109,7 @@ class _TarjetasState extends State<Tarjetas> {
                 child: SegmentedButton<String>(
                   key: const Key('tarjetas-vista'),
                   showSelectedIcon: false,
-                  segments: const [
+                  segments: [
                     ButtonSegment(value: 'foco', label: Text(T.tarjetasFoco)),
                     ButtonSegment(
                       value: 'sprint',
@@ -561,7 +566,7 @@ class _HojaTarjetaState extends State<_HojaTarjeta> {
         child: Row(
           children: [
             Expanded(child: Text(T.jiraDetalleFallo, style: tt.bodySmall)),
-            TextButton(onPressed: _traer, child: const Text(T.reintentar)),
+            TextButton(onPressed: _traer, child: Text(T.reintentar)),
           ],
         ),
       );
@@ -604,7 +609,7 @@ class _HojaTarjetaState extends State<_HojaTarjeta> {
                   final mensajes = ScaffoldMessenger.of(context);
                   await Clipboard.setData(ClipboardData(text: d.descripcion));
                   mensajes.showSnackBar(
-                    const SnackBar(content: Text(T.archivoCopiado)),
+                    SnackBar(content: Text(T.archivoCopiado)),
                   );
                 },
                 icon: const Icon(Icons.copy_outlined, size: 18),
@@ -659,7 +664,7 @@ class _HojaTarjetaState extends State<_HojaTarjeta> {
                     onPressed: esEnlaceSeguro(t.url)
                         ? widget.alAbrirEnlace
                         : null,
-                    child: const Text(T.jiraAbrir),
+                    child: Text(T.jiraAbrir),
                   ),
                 ),
                 if (widget.alAbrirSesionYCerrar != null) ...[
@@ -669,7 +674,7 @@ class _HojaTarjetaState extends State<_HojaTarjeta> {
                     child: FilledButton(
                       key: const Key('tarjeta-abrir-sesion'),
                       onPressed: widget.alAbrirSesionYCerrar,
-                      child: const Text(T.jiraAbrirSesion),
+                      child: Text(T.jiraAbrirSesion),
                     ),
                   ),
                 ],

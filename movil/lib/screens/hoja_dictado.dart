@@ -96,7 +96,7 @@ class _HojaDictadoState extends State<HojaDictado> {
       Navigator.of(context).pop();
     } else {
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text(T.noSeEnvio)));
+          .showSnackBar(SnackBar(content: Text(T.noSeEnvio)));
     }
   }
 
@@ -164,7 +164,7 @@ class _HojaDictadoState extends State<HojaDictado> {
                         Expanded(
                           child: OutlinedButton(
                             onPressed: () => Navigator.of(context).pop(),
-                            child: const Text(T.cancelar),
+                            child: Text(T.cancelar),
                           ),
                         ),
                         const SizedBox(width: 10),
@@ -257,14 +257,14 @@ class _HojaDictadoState extends State<HojaDictado> {
                       Expanded(
                         child: OutlinedButton(
                           onPressed: () => Navigator.of(context).pop(),
-                          child: const Text(T.descartar),
+                          child: Text(T.descartar),
                         ),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: OutlinedButton(
                           onPressed: _d.repetir,
-                          child: const Text(T.repetir),
+                          child: Text(T.repetir),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -273,7 +273,7 @@ class _HojaDictadoState extends State<HojaDictado> {
                           onPressed: _texto.text.trim().isEmpty
                               ? null
                               : _enviar,
-                          child: const Text(T.enviar),
+                          child: Text(T.enviar),
                         ),
                       ),
                     ],
@@ -297,14 +297,14 @@ class _HojaDictadoState extends State<HojaDictado> {
                       Expanded(
                         child: OutlinedButton(
                           onPressed: () => Navigator.of(context).pop(),
-                          child: const Text(T.cancelar),
+                          child: Text(T.cancelar),
                         ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: FilledButton(
                           onPressed: _d.repetir,
-                          child: const Text(T.reintentar),
+                          child: Text(T.reintentar),
                         ),
                       ),
                     ],

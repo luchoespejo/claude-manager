@@ -3,6 +3,7 @@ package app
 import (
 	"fmt"
 
+	"github.com/luchoespejo/claude-manager/internal/idioma"
 	"github.com/luchoespejo/claude-manager/internal/usage"
 )
 
@@ -10,7 +11,7 @@ import (
 // en que se renueva. Si hay otra cuenta, sugiere seguir con ella: la conversación no pasa de una cuenta a otra, pero una
 // sesión nueva en la misma carpeta sí se abre con la otra. La ventana abierta muestra su propio aviso con el atajo.
 func (a *App) limitAlert(s *Session, profile string, acc map[string]any, before map[string]float64) {
-	for _, l := range []struct{ key, name string }{{"five_hour", "5 h"}, {"seven_day", "semanal"}} {
+	for _, l := range []struct{ key, name string }{{"five_hour", "5 horas"}, {"seven_day", "la semana"}} {
 		now, ok := pctOf(acc[l.key])
 		if !ok {
 			continue
@@ -19,7 +20,7 @@ func (a *App) limitAlert(s *Session, profile string, acc map[string]any, before 
 		if !usage.ReachedLimit(old, had, now) {
 			continue
 		}
-		text := fmt.Sprintf("la cuenta «%s» llegó al límite %s", profile, l.name)
+		text := fmt.Sprintf("la cuenta «%s» llegó al límite de %s", profile, l.name)
 		if lim, ok := acc[l.key].(usage.Limit); ok {
 			if at := usage.ResetClock(lim.ResetsAt); at != "" {
 				text += " (se renueva a las " + at + ")"
@@ -28,7 +29,7 @@ func (a *App) limitAlert(s *Session, profile string, acc map[string]any, before 
 		if ps, err := a.loadProfiles(); err == nil && len(ps) > 1 {
 			text += "; abrí una sesión con otra cuenta para seguir"
 		}
-		a.alert(s, "attention", text)
+		a.alert(s, "attention", idioma.Decir(a.ingles(), text))
 	}
 }
 

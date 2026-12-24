@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'idioma.dart';
 import 'registro.dart';
 
 class ApiError implements Exception {
@@ -110,7 +111,12 @@ class Api {
     } on Exception catch (e) {
       // Sin poder leer lo guardado se abre como «sin vincular» y se muestra la conexión, en vez de dejar la app en blanco.
       errorAlGuardar = '${e.runtimeType}: $e';
-      Registro.instancia.anotar('No se pudo leer lo guardado: $errorAlGuardar');
+      Registro.instancia.anotar(
+        tr(
+          'No se pudo leer lo guardado: $errorAlGuardar',
+          'Couldn\'t read the saved data: $errorAlGuardar',
+        ),
+      );
     }
   }
 
@@ -130,14 +136,17 @@ class Api {
     } on Exception catch (e) {
       errorAlGuardar = '${e.runtimeType}: $e';
       Registro.instancia.anotar(
-        'No se pudo guardar el vínculo: $errorAlGuardar',
+        tr(
+          'No se pudo guardar el vínculo: $errorAlGuardar',
+          'Couldn\'t save the link: $errorAlGuardar',
+        ),
       );
     }
   }
 
   /// Quita la PC activa. Si quedan otras, pasa a la primera; si no, el teléfono queda sin vincular.
   Future<void> desvincular() async {
-    Registro.instancia.anotar('Desvinculado');
+    Registro.instancia.anotar(tr('Desvinculado', 'Unlinked'));
     hosts = [
       for (final h in hosts)
         if (h.base != base) h,
@@ -177,7 +186,12 @@ class Api {
   Future<void> vincular(String direccion, String clave) async {
     final d = leerDireccion(direccion);
     final k = clave.trim().isNotEmpty ? clave.trim() : (d.clave ?? '');
-    if (k.isEmpty) throw ApiError(400, 'Falta la clave remota');
+    if (k.isEmpty) {
+      throw ApiError(
+        400,
+        tr('Falta la clave remota', 'The remote key is missing'),
+      );
+    }
     final req = await _http.postUrl(Uri.parse('${d.base}/login'));
     req.followRedirects = false;
     req.headers.contentType = ContentType(
@@ -193,9 +207,17 @@ class Api {
         .join()
         .timeout(const Duration(seconds: 20));
     if (res.statusCode == 429) {
-      throw ApiError(429, 'Demasiados intentos. Probá en unos minutos.');
+      throw ApiError(
+        429,
+        tr(
+          'Demasiados intentos. Probá en unos minutos.',
+          'Too many attempts. Try again in a few minutes.',
+        ),
+      );
     }
-    if (res.statusCode == 401) throw ApiError(401, 'Clave incorrecta');
+    if (res.statusCode == 401) {
+      throw ApiError(401, tr('Clave incorrecta', 'Wrong key'));
+    }
     String? valor;
     for (final c
         in res.headers[HttpHeaders.setCookieHeader] ?? const <String>[]) {
@@ -206,8 +228,14 @@ class Api {
       throw ApiError(
         res.statusCode,
         cuerpo.isEmpty
-            ? 'El servidor no devolvió la sesión'
-            : 'Respuesta inesperada de la PC',
+            ? tr(
+                'El servidor no devolvió la sesión',
+                'The server didn\'t return the session',
+              )
+            : tr(
+                'Respuesta inesperada de la PC',
+                'Unexpected answer from the PC',
+              ),
       );
     }
     base = d.base;
@@ -219,7 +247,9 @@ class Api {
         if (h.base != base) h,
       Host(base, cookie),
     ];
-    Registro.instancia.anotar('Vinculado con ${d.base}');
+    Registro.instancia.anotar(
+      tr('Vinculado con ${d.base}', 'Linked with ${d.base}'),
+    );
     await _guardar();
   }
 
@@ -235,10 +265,16 @@ class Api {
 
   /// Para las rutas que devuelven un binario (una imagen). Mismo vínculo y mismos errores que el resto.
   Future<Uint8List> obtenerBytes(String ruta) async {
-    if (!vinculada) throw ApiError(401, 'Todavía no está vinculada con la PC');
+    if (!vinculada) {
+      throw ApiError(
+        401,
+        tr('Todavía no está vinculada con la PC', 'Not linked with the PC yet'),
+      );
+    }
     final reloj = Stopwatch()..start();
     final req = await _http.openUrl('GET', Uri.parse('$base$ruta'));
     req.headers.set(HttpHeaders.cookieHeader, cookie);
+    req.headers.set(cabeceraIdioma, Idioma.codigo);
     final res = await req.close();
     final b = BytesBuilder(copy: false);
     await for (final parte in res) {
@@ -253,7 +289,10 @@ class Api {
     if (res.statusCode == 401) {
       throw ApiError(
         401,
-        'La sesión con la PC venció. Hay que vincular de nuevo.',
+        tr(
+          'La sesión con la PC venció. Hay que vincular de nuevo.',
+          'The session with the PC expired. You have to link it again.',
+        ),
       );
     }
     if (res.statusCode >= 400) {
@@ -269,10 +308,16 @@ class Api {
   /// Manda bytes crudos (un audio, una imagen) y devuelve la respuesta JSON. El servidor decide el tipo por el contenido
   /// o por `tipo`; no se confía en el nombre.
   Future<dynamic> enviarBytes(String ruta, List<int> bytes, String tipo) async {
-    if (!vinculada) throw ApiError(401, 'Todavía no está vinculada con la PC');
+    if (!vinculada) {
+      throw ApiError(
+        401,
+        tr('Todavía no está vinculada con la PC', 'Not linked with the PC yet'),
+      );
+    }
     final reloj = Stopwatch()..start();
     final req = await _http.postUrl(Uri.parse('$base$ruta'));
     req.headers.set(HttpHeaders.cookieHeader, cookie);
+    req.headers.set(cabeceraIdioma, Idioma.codigo);
     if (local) req.headers.set('Origin', base);
     req.headers.set(HttpHeaders.contentTypeHeader, tipo);
     req.add(bytes);
@@ -283,7 +328,10 @@ class Api {
     if (res.statusCode == 401) {
       throw ApiError(
         401,
-        'La sesión con la PC venció. Hay que vincular de nuevo.',
+        tr(
+          'La sesión con la PC venció. Hay que vincular de nuevo.',
+          'The session with the PC expired. You have to link it again.',
+        ),
       );
     }
     if (res.statusCode >= 400) {
@@ -304,10 +352,16 @@ class Api {
     Object? cuerpo,
     bool crudo = false,
   ]) async {
-    if (!vinculada) throw ApiError(401, 'Todavía no está vinculada con la PC');
+    if (!vinculada) {
+      throw ApiError(
+        401,
+        tr('Todavía no está vinculada con la PC', 'Not linked with the PC yet'),
+      );
+    }
     final reloj = Stopwatch()..start();
     final req = await _http.openUrl(metodo, Uri.parse('$base$ruta'));
     req.headers.set(HttpHeaders.cookieHeader, cookie);
+    req.headers.set(cabeceraIdioma, Idioma.codigo);
     // El servidor local exige que lo que modifica algo venga de su propio origen.
     if (local && metodo != 'GET') req.headers.set('Origin', base);
     if (cuerpo != null) {
@@ -324,7 +378,10 @@ class Api {
     if (res.statusCode == 401) {
       throw ApiError(
         401,
-        'La sesión con la PC venció. Hay que vincular de nuevo.',
+        tr(
+          'La sesión con la PC venció. Hay que vincular de nuevo.',
+          'The session with the PC expired. You have to link it again.',
+        ),
       );
     }
     if (res.statusCode >= 400) {
@@ -341,7 +398,12 @@ class Api {
   /// Abre un WebSocket del servidor con la misma identidad que los pedidos normales. El servidor exige que el
   /// `Origin` sea el de la propia PC, igual que a la página web.
   Future<WebSocket> conectarWs(String ruta) {
-    if (!vinculada) throw ApiError(401, 'Todavía no está vinculada con la PC');
+    if (!vinculada) {
+      throw ApiError(
+        401,
+        tr('Todavía no está vinculada con la PC', 'Not linked with the PC yet'),
+      );
+    }
     final u = Uri.parse(base);
     return WebSocket.connect(
       '${u.scheme == 'https' ? 'wss' : 'ws'}://${u.authority}$ruta',

@@ -49,7 +49,7 @@ class _HojaBorrarState extends State<_HojaBorrar> {
     setState(() => _borrando = true);
     try {
       await widget.controlador.borrarOrq(widget.orq.id);
-      msj.showSnackBar(const SnackBar(content: Text(T.orqBorrado)));
+      msj.showSnackBar(SnackBar(content: Text(T.orqBorrado)));
       nav.pop(true);
     } catch (e) {
       msj.showSnackBar(SnackBar(content: Text('$e')));
@@ -126,7 +126,7 @@ class _HojaBorrarState extends State<_HojaBorrar> {
                   Expanded(
                     child: OutlinedButton(
                       onPressed: _borrando ? null : () => Navigator.of(context).pop(false),
-                      child: const Text(T.cancelar),
+                      child: Text(T.cancelar),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -139,7 +139,7 @@ class _HojaBorrarState extends State<_HojaBorrar> {
                         foregroundColor: Colors.white,
                       ),
                       onPressed: _coincide && !_borrando ? _borrar : null,
-                      child: const Text(T.orqBorrarTodo),
+                      child: Text(T.orqBorrarTodo),
                     ),
                   ),
                 ],

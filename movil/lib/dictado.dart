@@ -7,6 +7,7 @@ import 'package:record/record.dart';
 
 import 'api.dart';
 import 'groq.dart';
+import 'idioma.dart';
 import 'registro.dart';
 
 /// Lo mínimo que la app necesita de un micrófono. Se separa del paquete `record` para poder probar el dictado entero
@@ -112,13 +113,18 @@ class Dictado extends ChangeNotifier {
     }
     error = null;
     if (!await grabadora.permiso()) {
-      _fallar('El permiso del micrófono está denegado');
+      _fallar(
+        tr(
+          'El permiso del micrófono está denegado',
+          'Microphone permission is denied',
+        ),
+      );
       return;
     }
     try {
       await grabadora.iniciar();
     } catch (_) {
-      _fallar('No se pudo empezar a grabar');
+      _fallar(tr('No se pudo empezar a grabar', 'Couldn\'t start recording'));
       return;
     }
     unawaited(_precalentarPc());
@@ -143,7 +149,9 @@ class Dictado extends ChangeNotifier {
     try {
       audio = await grabadora.detener();
     } catch (_) {
-      _fallar('No se pudo cerrar la grabación');
+      _fallar(
+        tr('No se pudo cerrar la grabación', 'Couldn\'t finish the recording'),
+      );
       return;
     }
     if (corto || audio == null || audio.isEmpty) {
@@ -171,16 +179,26 @@ class Dictado extends ChangeNotifier {
       ) as Map<String, dynamic>;
       if (_cerrado) return;
       Registro.instancia.anotar(
-        'Dictado por la PC en ${Registro.segundos(reloj.elapsed)} · ${(audio.length / 1024).round()} KB',
+        tr(
+          'Dictado por la PC en ${Registro.segundos(reloj.elapsed)} · ${(audio.length / 1024).round()} KB',
+          'Dictation through the PC in ${Registro.segundos(reloj.elapsed)} · ${(audio.length / 1024).round()} KB',
+        ),
       );
       texto = (j['text'] as String? ?? '').trim();
       motor = 'PC';
       etapa = EtapaDictado.revisando;
       notifyListeners();
     } on ApiError catch (e) {
-      _fallar(e.status == 501 ? 'La PC no tiene Whisper instalado' : e.message);
+      _fallar(
+        e.status == 501
+            ? tr(
+                'La PC no tiene Whisper instalado',
+                'The PC doesn\'t have Whisper installed',
+              )
+            : e.message,
+      );
     } catch (_) {
-      _fallar('No se pudo llegar a la PC');
+      _fallar(tr('No se pudo llegar a la PC', 'Couldn\'t reach the PC'));
     }
   }
 
@@ -208,7 +226,12 @@ class Dictado extends ChangeNotifier {
     try {
       return await g.transcribir(audio);
     } on GroqFallo catch (e) {
-      Registro.instancia.anotar('Dictado: ${e.motivo}; se usa la PC');
+      Registro.instancia.anotar(
+        tr(
+          'Dictado: ${e.motivo}; se usa la PC',
+          'Dictation: ${e.motivo}; using the PC',
+        ),
+      );
       return null;
     }
   }

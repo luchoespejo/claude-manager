@@ -94,10 +94,10 @@ impl Grupo {
 
     pub fn titulo(self) -> &'static str {
         match self {
-            Self::Conflictos => "Conflictos",
-            Self::Stage => "En stage",
-            Self::Cambios => "Cambios",
-            Self::Nuevos => "Sin seguimiento",
+            Self::Conflictos => tr!("Conflictos"),
+            Self::Stage => tr!("En stage"),
+            Self::Cambios => tr!("Cambios"),
+            Self::Nuevos => tr!("Sin seguimiento"),
         }
     }
 
@@ -133,14 +133,14 @@ impl Grupo {
 
 pub fn que_paso(letra: &str) -> &'static str {
     match letra {
-        "M" => "Modificado",
-        "A" => "Agregado",
-        "D" => "Eliminado",
-        "R" => "Renombrado",
-        "C" => "Conflicto de merge",
-        "U" => "Sin seguimiento",
-        "T" => "Cambió el tipo",
-        _ => "Cambiado",
+        "M" => tr!("Modificado"),
+        "A" => tr!("Agregado"),
+        "D" => tr!("Eliminado"),
+        "R" => tr!("Renombrado"),
+        "C" => tr!("Conflicto de merge"),
+        "U" => tr!("Sin seguimiento"),
+        "T" => tr!("Cambió el tipo"),
+        _ => tr!("Cambiado"),
     }
 }
 

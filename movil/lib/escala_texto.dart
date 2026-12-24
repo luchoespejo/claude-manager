@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'idioma.dart';
+
 /// Tamaño de la letra del chat (solo los mensajes: el resto de la app queda como está), a elección de la persona. Se
 /// multiplica por el tamaño de letra que ya tenga el teléfono (Ajustes del sistema), no lo reemplaza: quien lo tiene grande
 /// por accesibilidad sigue viéndolo grande.
@@ -13,11 +15,11 @@ class EscalaTexto extends ValueNotifier<double> {
   static const normal = 1.0;
 
   /// Pasos fijos y no un control libre: pocos valores bien probados, y se ve cuál es el normal.
-  static const pasos = <(double, String)>[
-    (0.9, 'Chica'),
+  static List<(double, String)> get pasos => <(double, String)>[
+    (0.9, tr('Chica', 'Small')),
     (normal, 'Normal'),
-    (1.15, 'Grande'),
-    (1.3, 'Muy grande'),
+    (1.15, tr('Grande', 'Large')),
+    (1.3, tr('Muy grande', 'Very large')),
   ];
 
   static const _clave = 'ui_escala_texto';

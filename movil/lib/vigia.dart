@@ -1,3 +1,4 @@
+import 'idioma.dart';
 import 'modelos.dart';
 import 'preferencias.dart';
 import 'textos.dart';
@@ -159,18 +160,31 @@ class Vigia {
     ];
     final n = vig.length;
     final partes = [
-      '$n ${n == 1 ? 'sesión' : 'sesiones'}',
+      tr(
+        '$n ${n == 1 ? 'sesión' : 'sesiones'}',
+        '$n ${n == 1 ? 'session' : 'sessions'}',
+      ),
       if (necesitan.isNotEmpty)
-        '${necesitan.length} ${necesitan.length == 1 ? 'te necesita' : 'te necesitan'}',
-      if (trabajando.isNotEmpty) '${trabajando.length} trabajando',
+        tr(
+          '${necesitan.length} ${necesitan.length == 1 ? 'te necesita' : 'te necesitan'}',
+          '${necesitan.length} ${necesitan.length == 1 ? 'needs you' : 'need you'}',
+        ),
+      if (trabajando.isNotEmpty)
+        tr('${trabajando.length} trabajando', '${trabajando.length} working'),
       if (fin.isNotEmpty)
-        '${fin.length} ${fin.length == 1 ? 'terminó' : 'terminaron'} sin ver',
+        tr(
+          '${fin.length} ${fin.length == 1 ? 'terminó' : 'terminaron'} sin ver',
+          '${fin.length} finished, not seen',
+        ),
     ];
-    if (partes.length == 1) partes.add('sin novedades');
+    if (partes.length == 1) partes.add(tr('sin novedades', 'nothing new'));
     final lineas = [
-      for (final s in necesitan) '• ${s.rotulo} · te necesita',
-      for (final s in fin) '• ${s.rotulo} · terminó',
-      for (final s in trabajando) '• ${s.rotulo} · trabajando',
+      for (final s in necesitan)
+        tr('• ${s.rotulo} · te necesita', '• ${s.rotulo} · needs you'),
+      for (final s in fin)
+        tr('• ${s.rotulo} · terminó', '• ${s.rotulo} · finished'),
+      for (final s in trabajando)
+        tr('• ${s.rotulo} · trabajando', '• ${s.rotulo} · working'),
     ];
     return [partes.join(' · '), ...lineas.take(6)].join('\n');
   }

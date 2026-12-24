@@ -37,16 +37,16 @@ impl Cambios {
         };
         let en_stage = self.cuantos(Grupo::Stage);
         let ayuda = match (self.trabajando, en_stage) {
-            (true, _) => "Haciendo el commit…".to_string(),
-            (_, 0) => "Nada en stage".into(),
-            (_, 1) => "1 archivo en stage".into(),
-            (_, n) => format!("{n} archivos en stage"),
+            (true, _) => tr!("Haciendo el commit…").to_string(),
+            (_, 0) => tr!("Nada en stage").into(),
+            (_, 1) => tr!("1 archivo en stage").into(),
+            (_, n) => trf!("{n} archivos en stage", "{n} staged files"),
         };
         let con_texto = !self.mensaje.read(cx).texto().trim().is_empty();
         let commit = principal("commit", "Commit", self.trabajando, t)
-            .tooltip(cartel(
-                "Hace el commit de lo que está en stage (Ctrl+Enter). Corren los hooks del repo.",
-            ))
+            .tooltip(cartel(tr!(
+                "Hace el commit de lo que está en stage (Ctrl+Enter). Corren los hooks del repo."
+            )))
             .on_click(cx.listener(|c, _, _, cx| c.commitear(cx)));
         div()
             .flex()
@@ -70,15 +70,17 @@ impl Cambios {
                             .child(r.name.clone()),
                     )
                     .child(
-                        boton("g-fetch", "traer", "Traer lo nuevo del remoto (fetch: no toca tus archivos)")
-                            .on_click(cx.listener(|c, _, _, cx| c.hacer("/fetch", json!({}), Some("Fetch hecho"), cx))),
+                        boton("g-fetch", "traer", tr!("Traer lo nuevo del remoto (fetch: no toca tus archivos)"))
+                            .on_click(cx.listener(|c, _, _, cx| c.hacer("/fetch", json!({}), Some(tr!("Fetch hecho")), cx))),
                     )
-                    .child(boton("g-code", "vscode", "Abrir el repo en VS Code").on_click(abrir("vscode")))
-                    .child(boton("g-dir", "carpeta", "Abrir la carpeta del repo").on_click(abrir("folder")))
-                    .child(boton("g-otra", "reiniciar", "Actualizar").on_click(cx.listener(|c, _, _, cx| {
-                        c.leer_historia(cx);
-                        cx.emit(Releer);
-                    }))),
+                    .child(boton("g-code", "vscode", tr!("Abrir el repo en VS Code")).on_click(abrir("vscode")))
+                    .child(boton("g-dir", "carpeta", tr!("Abrir la carpeta del repo")).on_click(abrir("folder")))
+                    .child(
+                        boton("g-otra", "reiniciar", tr!("Actualizar", "Refresh")).on_click(cx.listener(|c, _, _, cx| {
+                            c.leer_historia(cx);
+                            cx.emit(Releer);
+                        })),
+                    ),
             )
             .child(renglon_rama(r, t))
             .child(self.caja_mensaje(window, cx))
@@ -172,13 +174,13 @@ impl Cambios {
         let t = cx.global::<Tema>();
         let texto = match s {
             Seccion::De(g) => g.titulo(),
-            Seccion::Sincro => "Entrantes y salientes",
-            Seccion::Grafo => "Historia",
+            Seccion::Sincro => tr!("Entrantes y salientes"),
+            Seccion::Grafo => tr!("Historia"),
         };
         let boton = match s {
-            Seccion::De(Grupo::Stage) => Some(("menos", "Sacar todo de stage", Grupo::Stage)),
-            Seccion::De(Grupo::Conflictos) => Some(("mas", "Marcar todos como resueltos", Grupo::Conflictos)),
-            Seccion::De(g) => Some(("mas", "Agregar todos a stage", g)),
+            Seccion::De(Grupo::Stage) => Some(("menos", tr!("Sacar todo de stage"), Grupo::Stage)),
+            Seccion::De(Grupo::Conflictos) => Some(("mas", tr!("Marcar todos como resueltos"), Grupo::Conflictos)),
+            Seccion::De(g) => Some(("mas", tr!("Agregar todos a stage"), g)),
             _ => None,
         };
         renglon(texto, 0, t)
@@ -251,9 +253,9 @@ impl Cambios {
             SharedString::from(format!("rama-{i}")),
         );
         let (ic, que) = match g {
-            Grupo::Stage => ("menos", "Sacar de stage"),
-            Grupo::Conflictos => ("mas", "Marcar como resuelto"),
-            _ => ("mas", "Agregar a stage"),
+            Grupo::Stage => ("menos", tr!("Sacar de stage")),
+            Grupo::Conflictos => ("mas", tr!("Marcar como resuelto")),
+            _ => ("mas", tr!("Agregar a stage")),
         };
         renglon(("rama", i), nivel + 1, t)
             .group(grupo.clone())
@@ -380,7 +382,7 @@ impl Cambios {
                     .flex_none()
                     .text_size(med(11.5))
                     .text_color(t.apagado)
-                    .child(cuando.trim_start_matches("hace ").to_string()),
+                    .child(cuando.trim_start_matches("hace ").trim_end_matches(" ago").to_string()),
             )
             .tooltip(cartel(ayuda))
             .on_click(cx.listener(move |c, _, _, cx| c.desplegar(hash.clone(), cx)))
@@ -397,14 +399,14 @@ impl Cambios {
         let corto: String = hash.unwrap_or_default().chars().take(10).collect();
         let d = div().px_3().pt_2().pb_1().flex().flex_col().gap_1();
         let Some(x) = &self.detalle else {
-            return d.text_color(t.apagado).child("Leyendo…").into_any_element();
+            return d.text_color(t.apagado).child(tr!("Leyendo…")).into_any_element();
         };
         let meta = div().text_size(med(12.)).text_color(t.apagado);
         d.child(x.message.trim().to_string())
             .child(meta.child(format!("{corto} · {} · {}", x.author, x.date)))
             .when(x.files.is_empty(), |d| {
                 let nota = div().text_size(med(12.)).text_color(t.apagado);
-                d.child(nota.child("No toca archivos: es un merge o un commit vacío."))
+                d.child(nota.child(tr!("No toca archivos: es un merge o un commit vacío.")))
             })
             .into_any_element()
     }
@@ -453,11 +455,15 @@ impl Cambios {
 
 /// En qué rama está el repo y cuánto le lleva o le debe al remoto.
 fn renglon_rama(r: &Repo, t: &Tema) -> Stateful<Div> {
-    let rama = if r.detached { "HEAD suelto" } else { &r.branch };
-    let sigue = if r.upstream.is_empty() {
-        "La rama no sigue a ninguna del remoto".to_string()
+    let rama = if r.detached {
+        tr!("HEAD suelto", "detached HEAD")
     } else {
-        format!("Sigue a {}", r.upstream)
+        &r.branch
+    };
+    let sigue = if r.upstream.is_empty() {
+        tr!("La rama no sigue a ninguna del remoto").to_string()
+    } else {
+        trf!("Sigue a {}", "Tracks {}", r.upstream)
     };
     let flecha = |signo: &str, n: u32| {
         let c = if n > 0 { t.texto } else { t.tenue };
@@ -475,7 +481,7 @@ fn renglon_rama(r: &Repo, t: &Tema) -> Stateful<Div> {
         .child(div().flex_1())
         .map(|d| {
             if r.upstream.is_empty() {
-                d.child(div().flex_none().text_color(t.apagado).child("sin remoto"))
+                d.child(div().flex_none().text_color(t.apagado).child(tr!("sin remoto")))
             } else {
                 d.child(flecha("↑", r.ahead)).child(flecha("↓", r.behind))
             }
@@ -550,13 +556,13 @@ impl Render for Cambios {
         let caja = div().size_full().flex().flex_col();
         let Some(r) = self.repo.clone() else {
             let t = cx.global::<Tema>();
-            return caja.child(div().p_4().text_color(t.apagado).child("Leyendo el repositorio…"));
+            return caja.child(div().p_4().text_color(t.apagado).child(tr!("Leyendo el repositorio…")));
         };
         if !r.repo {
             let t = cx.global::<Tema>();
             let nada = match r.error.contains("not a git repository") {
-                true => sin_nada("Sin repositorio", "Esta carpeta no está dentro de un repositorio git.", t),
-                false => sin_nada("No se pudo leer el repositorio", r.error.clone(), t),
+                true => sin_nada(tr!("Sin repositorio"), tr!("Esta carpeta no está dentro de un repositorio git."), t),
+                false => sin_nada(tr!("No se pudo leer el repositorio"), r.error.clone(), t),
             };
             return caja.child(nada);
         }

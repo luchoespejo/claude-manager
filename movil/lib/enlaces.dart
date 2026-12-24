@@ -52,7 +52,7 @@ Future<void> mostrarHojaEnlace(BuildContext context, String? href) async {
                       Navigator.of(hoja).pop();
                       abrirEnNavegador(Uri.parse(url));
                     },
-                    child: const Text(T.abrir),
+                    child: Text(T.abrir),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -63,10 +63,10 @@ Future<void> mostrarHojaEnlace(BuildContext context, String? href) async {
                       Navigator.of(hoja).pop();
                       await Clipboard.setData(ClipboardData(text: url));
                       mensajes.showSnackBar(
-                        const SnackBar(content: Text(T.enlaceCopiado)),
+                        SnackBar(content: Text(T.enlaceCopiado)),
                       );
                     },
-                    child: const Text(T.copiar),
+                    child: Text(T.copiar),
                   ),
                 ),
               ],

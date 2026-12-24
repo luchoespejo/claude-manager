@@ -28,6 +28,11 @@ Cuentas y claves (`profiles.json`, `settings.json`, `token`, `remote-key`), la c
 (`.runtime-*/`), binarios, APK y cualquier archivo `*.local.*`. El `.gitignore` los cubre; si dudás, mirá `git status` antes de
 agregar y usá siempre rutas explícitas en `git add`, nunca `git add -A`.
 
+## Textos en dos idiomas
+
+Lo que lee una persona va en español y en inglés. Se escribe en español en el código y se agrega su inglés; si falta, fallan los
+tests o no compila. Cada parte lo hace a su manera: ver «Los dos idiomas» en [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md).
+
 ## Endpoints nuevos
 
 Un endpoint nuevo arranca cerrado para pedidos remotos. Si el celular lo necesita, se agrega a `remoteAllowed` en `internal/remote/remote.go`

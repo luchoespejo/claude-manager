@@ -47,8 +47,8 @@ impl Compilado {
 
     fn contar(&self) -> String {
         match (self.version.as_str(), self.commit.as_str()) {
-            ("", "") => "Sin número de versión".into(),
-            ("", c) => format!("En desarrollo ({c})"),
+            ("", "") => tr!("Sin número de versión").into(),
+            ("", c) => trf!("En desarrollo ({c})", "Development build ({c})"),
             (v, "") => v.into(),
             (v, c) => format!("{v} ({c})"),
         }
@@ -84,15 +84,18 @@ impl Ventana {
         let t = cx.global::<Tema>();
         let ventana = Compilado::esta();
         let servidor = match &self.pantalla.servidor {
-            None => "Consultando…".to_string(),
-            Some(None) => "Es anterior a esta ventana. Se actualiza instalando la versión nueva y reiniciándolo.".into(),
+            None => tr!("Consultando…").to_string(),
+            Some(None) => tr!("Es anterior a esta ventana. Se actualiza instalando la versión nueva y reiniciándolo.").into(),
             Some(Some(c)) => format!("{} · {}", c.contar(), c.sistema),
         };
         let de_ventana = format!("{} · {}", ventana.contar(), ventana.sistema);
-        let datos = format!("Claude Manager\nVentana: {de_ventana}\nServidor: {servidor}");
-        let copiar = chico("ac-copiar", "Copiar", t).on_click(cx.listener(move |v, _, _, cx| v.copiar(&datos, cx)));
-        let ver = chico("ac-versiones", "Ver versiones", t).on_click(cx.listener(|v, _, _, cx| v.abrir_en("browser", DESCARGAS, cx)));
-        let codigo = chico("ac-codigo", "Ver código", t).on_click(cx.listener(|v, _, _, cx| v.abrir_en("browser", CODIGO, cx)));
+        let datos = trf!(
+            "Claude Manager\nVentana: {de_ventana}\nServidor: {servidor}",
+            "Claude Manager\nWindow: {de_ventana}\nServer: {servidor}"
+        );
+        let copiar = chico("ac-copiar", tr!("Copiar"), t).on_click(cx.listener(move |v, _, _, cx| v.copiar(&datos, cx)));
+        let ver = chico("ac-versiones", tr!("Ver versiones"), t).on_click(cx.listener(|v, _, _, cx| v.abrir_en("browser", DESCARGAS, cx)));
+        let codigo = chico("ac-codigo", tr!("Ver código"), t).on_click(cx.listener(|v, _, _, cx| v.abrir_en("browser", CODIGO, cx)));
         let presenta = div()
             .flex()
             .items_center()
@@ -104,32 +107,34 @@ impl Ventana {
                     .flex_1()
                     .min_w_0()
                     .child(div().text_size(med(20.)).font_weight(FontWeight::SEMIBOLD).child("Claude Manager"))
-                    .child("Todas tus cuentas de Claude Code en una sola ventana, y en tu bolsillo.")
-                    .child(
-                        div()
-                            .pt_1()
-                            .text_color(t.apagado)
-                            .child("Hecho por luchoespejo. Es un proyecto independiente, no un producto de Anthropic."),
-                    ),
+                    .child(tr!("Todas tus cuentas de Claude Code en una sola ventana, y en tu bolsillo."))
+                    .child(div().pt_1().text_color(t.apagado).child(tr!(
+                        "Hecho por luchoespejo. Es un proyecto independiente, no un producto de Anthropic."
+                    ))),
             );
         let piezas = PIEZAS
             .iter()
-            .map(|(nombre, para, licencia)| ajuste(nombre, *para, div().text_color(t.apagado).child(*licencia), t));
+            .map(|(nombre, para, licencia)| ajuste(tr!(nombre), tr!(para), div().text_color(t.apagado).child(tr!(licencia)), t));
         div()
             .flex()
             .flex_col()
             .px_5()
             .child(presenta)
-            .child(ajuste("Esta ventana", de_ventana, copiar, t))
-            .child(ajuste("El servidor", servidor, div(), t))
+            .child(ajuste(tr!("Esta ventana"), de_ventana, copiar, t))
+            .child(ajuste(tr!("El servidor"), servidor, div(), t))
             .child(ajuste(
-                "Descargas y novedades",
-                "Qué trajo cada versión y sus instaladores.",
+                tr!("Descargas y novedades"),
+                tr!("Qué trajo cada versión y sus instaladores."),
                 ver,
                 t,
             ))
-            .child(ajuste("Código fuente", "Software libre, con licencia AGPL-3.0.", codigo, t))
-            .child(subtitulo("Hecho con"))
+            .child(ajuste(
+                tr!("Código fuente"),
+                tr!("Software libre, con licencia AGPL-3.0."),
+                codigo,
+                t,
+            ))
+            .child(subtitulo(tr!("Hecho con")))
             .children(piezas)
             .into_any_element()
     }

@@ -48,7 +48,7 @@ fn lanzar(nombre: &str, tx: &mpsc::UnboundedSender<Paso>) -> anyhow::Result<()> 
     }
     let paso = match linea.trim() {
         "lista" => Paso::Abierta,
-        "" => Paso::Falla("la ventana no llegó a abrirse".into()),
+        "" => Paso::Falla(tr!("la ventana no llegó a abrirse").into()),
         l => Paso::Falla(l.trim_start_matches("error: ").into()),
     };
     tx.unbounded_send(paso).ok();
@@ -78,7 +78,12 @@ impl Ventana {
 
     pub(super) fn abrir_pc(&mut self, nombre: String, cx: &mut Context<Self>) {
         match self.remotas.get(&nombre) {
-            Some(Remota::Abierta) => return self.decir(format!("{nombre} ya tiene una ventana abierta"), cx),
+            Some(Remota::Abierta) => {
+                return self.decir(
+                    trf!("{nombre} ya tiene una ventana abierta", "{nombre} already has an open window"),
+                    cx,
+                );
+            }
             Some(Remota::Conectando) => return,
             None => {}
         }
@@ -99,7 +104,7 @@ impl Ventana {
                         Paso::Abierta => {
                             v.remotas.insert(nombre.clone(), Remota::Abierta);
                         }
-                        Paso::Falla(e) => v.avisar(format!("No se pudo abrir {nombre}: {e}"), cx),
+                        Paso::Falla(e) => v.avisar(trf!("No se pudo abrir {nombre}: {e}", "Couldn't open {nombre}: {e}"), cx),
                         Paso::Cerrada => {
                             v.remotas.remove(&nombre);
                         }
@@ -119,11 +124,13 @@ impl Ventana {
         let armar = move |f: &Formulario, cx: &App| -> Result<Trabajo, SharedString> {
             let [name, ssh, runtime, puerto] = ["nombre", "destino", "carpeta", "puerto"].map(|c| f.valor(c, cx));
             if name.is_empty() || ssh.is_empty() || runtime.is_empty() {
-                return Err("Faltan datos: solo el puerto es opcional.".into());
+                return Err(tr!("Faltan datos: solo el puerto es opcional.").into());
             }
             let port = match puerto.as_str() {
                 "" => 0,
-                p => p.parse().map_err(|_| "El puerto tiene que ser un número entre 1024 y 65535.")?,
+                p => p
+                    .parse()
+                    .map_err(|_| tr!("El puerto tiene que ser un número entre 1024 y 65535."))?,
             };
             let mut todas = antes.clone();
             todas.push(Pc { name, ssh, port, runtime });
@@ -131,22 +138,29 @@ impl Ventana {
         };
         let listo = |v: &mut Self, r: Value, _: &mut Window, cx: &mut Context<Self>| {
             v.pcs = serde_json::from_value::<Lista>(r).unwrap_or_default().pcs;
-            v.contar("PC agregada", cx);
+            v.contar(tr!("PC agregada", "PC added"), cx);
         };
         let f = cx.new(|cx| {
-            Formulario::new("Agregar otra PC", "Agregar", armar, std::rc::Rc::new(listo), cx)
-                .texto("Se entra por SSH: la clave de esta máquina tiene que estar autorizada en la otra, y allá tiene que estar andando Claude Manager.")
-                .campo("nombre", "Nombre", "Escritorio", "", cx)
-                .campo("destino", "Destino SSH", "usuario@host, o un alias de ~/.ssh/config", "", cx)
-                .campo("carpeta", "Carpeta de estado", "~/…/.runtime-8790, la que tiene el archivo token", "", cx)
-                .campo("puerto", "Puerto", "8790", "", cx)
+            Formulario::new(tr!("Agregar otra PC"), tr!("Agregar"), armar, std::rc::Rc::new(listo), cx)
+                .texto(tr!("Se entra por SSH: la clave de esta máquina tiene que estar autorizada en la otra, y allá tiene que estar andando Claude Manager."))
+                .campo("nombre", tr!("Nombre"), tr!("Escritorio"), "", cx)
+                .campo("destino", tr!("Destino SSH"), tr!("usuario@host, o un alias de ~/.ssh/config"), "", cx)
+                .campo("carpeta", tr!("Carpeta de estado"), tr!("~/…/.runtime-8790, la que tiene el archivo token"), "", cx)
+                .campo("puerto", tr!("Puerto"), "8790", "", cx)
         });
         self.abrir_formulario(f, window, cx);
     }
 
     fn quitar_pc(&mut self, nombre: String, window: &mut Window, cx: &mut Context<Self>) {
-        let texto = "Se borra de esta lista. En la otra PC no cambia nada.";
-        let d = cx.new(|cx| Dialogo::confirmar(format!("¿Sacar «{nombre}» de la lista?"), texto, "Quitar", cx));
+        let texto = tr!("Se borra de esta lista. En la otra PC no cambia nada.");
+        let d = cx.new(|cx| {
+            Dialogo::confirmar(
+                trf!("¿Sacar «{nombre}» de la lista?", "Remove “{nombre}” from the list?"),
+                texto,
+                tr!("Quitar"),
+                cx,
+            )
+        });
         let quitar = move |v: &mut Self, _: String, _: bool, _: &mut Window, cx: &mut Context<Self>| {
             let quedan: Vec<Pc> = v.pcs.iter().filter(|p| p.name != nombre).cloned().collect();
             v.pcs = quedan.clone();
@@ -169,11 +183,11 @@ impl Ventana {
             let i = Item::new(p.name.clone(), move |v, _, cx| v.abrir_pc(n.clone(), cx)).icono("pc");
             items.push(i.apagado(estado.is_some()).tecla(match estado {
                 Some(Remota::Abierta) => "abierta",
-                Some(Remota::Conectando) => "conectando…",
+                Some(Remota::Conectando) => tr!("conectando…"),
                 None => "",
             }));
         }
-        let mas = Item::new("Agregar una PC…", |v, window, cx| v.agregar_pc(window, cx)).icono("mas");
+        let mas = Item::new(tr!("Agregar una PC…"), |v, window, cx| v.agregar_pc(window, cx)).icono("mas");
         items.push(if items.is_empty() { mas } else { mas.raya() });
         let quitar: Vec<Item> = self
             .pcs
@@ -184,11 +198,11 @@ impl Ventana {
             })
             .collect();
         items.push(
-            Item::sub("Quitar de la lista", quitar.clone())
+            Item::sub(tr!("Quitar de la lista"), quitar.clone())
                 .icono("borrar")
                 .apagado(quitar.is_empty()),
         );
-        self.abrir_menu("Trabajar en otra PC".into(), items, donde, window, cx);
+        self.abrir_menu(tr!("Trabajar en otra PC").into(), items, donde, window, cx);
     }
 
     /// Con una sola PC guardada, el renglón es esa PC y un clic la abre: es el caso de todos los días.
@@ -206,20 +220,20 @@ impl Ventana {
             None => self.remotas.values().next().copied(),
         };
         let (texto, c) = match estado {
-            Some(Remota::Abierta) => ("abierta", t.bien),
-            Some(Remota::Conectando) => ("conectando…", t.apagado),
+            Some(Remota::Abierta) => (tr!("abierta", "open"), t.bien),
+            Some(Remota::Conectando) => (tr!("conectando…"), t.apagado),
             None => ("", t.apagado),
         };
         let ayuda = match &una {
-            Some(n) => format!("Abrir el Claude Manager de {n}, por SSH"),
-            None => "Abrir el Claude Manager de otra PC, por SSH".into(),
+            Some(n) => trf!("Abrir el Claude Manager de {n}, por SSH", "Open {n}'s Claude Manager over SSH"),
+            None => tr!("Abrir el Claude Manager de otra PC, por SSH").into(),
         };
         let mas = una.is_some().then(|| {
             accion("pcs-mas", "puntos", t.apagado, t)
                 .size(med(22.))
                 .opacity(0.)
                 .group_hover("g-pcs", |d| d.opacity(1.))
-                .tooltip(cartel("Agregar o quitar una PC"))
+                .tooltip(cartel(tr!("Agregar o quitar una PC")))
                 .on_click(cx.listener(|v, e: &gpui::ClickEvent, window, cx| {
                     cx.stop_propagation();
                     v.menu_pcs(e.position(), window, cx);
@@ -229,7 +243,7 @@ impl Ventana {
             fila("pcs".into(), med(30.), med(8.), false, t)
                 .group("g-pcs")
                 .child(icono("pc", t.apagado).size(med(15.)))
-                .child(nombre(una.as_deref().unwrap_or("Otras PCs")))
+                .child(nombre(una.as_deref().unwrap_or(tr!("Otras PCs"))))
                 .children(mas)
                 .when(!texto.is_empty(), |d| {
                     d.child(div().flex_none().text_size(med(11.)).text_color(acercar(c, t)).child(texto))
@@ -268,7 +282,10 @@ impl Ventana {
     pub(super) fn de_que_pc(&self, t: &Tema) -> Option<AnyElement> {
         let o = remoto::otra()?;
         let (c, texto) = if self.cortada {
-            (t.mal, format!("{} · sin conexión, reintentando…", o.nombre))
+            (
+                t.mal,
+                trf!("{} · sin conexión, reintentando…", "{} · no connection, retrying…", o.nombre),
+            )
         } else {
             (t.acento, o.nombre.clone())
         };
@@ -289,7 +306,12 @@ impl Ventana {
                 .text_color(acercar(c, t))
                 .child(icono("pc", c))
                 .child(texto)
-                .tooltip(cartel(format!("Esta ventana trabaja en {}, por SSH ({})", o.nombre, o.ssh)))
+                .tooltip(cartel(trf!(
+                    "Esta ventana trabaja en {}, por SSH ({})",
+                    "This window works on {}, over SSH ({})",
+                    o.nombre,
+                    o.ssh
+                )))
                 .into_any_element(),
         )
     }

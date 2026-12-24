@@ -358,7 +358,7 @@ impl Render for Formulario {
         let bloqueado = self.bloqueado();
         let aceptar = principal(
             "aceptar",
-            if self.ocupado { "Un momento…" } else { self.boton },
+            if self.ocupado { tr!("Un momento…") } else { self.boton },
             self.ocupado || bloqueado,
             t,
         )
@@ -367,7 +367,7 @@ impl Render for Formulario {
         .px_4()
         .when(bloqueado, |d| d.cursor_not_allowed())
         .on_click(cx.listener(|f, _, _, cx| f.enviar(cx)));
-        let cancelar = secundario("cancelar", "Cancelar", t)
+        let cancelar = secundario("cancelar", tr!("Cancelar"), t)
             .on_click(cx.listener(|_, _, _, cx| cx.emit(Pedir::new(|v, window, cx| v.cerrar_modal(window, cx)))));
         let botones = div().flex().flex_none().gap_2().child(cancelar).child(aceptar);
         let abajo = pie("", self.error.clone(), acercar(t.mal, t), botones, t);

@@ -1,3 +1,5 @@
+import 'idioma.dart';
+
 /// Lo que la app lee de `GET /api/state` del servidor. Solo lo que usan las pantallas de sesiones;
 /// los campos que no se conocen se ignoran, para que el servidor pueda agregar sin romper la app.
 class Workspace {
@@ -713,12 +715,12 @@ String abreviar(int n) {
   return '$n';
 }
 
-const nivelesDePensamiento = {
-  'low': 'bajo',
-  'medium': 'medio',
-  'high': 'alto',
-  'xhigh': 'muy alto',
-  'max': 'máximo',
+Map<String, String> get nivelesDePensamiento => {
+  'low': tr('bajo', 'low'),
+  'medium': tr('medio', 'medium'),
+  'high': tr('alto', 'high'),
+  'xhigh': tr('muy alto', 'very high'),
+  'max': tr('máximo', 'maximum'),
 };
 
 /// Una tarjeta de Jira tal como la guardó la PC (`/api/m/jira/cards`). Solo lectura: el celular no escribe en Jira.
@@ -828,12 +830,18 @@ class AvisoJira {
 
   /// Para `mention`, `desde` es quien escribió el comentario y `hasta`, un extracto.
   String get texto => tipo == 'status'
-      ? '$clave pasó de «$desde» a «$hasta»'
+      ? tr(
+          '$clave pasó de «$desde» a «$hasta»',
+          '$clave moved from “$desde” to “$hasta”',
+        )
       : tipo == 'mention'
-      ? '${desde.isEmpty ? 'Alguien' : desde} te mencionó en $clave'
+      ? tr(
+          '${desde.isEmpty ? 'Alguien' : desde} te mencionó en $clave',
+          '${desde.isEmpty ? 'Someone' : desde} mentioned you in $clave',
+        )
       : tipo == 'removed'
-      ? 'Te sacaron $clave'
-      : 'Te asignaron $clave';
+      ? tr('Te sacaron $clave', '$clave was unassigned from you')
+      : tr('Te asignaron $clave', '$clave was assigned to you');
 
   factory AvisoJira.desde(Map<String, dynamic> j) => AvisoJira(
     id: j['id'] as String? ?? '',

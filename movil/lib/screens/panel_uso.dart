@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../idioma.dart';
 import '../modelos.dart';
 import '../textos.dart';
 import '../theme.dart';
@@ -77,7 +78,7 @@ class PanelUso extends StatelessWidget {
   }
 
   static String _hace(Duration d) {
-    if (d.inMinutes < 1) return 'menos de 1 min';
+    if (d.inMinutes < 1) return tr('menos de 1 min', 'less than 1 min');
     if (d.inMinutes < 60) return '${d.inMinutes} min';
     if (d.inHours < 24) return '${d.inHours} h';
     return '${d.inDays} d';

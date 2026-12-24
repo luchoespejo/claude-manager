@@ -387,7 +387,7 @@ class QueSigue {
 /// que cada worker termina en un run, y la persona decide al final qué hacer con ese run. Esta función dice en cuál de
 /// esos momentos está el orquestador.
 QueSigue queSigue(Orq o) {
-  if (!o.viva) return const QueSigue(T.sigueDetenidoTitulo, T.sigueDetenidoDetalle);
+  if (!o.viva) return QueSigue(T.sigueDetenidoTitulo, T.sigueDetenidoDetalle);
   final ap = o.aprobaciones.firstOrNull;
   if (ap != null) {
     return QueSigue(T.sigueGestionTitulo, T.sigueGestionDetalle(ap.worker.nombre), urgente: true);
@@ -408,8 +408,8 @@ QueSigue queSigue(Orq o) {
     return QueSigue(T.sigueRevisarTitulo, T.sigueRevisarDetalle(n), urgente: true);
   }
   if (o.trabajadores.any((t) => t.suelto)) {
-    return const QueSigue(T.sigueSueltosTitulo, T.sigueSueltosDetalle, urgente: true);
+    return QueSigue(T.sigueSueltosTitulo, T.sigueSueltosDetalle, urgente: true);
   }
-  if (o.trabajadores.isEmpty) return const QueSigue(T.sigueInicioTitulo, T.sigueInicioDetalle);
-  return const QueSigue(T.sigueNadaTitulo, T.sigueNadaDetalle);
+  if (o.trabajadores.isEmpty) return QueSigue(T.sigueInicioTitulo, T.sigueInicioDetalle);
+  return QueSigue(T.sigueNadaTitulo, T.sigueNadaDetalle);
 }

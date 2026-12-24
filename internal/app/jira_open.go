@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/luchoespejo/claude-manager/internal/gitx"
+	"github.com/luchoespejo/claude-manager/internal/idioma"
 	"github.com/luchoespejo/claude-manager/internal/jira"
 )
 
@@ -210,7 +211,7 @@ func (a *App) apiMobileJiraOpen(w http.ResponseWriter, r *http.Request) {
 		jiraUpstreamFail(w, err)
 		return
 	}
-	prompt := []rune(d.Prompt)
+	prompt := []rune(d.FirstMessage(idioma.Pedido(r)))
 	if len(prompt) > jiraFirstMax {
 		prompt = prompt[:jiraFirstMax]
 	}

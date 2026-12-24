@@ -7,7 +7,7 @@
 Un servidor en Go mantiene vivas tus sesiones. Una ventana nativa en Rust y una app de Android las muestran.<br>
 Cerrás la ventana, cambiás de cuenta o seguís desde el celular, y Claude sigue trabajando.
 
-[![Descargar](https://img.shields.io/badge/descargar-v0.3.0-2ea44f)](https://github.com/luchoespejo/claude-manager/releases/latest)
+[![Descargar](https://img.shields.io/badge/descargar-v0.4.0-2ea44f)](https://github.com/luchoespejo/claude-manager/releases/latest)
 ![Servidor](https://img.shields.io/badge/servidor-Go-00ADD8?logo=go&logoColor=white)
 ![Ventana](https://img.shields.io/badge/ventana-Rust%20%2B%20GPUI-B7410E?logo=rust&logoColor=white)
 ![Celular](https://img.shields.io/badge/celular-Flutter-02569B?logo=flutter&logoColor=white)
@@ -198,8 +198,8 @@ Lo cuidan 304 tests de Go, 123 de Rust y 402 de Flutter.
 
 ## Contribuir
 
-Los pull requests son bienvenidos; [CONTRIBUTING.md](CONTRIBUTING.md) explica cómo. **Lo que más ayudaría hoy es una interfaz en inglés**, probarlo en
-Windows y correrlo por primera vez en macOS.
+Los pull requests son bienvenidos; [CONTRIBUTING.md](CONTRIBUTING.md) explica cómo. Lo que más ayudaría hoy es probarlo en Windows,
+correrlo por primera vez en macOS y que alguien de habla inglesa corrija las traducciones.
 
 Si encontrás una vulnerabilidad, leé [SECURITY.md](SECURITY.md) antes de abrir un issue.
 

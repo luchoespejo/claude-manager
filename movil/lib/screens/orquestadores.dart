@@ -126,7 +126,7 @@ class _OrquestadoresState extends State<Orquestadores> {
               child: Wrap(
                 spacing: 8,
                 children: [
-                  for (final (f, t) in const [
+                  for (final (f, t) in [
                     (_Filtro.todos, T.orqTodos),
                     (_Filtro.trabajando, T.orqFiltroTrabajando),
                     (_Filtro.esperan, T.orqFiltroEsperan),

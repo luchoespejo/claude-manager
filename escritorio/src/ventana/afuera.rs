@@ -36,11 +36,18 @@ impl Ventana {
                     return cx.open_url(que);
                 }
                 if let Err(e) = remotas::correr_aca("xdg-open", &[que.into()], None) {
-                    self.avisar(format!("No se pudo abrir: {e}"), cx);
+                    self.avisar(trf!("No se pudo abrir: {e}", "Couldn't open it: {e}"), cx);
                 }
             }
             "vscode" | "folder" => self.abrir_lo_de_alla(o, como == "vscode", que, linea, cx),
-            _ => self.avisar(format!("No se pudo abrir: eso está en {}, solo se puede abrir allá", o.nombre), cx),
+            _ => self.avisar(
+                trf!(
+                    "No se pudo abrir: eso está en {}, solo se puede abrir allá",
+                    "Couldn't open it: that is on {}, it can only be opened there",
+                    o.nombre
+                ),
+                cx,
+            ),
         }
     }
 
@@ -50,13 +57,13 @@ impl Ventana {
         let t = cx.background_executor().spawn(async move {
             let r: Resuelta = serv.leer_con("/api/resolve", &[("path", &que)]).map_err(|e| Falla {
                 motivo: format!("{e:#}"),
-                boton: "Copiar la ruta",
+                boton: tr!("Copiar la ruta"),
                 copia: que.clone(),
             })?;
             match codigo {
                 _ if !r.exists => Err(Falla {
-                    motivo: format!("no existe en {}", o.nombre),
-                    boton: "Copiar la ruta",
+                    motivo: trf!("no existe en {}", "it doesn't exist on {}", o.nombre),
+                    boton: tr!("Copiar la ruta"),
                     copia: r.path,
                 }),
                 true => en_codigo(o, &r, linea),
@@ -68,9 +75,14 @@ impl Ventana {
             this.update(cx, |v, cx| {
                 let copiar: Accion = Rc::new(move |v, _, cx| {
                     portapapeles::copiar(f.copia.clone(), cx);
-                    v.contar("Copiado", cx);
+                    v.contar(tr!("Copiado"), cx);
                 });
-                v.mostrar_aviso(format!("No se pudo abrir: {}", f.motivo).into(), true, Some((f.boton, copiar)), cx);
+                v.mostrar_aviso(
+                    trf!("No se pudo abrir: {}", "Couldn't open it: {}", f.motivo).into(),
+                    true,
+                    Some((f.boton, copiar)),
+                    cx,
+                );
             })
             .ok();
         })
@@ -88,16 +100,16 @@ fn en_codigo(o: &Otra, r: &Resuelta, linea: u32) -> Result<(), Falla> {
             SSH_DE_MICROSOFT
         };
         return Err(Falla {
-            motivo: "a VS Code le falta la extensión para trabajar por SSH. Los pasos están en docs/INSTALACION.md".into(),
-            boton: "Copiar el comando",
+            motivo: tr!("a VS Code le falta la extensión para trabajar por SSH. Los pasos están en docs/INSTALACION.md").into(),
+            boton: tr!("Copiar el comando"),
             copia: format!("code --install-extension {cual}"),
         });
     }
     // En Windows `code` es un .cmd, y sin la extensión no se lo encuentra.
     let code = if cfg!(windows) { "code.cmd" } else { "code" };
     remotas::correr_aca(code, &para_codigo(&o.ssh, r, linea), None).map_err(|e| Falla {
-        motivo: format!("VS Code no arrancó ({e})"),
-        boton: "Copiar la ruta",
+        motivo: trf!("VS Code no arrancó ({e})", "VS Code didn't start ({e})"),
+        boton: tr!("Copiar la ruta"),
         copia: r.path.clone(),
     })
 }
@@ -124,18 +136,18 @@ fn sabe_ssh(casa: &Path) -> bool {
 fn en_carpetas(o: &Otra, r: &Resuelta) -> Result<(), Falla> {
     let falla = |motivo: &str| Falla {
         motivo: motivo.into(),
-        boton: "Copiar la ruta",
+        boton: tr!("Copiar la ruta"),
         copia: r.path.clone(),
     };
     if !cfg!(target_os = "linux") {
-        return Err(falla("en este sistema el programa de carpetas no abre las de otra PC"));
+        return Err(falla(tr!("en este sistema el programa de carpetas no abre las de otra PC")));
     }
     let cual = Command::new("xdg-mime").args(["query", "default", "inode/directory"]).output();
     let cual = cual
         .map(|s| String::from_utf8_lossy(&s.stdout).trim().to_string())
         .unwrap_or_default();
     if cual.is_empty() {
-        return Err(falla("no hay un programa de carpetas elegido"));
+        return Err(falla(tr!("no hay un programa de carpetas elegido")));
     }
     let abrio = Command::new("gtk-launch")
         .args([&cual, &direccion(&o.ssh, r)])
@@ -145,7 +157,7 @@ fn en_carpetas(o: &Otra, r: &Resuelta) -> Result<(), Falla> {
         .status();
     match abrio {
         Ok(s) if s.success() => Ok(()),
-        _ => Err(falla("el programa de carpetas no arrancó")),
+        _ => Err(falla(tr!("el programa de carpetas no arrancó"))),
     }
 }
 

@@ -50,7 +50,7 @@ impl Prueba {
             return Ok(self);
         }
         bail!(if self.error.is_empty() {
-            "Jira no aceptó la conexión".into()
+            tr!("Jira no aceptó la conexión").into()
         } else {
             self.error
         })
@@ -66,8 +66,8 @@ impl Prueba {
 fn tarjetas(n: usize) -> String {
     match n {
         0 => String::new(),
-        1 => "1 tarjeta tuya".into(),
-        n => format!("{n} tarjetas tuyas"),
+        1 => tr!("1 tarjeta tuya").into(),
+        n => trf!("{n} tarjetas tuyas", "{n} issues of yours"),
     }
 }
 
@@ -77,8 +77,8 @@ impl Ventana {
         let filas = self.pantalla.cuentas.iter().map(|c| self.fila_cuenta(c, cx));
         let nada = self.pantalla.cuentas.is_empty().then(|| {
             sin_nada(
-                "Todavía no hay cuentas",
-                "Con una conectada ves tus tarjetas, el tablero y el sprint sin salir de acá.",
+                tr!("Todavía no hay cuentas"),
+                tr!("Con una conectada ves tus tarjetas, el tablero y el sprint sin salir de acá."),
                 t,
             )
         });
@@ -87,9 +87,12 @@ impl Ventana {
             .flex_col()
             .children(nada)
             .child(div().flex().flex_col().gap_1().px_2().children(filas))
-            .child(div().flex().px_5().pt_4().child(
-                chico("cj-nueva", "Conectar una cuenta…", t).on_click(cx.listener(|v, _, window, cx| v.editar_cuenta(None, window, cx))),
-            ))
+            .child(
+                div().flex().px_5().pt_4().child(
+                    chico("cj-nueva", tr!("Conectar una cuenta…"), t)
+                        .on_click(cx.listener(|v, _, window, cx| v.editar_cuenta(None, window, cx))),
+                ),
+            )
             .into_any_element()
     }
 
@@ -105,9 +108,9 @@ impl Ventana {
             .map(|w| w.name.as_str())
             .collect();
         detalle.push(match donde.as_slice() {
-            [] => "en ningún workspace".into(),
-            [uno] => format!("en {uno}"),
-            v => format!("en {} workspaces", v.len()),
+            [] => tr!("en ningún workspace").into(),
+            [uno] => trf!("en {uno}", "in {uno}"),
+            v => trf!("en {} workspaces", "in {} workspaces", v.len()),
         });
         let (c1, c2, c3) = (c.clone(), c.clone(), c.clone());
         piezas::fila(
@@ -119,12 +122,12 @@ impl Ventana {
             t,
         )
         .when(!c.has_token, |d| {
-            d.child(div().flex_none().text_color(acercar(t.aviso, t)).child("Falta el token"))
+            d.child(div().flex_none().text_color(acercar(t.aviso, t)).child(tr!("Falta el token")))
         })
         .child(punto(color(&c.color, t.apagado)))
         .child(
             accion("cj-menu", "puntos", t.apagado, t)
-                .tooltip(cartel("Más opciones"))
+                .tooltip(cartel(tr!("Más opciones")))
                 .on_click(cx.listener(move |v, e: &gpui::ClickEvent, window, cx| {
                     cx.stop_propagation();
                     v.menu_cuenta(&c1, e.position(), window, cx)
@@ -141,13 +144,16 @@ impl Ventana {
     fn menu_cuenta(&mut self, c: &CuentaJira, donde: gpui::Point<gpui::Pixels>, window: &mut Window, cx: &mut Context<Self>) {
         let [c1, c2, c3, c4]: [CuentaJira; 4] = std::array::from_fn(|_| c.clone());
         let items = vec![
-            Item::new("Editar…", move |v, window, cx| v.editar_cuenta(Some(&c1), window, cx)).icono("lapiz"),
-            Item::new("Qué proyectos se ven…", move |v, window, cx| v.elegir_proyectos(&c2, window, cx)).icono("ojo"),
-            Item::new("En qué workspaces se usa…", move |v, window, cx| {
+            Item::new(tr!("Editar…"), move |v, window, cx| v.editar_cuenta(Some(&c1), window, cx)).icono("lapiz"),
+            Item::new(tr!("Qué proyectos se ven…"), move |v, window, cx| {
+                v.elegir_proyectos(&c2, window, cx)
+            })
+            .icono("ojo"),
+            Item::new(tr!("En qué workspaces se usa…"), move |v, window, cx| {
                 v.elegir_workspaces(&c3, window, cx)
             })
             .icono("carpeta"),
-            Item::new("Quitar la cuenta", move |v, window, cx| v.quitar_cuenta(&c4, window, cx))
+            Item::new(tr!("Quitar la cuenta"), move |v, window, cx| v.quitar_cuenta(&c4, window, cx))
                 .icono("borrar")
                 .peligro()
                 .raya(),
@@ -173,9 +179,12 @@ impl Ventana {
         } else {
             vieja.color.clone()
         };
-        let mut colores: Vec<Opcion> = COLORES.iter().map(|(k, n)| Opcion::new(k, n).color(color(k, t.acento))).collect();
+        let mut colores: Vec<Opcion> = COLORES
+            .iter()
+            .map(|(k, n)| Opcion::new(k, tr!(n)).color(color(k, t.acento)))
+            .collect();
         if !COLORES.iter().any(|x| x.0 == color_de) {
-            colores.push(Opcion::new(&color_de, "El de ahora").color(color(&color_de, t.acento)));
+            colores.push(Opcion::new(&color_de, tr!("El de ahora")).color(color(&color_de, t.acento)));
         }
         let ws = self.sesion().map(|s| s.workspace.clone());
         let ws = ws
@@ -185,18 +194,18 @@ impl Ventana {
         let armar = move |f: &Formulario, cx: &App| -> Result<Trabajo, SharedString> {
             let v = |k: &str| f.valor(k, cx);
             let (nombre, sitio, correo, token) = (v("nombre"), v("sitio"), v("correo"), v("token"));
-            for (que, falta) in [(&nombre, "el nombre"), (&sitio, "el sitio"), (&correo, "el correo")] {
+            for (que, falta) in [(&nombre, tr!("el nombre")), (&sitio, tr!("el sitio")), (&correo, tr!("el correo"))] {
                 if que.is_empty() {
-                    return Err(format!("Falta {falta}.").into());
+                    return Err(trf!("Falta {falta}.", "Missing: {falta}.").into());
                 }
             }
             let mudada = antes != (sitio.clone(), correo.clone());
             if token.is_empty() && (nueva || mudada) {
                 // Con otro sitio u otro correo el token guardado no sirve, y sin probarlo la cuenta quedaría rota.
                 return Err(if nueva {
-                    "Falta el token."
+                    tr!("Falta el token.")
                 } else {
-                    "Para cambiar el sitio o el correo hace falta el token."
+                    tr!("Para cambiar el sitio o el correo hace falta el token.")
                 }
                 .into());
             }
@@ -225,30 +234,30 @@ impl Ventana {
             v.cuentas_al_dia(cx);
             match serde_json::from_value::<CuentaJira>(r) {
                 Ok(c) if nueva => {
-                    v.contar("Cuenta conectada", cx);
+                    v.contar(tr!("Cuenta conectada"), cx);
                     v.elegir_proyectos(&c, window, cx);
                 }
-                _ => v.contar("Cuenta guardada", cx),
+                _ => v.contar(tr!("Cuenta guardada"), cx),
             }
         });
         let titulo = if nueva {
-            "Conectar una cuenta de Jira".into()
+            tr!("Conectar una cuenta de Jira").into()
         } else {
-            format!("Editar {}", vieja.name)
+            trf!("Editar {}", "Edit {}", vieja.name)
         };
         let guia = if vieja.has_token {
-            "Vacío: sigue el que está guardado"
+            tr!("Vacío: sigue el que está guardado")
         } else {
-            "Pegalo acá"
+            tr!("Pegalo acá")
         };
         let f = cx.new(|cx| {
-            Formulario::new(titulo, if nueva { "Conectar" } else { "Guardar" }, armar, listo, cx)
-                .texto("El token se crea en id.atlassian.com, en Seguridad › Tokens de API. Se guarda solo en la PC donde corre el servidor y no se vuelve a mostrar.")
-                .campo("nombre", "Nombre", "Mi empresa", &vieja.name, cx)
+            Formulario::new(titulo, if nueva { tr!("Conectar") } else { tr!("Guardar") }, armar, listo, cx)
+                .texto(tr!("El token se crea en id.atlassian.com, en Seguridad › Tokens de API. Se guarda solo en la PC donde corre el servidor y no se vuelve a mostrar."))
+                .campo("nombre", tr!("Nombre"), tr!("Mi empresa"), &vieja.name, cx)
                 .selector("color", "Color", colores, &color_de, cx)
-                .campo("sitio", "Sitio", "https://empresa.atlassian.net", &vieja.site, cx)
-                .campo("correo", "Correo", "El de tu cuenta de Atlassian", &vieja.email, cx)
-                .secreto("token", "Token de API", guia, cx)
+                .campo("sitio", tr!("Sitio"), tr!("https://empresa.atlassian.net"), &vieja.site, cx)
+                .campo("correo", tr!("Correo"), tr!("El de tu cuenta de Atlassian"), &vieja.email, cx)
+                .secreto("token", tr!("Token de API"), guia, cx)
         });
         self.abrir_formulario(f, window, cx);
     }
@@ -257,7 +266,7 @@ impl Ventana {
         let ruta = format!("/api/jira/accounts/{}/projects", c.id);
         let traer = move |s: &Servidor| {
             let mut v = s.leer::<Option<Vec<Proyecto>>>(&ruta)?.unwrap_or_default();
-            ensure!(!v.is_empty(), "Esta cuenta no ve ningún proyecto en Jira.");
+            ensure!(!v.is_empty(), tr!("Esta cuenta no ve ningún proyecto en Jira."));
             v.sort_by(|a, b| b.mine.cmp(&a.mine).then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase())));
             let marca = |p: Proyecto| Marca {
                 texto: format!("{} · {}", p.key, p.name),
@@ -270,8 +279,8 @@ impl Ventana {
         // Se guardan los ocultos: un proyecto nuevo aparece solo.
         self.marcar(
             c,
-            format!("Proyectos de {}", c.name),
-            "Un proyecto nuevo aparece solo.",
+            trf!("Proyectos de {}", "Projects of {}", c.name),
+            tr!("Un proyecto nuevo aparece solo."),
             traer,
             ("hidden", false),
             window,
@@ -290,8 +299,8 @@ impl Ventana {
         let traer = move |_: &Servidor| Ok(marcas);
         self.marcar(
             c,
-            format!("Dónde se usa {}", c.name),
-            "Ahí se le puede vincular una tarjeta a una sesión.",
+            trf!("Dónde se usa {}", "Where {} is used", c.name),
+            tr!("Ahí se le puede vincular una tarjeta a una sesión."),
             traer,
             ("workspaces", true),
             window,
@@ -314,7 +323,7 @@ impl Ventana {
         let ruta = format!("/api/jira/accounts/{}", c.id);
         let armar = move |v: &[Marca]| -> Result<Trabajo, SharedString> {
             if !v.iter().any(|m| m.si) {
-                return Err("Dejá al menos uno.".into());
+                return Err(tr!("Dejá al menos uno.").into());
             }
             let van: Vec<&str> = v.iter().filter(|m| m.si == tildados).map(|m| m.valor.as_str()).collect();
             let (ruta, cuerpo) = (ruta.clone(), json!({campo: van}));
@@ -322,7 +331,7 @@ impl Ventana {
         };
         let listo: Listo = Rc::new(|v, _, _, cx| {
             v.cuentas_al_dia(cx);
-            v.contar("Cuenta guardada", cx);
+            v.contar(tr!("Cuenta guardada"), cx);
         });
         let serv = self.serv.clone();
         let m = cx.new(|cx| Marcar::new(serv, titulo, ayuda, traer, armar, listo, cx));
@@ -334,9 +343,9 @@ impl Ventana {
     fn quitar_cuenta(&mut self, c: &CuentaJira, window: &mut Window, cx: &mut Context<Self>) {
         let d = cx.new(|cx| {
             Dialogo::confirmar(
-                format!("¿Quitar la cuenta «{}»?", c.name),
-                "Se borran la cuenta y su token de esta PC. En Jira no cambia nada.",
-                "Quitar la cuenta",
+                trf!("¿Quitar la cuenta «{}»?", "Remove the account “{}”?", c.name),
+                tr!("Se borran la cuenta y su token de esta PC. En Jira no cambia nada."),
+                tr!("Quitar la cuenta"),
                 cx,
             )
         });

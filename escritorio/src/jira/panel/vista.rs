@@ -37,7 +37,7 @@ impl Panel {
             .collect();
         let (este, nada) = (cx.weak_entity(), sin_ver.is_empty());
         v.push(
-            Item::new("Marcar todo como visto", move |_, _, cx| {
+            Item::new(tr!("Marcar todo como visto"), move |_, _, cx| {
                 este.update(cx, |p, cx| p.vistas(sin_ver.clone(), cx)).ok();
             })
             .icono("tilde")
@@ -55,11 +55,16 @@ impl Panel {
             _ => (self.cargando(), self.datos.fetched_at / 1000),
         };
         let cuando = match (cargando, leido) {
-            (true, _) => "Consultando Jira…".to_string(),
+            (true, _) => tr!("Consultando Jira…").to_string(),
             (_, 0) => String::new(),
-            (_, at) => format!("Actualizado {}", fecha::hace(at)),
+            (_, at) => trf!("Actualizado {}", "Updated {}", fecha::hace(at)),
         };
-        let vistas = [(Vista::Lista, "Lista"), (Vista::Tablero, "Tablero"), (Vista::Sprint, "Sprint")].map(|(v, texto)| {
+        let vistas = [
+            (Vista::Lista, tr!("Lista")),
+            (Vista::Tablero, tr!("Tablero")),
+            (Vista::Sprint, "Sprint"),
+        ]
+        .map(|(v, texto)| {
             segmento(texto, texto, 0, vista == v, t).on_click(cx.listener(move |p, _, window, cx| p.ver_como(v, window, cx)))
         });
         let nombre = self.cuenta().map_or("Jira".into(), |c| c.name.clone());
@@ -68,8 +73,8 @@ impl Panel {
             .map(|c| div().size(med(10.)).flex_none().rounded_full().bg(color(&c.color, t.acento)));
         let sin_ver = self.sin_ver(&self.cual);
         let novedades = match sin_ver {
-            0 => "sin novedades".to_string(),
-            n => format!("{n} sin ver"),
+            0 => tr!("sin novedades").to_string(),
+            n => trf!("{n} sin ver", "{n} unseen"),
         };
         let hay = self.de_la_cuenta(&self.cual).next().is_some();
         tabla::cabecera(nombre, punto, cuando, t)
@@ -86,14 +91,14 @@ impl Panel {
                     .children(vistas),
             )
             .child(
-                desplegable("jira-novedades", "Novedades:", novedades, t)
+                desplegable("jira-novedades", tr!("Novedades:"), novedades, t)
                     .when(sin_ver > 0, |d| d.border_color(t.acento))
                     .when(!hay, |d| d.opacity(0.5))
                     .on_click(cx.listener(move |p, e: &ClickEvent, _, cx| {
                         if hay {
                             let (items, donde) = (p.items_novedades(cx), e.position());
                             Self::pedir(cx, move |v, window, cx| {
-                                v.abrir_menu("Lo que pasó en Jira".into(), items.clone(), donde, window, cx)
+                                v.abrir_menu(tr!("Lo que pasó en Jira").into(), items.clone(), donde, window, cx)
                             });
                         }
                     })),
@@ -105,7 +110,7 @@ impl Panel {
                     .gap_1()
                     .child(
                         accion("jira-actualizar", "reiniciar", t.apagado, t)
-                            .tooltip(cartel("Volver a consultar Jira"))
+                            .tooltip(cartel(tr!("Volver a consultar Jira")))
                             .on_click(cx.listener(|p, _, _, cx| {
                                 p.vistas.clear();
                                 p.leer(true, cx);
@@ -113,7 +118,7 @@ impl Panel {
                     )
                     .child(
                         accion("jira-volver", "cerrar", t.apagado, t)
-                            .tooltip(cartel("Volver a la sesión (Esc)"))
+                            .tooltip(cartel(tr!("Volver a la sesión (Esc)")))
                             .on_click(cx.listener(|_, _, _, cx| Self::pedir(cx, |v, window, cx| v.ver_sesion(window, cx)))),
                     ),
             )
@@ -125,27 +130,27 @@ impl Panel {
         let vinculadas = self.claves().len();
         let elegir: AnyElement = if self.ancho < ANGOSTO {
             let cual = FILTROS.iter().find(|f| f.0 == c.filtro).unwrap_or(&FILTROS[0]).1;
-            desplegable("jira-filtro", "", cual, t)
+            desplegable("jira-filtro", "", tr!(cual), t)
                 .on_click(cx.listener(|p, e: &ClickEvent, _, cx| {
                     let (este, donde, filtro) = (cx.weak_entity(), e.position(), p.costumbre().filtro);
                     let items: Vec<Item> = FILTROS
                         .iter()
                         .map(|(id, texto)| {
                             let este = este.clone();
-                            Item::new(*texto, move |_, _, cx| {
+                            Item::new(tr!(texto), move |_, _, cx| {
                                 este.update(cx, |p, cx| p.filtrar(id, cx)).ok();
                             })
                             .marcado(filtro == *id)
                         })
                         .collect();
                     Self::pedir(cx, move |v, window, cx| {
-                        v.abrir_menu("Qué tarjetas se ven".into(), items.clone(), donde, window, cx)
+                        v.abrir_menu(tr!("Qué tarjetas se ven").into(), items.clone(), donde, window, cx)
                     });
                 }))
                 .into_any_element()
         } else {
             let cada = FILTROS.iter().map(|(id, texto)| {
-                pestana(texto, c.filtro == *id, t)
+                pestana(tr!(texto), c.filtro == *id, t)
                     .flex_none()
                     .gap(med(6.))
                     .when(*id == "keys", |d| {
@@ -165,7 +170,7 @@ impl Panel {
             .gap_2()
             .text_color(t.apagado)
             .child(tilde(c.sprint && vale, t))
-            .child("Sprint actual")
+            .child(tr!("Sprint actual"))
             .when(!vale, |d| d.opacity(0.4))
             .when(vale, |d| {
                 d.cursor_pointer().on_click(cx.listener(|p, _, _, cx| {
@@ -198,7 +203,7 @@ impl Panel {
             "estado" => d.child(estado(x.status.clone(), x.tinta(t), t).flex_shrink_1().min_w_0().truncate()),
             "prioridad" if x.priority.is_empty() => d.text_color(t.tenue).child("—"),
             "prioridad" => texto(d.child(punto(urgencia(&x.priority, t))), &x.priority),
-            "asignado" if x.assignee.is_empty() => d.text_color(t.tenue).child("Sin asignar"),
+            "asignado" if x.assignee.is_empty() => d.text_color(t.tenue).child(tr!("Sin asignar")),
             "asignado" => texto(d, &x.assignee),
             _ => texto(d, &fecha::hace(x.updated / 1000)),
         }
@@ -260,9 +265,9 @@ impl Panel {
                             .text_color(t.apagado)
                             .when(sesiones > 0, |d| {
                                 let texto = if sesiones == 1 {
-                                    "con sesión".into()
+                                    tr!("con sesión").into()
                                 } else {
-                                    format!("{sesiones} sesiones")
+                                    trf!("{sesiones} sesiones", "{sesiones} sessions")
                                 };
                                 d.child(
                                     div()
@@ -299,13 +304,13 @@ impl Panel {
         };
         let este = cx.weak_entity();
         let (antes, despues) = match self.costumbre().vista {
-            Vista::Tablero => ("Mover a la izquierda", "Mover a la derecha"),
-            _ => ("Subir este estado", "Bajar este estado"),
+            Vista::Tablero => (tr!("Mover a la izquierda"), tr!("Mover a la derecha")),
+            _ => (tr!("Subir este estado"), tr!("Bajar este estado")),
         };
         vec![
             correr(antes, false).apagado(primero),
             correr(despues, true).apagado(ultimo),
-            Item::new("Volver al orden de siempre", move |_, _, cx| {
+            Item::new(tr!("Volver al orden de siempre"), move |_, _, cx| {
                 este.update(cx, |p, cx| {
                     p.acomodar(|c| c.orden.clear(), cx);
                     p.armar(true, cx);
@@ -319,11 +324,11 @@ impl Panel {
 
     pub(in crate::jira) fn falla_de_jira(&self, t: &Tema) -> Option<Div> {
         let e = &self.datos.error;
-        (!e.is_empty()).then(|| falla(format!("No se pudo consultar Jira: {e}"), t))
+        (!e.is_empty()).then(|| falla(trf!("No se pudo consultar Jira: {e}", "Couldn't reach Jira: {e}"), t))
     }
 
     pub(in crate::jira) fn faltan(&self, t: &Tema) -> Option<Div> {
-        (self.datos.issues.len() >= TOPE).then(|| tabla::al_pie("Se ven las 100 más recientes. Para llegar a otra, buscala.", t))
+        (self.datos.issues.len() >= TOPE).then(|| tabla::al_pie(tr!("Se ven las 100 más recientes. Para llegar a otra, buscala."), t))
     }
 
     fn lista(&self, ancho: f32, cx: &mut Context<Self>) -> Div {
@@ -332,18 +337,18 @@ impl Panel {
         let caja = div().flex().flex_col().h_full().children(self.falla_de_jira(t));
         let nada = |texto: &'static str| div().px_5().py_4().text_color(t.apagado).child(texto);
         if self.cuentas.is_empty() {
-            return caja.child(nada(
-                "No hay ninguna cuenta de Jira conectada. Por ahora se agregan desde la ventana de siempre, en Ajustes.",
-            ));
+            return caja.child(nada(tr!(
+                "No hay ninguna cuenta de Jira conectada. Por ahora se agregan desde la ventana de siempre, en Ajustes."
+            )));
         }
         if self.tabla.filas.is_empty() {
             let buscando = !self.buscador.read(cx).texto().trim().is_empty();
             return caja.child(nada(match self.costumbre().filtro.as_str() {
-                _ if self.cargando() => "Consultando Jira…",
-                _ if d.fetched_at == 0 => "Todavía no se pudo traer nada.",
-                _ if buscando => "Ningún issue coincide con la búsqueda.",
-                "keys" => "Ninguna sesión tiene un issue de esta cuenta vinculado.",
-                _ => "Ningún issue coincide con el filtro elegido.",
+                _ if self.cargando() => tr!("Consultando Jira…"),
+                _ if d.fetched_at == 0 => tr!("Todavía no se pudo traer nada."),
+                _ if buscando => tr!("Ningún issue coincide con la búsqueda."),
+                "keys" => tr!("Ninguna sesión tiene un issue de esta cuenta vinculado."),
+                _ => tr!("Ningún issue coincide con el filtro elegido."),
             }));
         }
         caja.child(tabla::titulos("Issue", &que_entran(&COLUMNAS, ancho), t))
@@ -381,7 +386,7 @@ impl Panel {
                     .text_color(acercar(t.acento, t))
                     .child(icono("claude", t.acento))
                     .child(div().min_w_0().truncate().child(s.nombre))
-                    .tooltip(cartel("Ir a la sesión"))
+                    .tooltip(cartel(tr!("Ir a la sesión")))
                     .on_click(cx.listener(move |_, _, _, cx| {
                         let id = id.clone();
                         Self::pedir(cx, move |v, window, cx| v.elegir(id.clone(), window, cx));
@@ -389,20 +394,20 @@ impl Panel {
             });
             // El relleno de cada una sale del renglón, así el texto queda alineado con los demás datos.
             dato(
-                "Sesiones",
+                tr!("Sesiones"),
                 div().flex().flex_wrap().min_w_0().ml(med(-6.)).children(cada).into_any_element(),
                 t,
             )
         });
         let datos = datos(x, &self.cual, cx).children(con_sesiones);
         let suya = x.clone();
-        let trabajar = desplegable("jira-trabajar", "", "Trabajar con Claude", t)
+        let trabajar = desplegable("jira-trabajar", "", tr!("Trabajar con Claude"), t)
             .border_color(t.acento)
             .on_click(cx.listener(move |p, e: &ClickEvent, _, cx| {
                 let (x, donde, cuenta) = (suya.clone(), e.position(), p.cual.clone());
                 Self::pedir(cx, move |v, window, cx| {
                     let items = v.items_trabajar(&cuenta, &x, cx);
-                    v.abrir_menu("En una sesión de Claude".into(), items, donde, window, cx)
+                    v.abrir_menu(tr!("En una sesión de Claude").into(), items, donde, window, cx)
                 });
             }));
         let mut de_que = vec![x.key.clone()];
@@ -411,10 +416,10 @@ impl Panel {
             .child(
                 tabla::titulo_detalle(
                     x.summary.clone(),
-                    solo.then(|| cerrar("jira-lista", "izquierda", "Volver a la lista (Esc)")),
+                    solo.then(|| cerrar("jira-lista", "izquierda", tr!("Volver a la lista (Esc)"))),
                 )
                 .child(
-                    boton("jira-mas", "puntos", "Cambiar el estado, vincular, copiar…").on_click(cx.listener(
+                    boton("jira-mas", "puntos", tr!("Cambiar el estado, vincular, copiar…")).on_click(cx.listener(
                         move |p, e: &ClickEvent, _, cx| {
                             let (x, donde, cuenta) = (menu.clone(), e.position(), p.cual.clone());
                             Self::pedir(cx, move |v, window, cx| v.menu_tarjeta(&cuenta, &x, donde, window, cx));
@@ -422,12 +427,12 @@ impl Panel {
                     )),
                 )
                 .child(
-                    boton("jira-web", "afuera", "Abrir en Jira").on_click(cx.listener(move |_, _, _, cx| {
+                    boton("jira-web", "afuera", tr!("Abrir en Jira")).on_click(cx.listener(move |_, _, _, cx| {
                         let u = web.clone();
                         Self::pedir(cx, move |v, _, cx| v.abrir_en("browser", &u, cx));
                     })),
                 )
-                .children((!solo).then(|| cerrar("jira-cerrar", "cerrar", "Cerrar el detalle (Esc)"))),
+                .children((!solo).then(|| cerrar("jira-cerrar", "cerrar", tr!("Cerrar el detalle (Esc)")))),
             )
             .child(div().text_color(t.apagado).child(de_que.join(" · ")))
             .child(datos)
@@ -438,9 +443,9 @@ impl Panel {
                 .px_5()
                 .py_4()
                 .text_color(t.apagado)
-                .child("Trayendo la descripción…")
+                .child(tr!("Trayendo la descripción…"))
                 .into_any_element(),
-            _ => falla(format!("No se pudo traer la tarjeta: {}", a.error), t).into_any_element(),
+            _ => falla(trf!("No se pudo traer la tarjeta: {}", "Couldn't fetch the issue: {}", a.error), t).into_any_element(),
         };
         div()
             .flex()
@@ -491,22 +496,23 @@ pub fn datos<V: EventEmitter<Pedir> + 'static>(x: &Tarjeta, cuenta: &str, cx: &C
             cx.emit(Pedir::new(move |v, window, cx| hace(v, &cuenta, &x, window, cx)));
         })
     };
-    let cambio = (x.status_changed > 0).then(|| dato("Último cambio de estado", texto(fecha::hace(x.status_changed / 1000)), t));
+    let cambio = (x.status_changed > 0).then(|| dato(tr!("Último cambio de estado"), texto(fecha::hace(x.status_changed / 1000)), t));
     div().flex().flex_col().gap_2().pt_1().when(!x.status.is_empty(), |d| {
         let ficha = estado(x.status.clone(), x.tinta(t), t).into_any_element();
-        let estado = cambiable("d-estado", "Cambiar el estado en Jira", ficha).on_click(pedir(Ventana::mover_tarjeta));
-        let quien = cambiable("d-quien", "Reasignar en Jira", texto(x.quien().to_string())).on_click(pedir(Ventana::reasignar_tarjeta));
-        d.child(dato("Estado", estado.into_any_element(), t))
+        let estado = cambiable("d-estado", tr!("Cambiar el estado en Jira"), ficha).on_click(pedir(Ventana::mover_tarjeta));
+        let quien =
+            cambiable("d-quien", tr!("Reasignar en Jira"), texto(x.quien().to_string())).on_click(pedir(Ventana::reasignar_tarjeta));
+        d.child(dato(tr!("Estado"), estado.into_any_element(), t))
             .children(cambio)
-            .child(dato("Asignada a", quien.into_any_element(), t))
+            .child(dato(tr!("Asignada a"), quien.into_any_element(), t))
             .when(!x.priority.is_empty(), |d| {
                 let p = div().flex().items_center().gap_2().child(punto(urgencia(&x.priority, t)));
-                d.child(dato("Prioridad", p.child(x.priority.clone()).into_any_element(), t))
+                d.child(dato(tr!("Prioridad"), p.child(x.priority.clone()).into_any_element(), t))
             })
             .when(!x.labels.is_empty(), |d| {
                 let cada = x.labels.iter().map(|l| crate::piezas::estado(l.clone(), t.apagado, t));
                 d.child(dato(
-                    "Etiquetas",
+                    tr!("Etiquetas"),
                     div().flex().flex_wrap().gap_1().children(cada).into_any_element(),
                     t,
                 ))

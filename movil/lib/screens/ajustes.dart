@@ -5,6 +5,7 @@ import '../api.dart';
 import '../controlador.dart';
 import '../escala_texto.dart';
 import '../groq.dart';
+import '../idioma.dart';
 import 'baul.dart';
 import 'conexion.dart';
 import '../preferencias.dart';
@@ -56,9 +57,7 @@ class _AjustesState extends State<Ajustes> {
     if (quiere) {
       final mensajes = ScaffoldMessenger.of(context);
       if (!await widget.seguridad.huella.disponible()) {
-        mensajes.showSnackBar(
-          const SnackBar(content: Text(T.huellaNoDisponible)),
-        );
+        mensajes.showSnackBar(SnackBar(content: Text(T.huellaNoDisponible)));
         return;
       }
       if (!await widget.seguridad.huella.pedir(T.confirmaHuella)) return;
@@ -94,7 +93,7 @@ class _AjustesState extends State<Ajustes> {
     nav.push(
       MaterialPageRoute<void>(
         builder: (_) => Scaffold(
-          appBar: AppBar(title: const Text(T.agregarPc)),
+          appBar: AppBar(title: Text(T.agregarPc)),
           body: SafeArea(
             child: Conexion(
               api: controlador.api,
@@ -137,10 +136,11 @@ class _AjustesState extends State<Ajustes> {
                   ],
                 ),
               ),
-              const _Seccion(T.apariencia),
+              _Seccion(T.apariencia),
               const _TamanoLetra(),
               const _SelectorTema(),
-              const _Seccion(T.avisosTitulo),
+              const _SelectorIdioma(),
+              _Seccion(T.avisosTitulo),
               _Interruptor(
                 titulo: T.avisoPermisosAjuste,
                 detalle: T.avisoPermisosDetalle,
@@ -161,7 +161,7 @@ class _AjustesState extends State<Ajustes> {
               ListTile(
                 key: const Key('abrir-baul'),
                 leading: const Icon(Icons.inventory_2_outlined, size: 20),
-                title: const Text(T.baulEntrada),
+                title: Text(T.baulEntrada),
                 subtitle: Text(T.baulEntradaDetalle, style: tt.bodySmall),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.of(context).push(
@@ -176,7 +176,7 @@ class _AjustesState extends State<Ajustes> {
               ListTile(
                 key: const Key('abrir-prs-repos'),
                 leading: const Icon(Icons.merge_type, size: 20),
-                title: const Text(T.prsReposEntrada),
+                title: Text(T.prsReposEntrada),
                 subtitle: Text(T.prsReposEntradaDetalle, style: tt.bodySmall),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.of(context).push(
@@ -185,9 +185,9 @@ class _AjustesState extends State<Ajustes> {
                   ),
                 ),
               ),
-              const _Seccion(T.dictadoTitulo),
+              _Seccion(T.dictadoTitulo),
               const _CampoGroq(),
-              const _Seccion(T.seguridad),
+              _Seccion(T.seguridad),
               _Interruptor(
                 titulo: T.huellaPermisos,
                 detalle: T.huellaPermisosDetalle,
@@ -202,7 +202,7 @@ class _AjustesState extends State<Ajustes> {
                     _conHuella(v, (x) => _pref.bloquearAlAbrir = x),
               ),
               if (controlador.api.errorAlGuardar != null) ...[
-                const _Seccion(T.diagnostico),
+                _Seccion(T.diagnostico),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: SelectableText(
@@ -215,7 +215,7 @@ class _AjustesState extends State<Ajustes> {
                   ),
                 ),
               ],
-              const _Seccion(T.conexion),
+              _Seccion(T.conexion),
               for (final h in controlador.api.conActiva)
                 if (h.base == controlador.api.base)
                   ListTile(
@@ -256,7 +256,7 @@ class _AjustesState extends State<Ajustes> {
               ListTile(
                 key: const Key('agregar-pc'),
                 leading: Icon(Icons.add, color: C.accent, size: 20),
-                title: const Text(T.agregarPc),
+                title: Text(T.agregarPc),
                 subtitle: Text(T.agregarPcDetalle, style: tt.bodySmall),
                 onTap: _agregar,
               ),
@@ -266,7 +266,7 @@ class _AjustesState extends State<Ajustes> {
                 subtitle: Text(T.desvincularDetalle, style: tt.bodySmall),
                 onTap: () => _desvincular(context),
               ),
-              const _Seccion(T.registro),
+              _Seccion(T.registro),
               const _VistaRegistro(),
               const SizedBox(height: 16),
               Center(child: Text(T.version, style: tt.bodySmall)),
@@ -414,10 +414,10 @@ class _VistaRegistro extends StatelessWidget {
                           final mensajes = ScaffoldMessenger.of(context);
                           await Clipboard.setData(ClipboardData(text: r.texto));
                           mensajes.showSnackBar(
-                            const SnackBar(content: Text(T.registroCopiado)),
+                            SnackBar(content: Text(T.registroCopiado)),
                           );
                         },
-                  child: const Text(T.copiar),
+                  child: Text(T.copiar),
                 ),
                 const SizedBox(width: 8),
                 TextButton(
@@ -491,7 +491,7 @@ class _CampoGroqState extends State<_CampoGroq> {
     });
     await _g.guardarClave(clave);
     final fallo = await _g.verificar();
-    final rechazada = fallo != null && fallo.contains('rechaz');
+    final rechazada = fallo == Groq.claveRechazada;
     if (rechazada) await _g.quitarClave();
     if (!mounted) return;
     setState(() {
@@ -519,10 +519,12 @@ class _CampoGroqState extends State<_CampoGroq> {
 
   String _hace(DateTime t) {
     final d = DateTime.now().difference(t);
-    if (d.inMinutes < 1) return 'hace un momento';
-    if (d.inMinutes < 60) return 'hace ${d.inMinutes} min';
-    if (d.inHours < 24) return 'hace ${d.inHours} h';
-    return 'hace ${d.inDays} d';
+    if (d.inMinutes < 1) return tr('hace un momento', 'just now');
+    if (d.inMinutes < 60) {
+      return tr('hace ${d.inMinutes} min', '${d.inMinutes} min ago');
+    }
+    if (d.inHours < 24) return tr('hace ${d.inHours} h', '${d.inHours} h ago');
+    return tr('hace ${d.inDays} d', '${d.inDays} d ago');
   }
 
   @override
@@ -567,7 +569,7 @@ class _CampoGroqState extends State<_CampoGroq> {
                   key: const Key('groq-activa'),
                   contentPadding: EdgeInsets.zero,
                   dense: true,
-                  title: const Text(T.groqDictarCon),
+                  title: Text(T.groqDictarCon),
                   subtitle: Text(
                     activa ? T.groqDictarConOn : T.groqDictarConOff,
                     style: tt.bodySmall,
@@ -585,7 +587,7 @@ class _CampoGroqState extends State<_CampoGroq> {
                   obscureText: true,
                   enableSuggestions: false,
                   autocorrect: false,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: T.groqClaveEtiqueta,
                     helperText: T.groqClaveAyuda,
                   ),
@@ -596,7 +598,7 @@ class _CampoGroqState extends State<_CampoGroq> {
                     FilledButton(
                       key: const Key('guardar-groq'),
                       onPressed: _trabajando ? null : _guardar,
-                      child: const Text(T.guardarYProbar),
+                      child: Text(T.guardarYProbar),
                     ),
                     if (_editando) ...[
                       const SizedBox(width: 8),
@@ -605,7 +607,7 @@ class _CampoGroqState extends State<_CampoGroq> {
                           _editando = false;
                           _c.clear();
                         }),
-                        child: const Text(T.groqCancelar),
+                        child: Text(T.groqCancelar),
                       ),
                     ],
                   ],
@@ -616,7 +618,7 @@ class _CampoGroqState extends State<_CampoGroq> {
                     TextButton(
                       key: const Key('groq-cambiar'),
                       onPressed: () => setState(() => _editando = true),
-                      child: const Text(T.groqCambiarClave),
+                      child: Text(T.groqCambiarClave),
                     ),
                     TextButton(
                       onPressed: _quitar,
@@ -681,7 +683,10 @@ class _Cupo extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 2),
-        Text('Dato de ${hace(c.cuando)}', style: tt.bodySmall),
+        Text(
+          tr('Dato de ${hace(c.cuando)}', 'Data from ${hace(c.cuando)}'),
+          style: tt.bodySmall,
+        ),
         const SizedBox(height: 4),
         Text(T.groqCupoRepone, style: tt.bodySmall),
       ],
@@ -705,17 +710,45 @@ class _SelectorTema extends StatelessWidget {
         children: [
           _OpcionTema(
             id: 'sistema',
-            nombre: 'Sistema',
+            nombre: tr('Sistema', 'System'),
             activa: elegido == 'sistema',
           ),
           for (final p in paletas)
             _OpcionTema(
               id: p.id,
-              nombre: p.nombre,
+              nombre: p.rotulo,
               paleta: p,
               activa: elegido == p.id,
             ),
         ],
+      ),
+    ),
+  );
+}
+
+/// El idioma de la app. Es una lista desplegable y no pastillas como el tema: acá no hay nada que comparar a la vista.
+class _SelectorIdioma extends StatelessWidget {
+  const _SelectorIdioma();
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<String>(
+    valueListenable: Idioma.elegido,
+    builder: (context, elegido, _) => ListTile(
+      title: Text(T.idioma, style: Theme.of(context).textTheme.bodyLarge),
+      trailing: DropdownButton<String>(
+        key: const Key('elegir-idioma'),
+        value: elegido,
+        underline: const SizedBox.shrink(),
+        items: [
+          DropdownMenuItem(
+            value: Idioma.sistema,
+            child: Text(T.idiomaTelefono),
+          ),
+          // Cada idioma con su propio nombre: quien no entiende el actual tiene que poder encontrar el suyo.
+          const DropdownMenuItem(value: 'es', child: Text('Español')),
+          const DropdownMenuItem(value: 'en', child: Text('English')),
+        ],
+        onChanged: (v) => Idioma.elegir(v ?? Idioma.sistema),
       ),
     ),
   );
@@ -738,7 +771,7 @@ class _OpcionTema extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     button: true,
     selected: activa,
-    label: 'Tema $nombre',
+    label: tr('Tema $nombre', '$nombre theme'),
     child: InkWell(
       borderRadius: BorderRadius.circular(22),
       onTap: () => TemaApp.elegir(id),

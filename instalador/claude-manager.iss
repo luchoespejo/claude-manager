@@ -38,8 +38,16 @@ UninstallDisplayName=Claude Manager
 ; Sin esto Inno intentaría cerrar el servidor por su cuenta; lo hace -desinstalar (ver [Code]).
 CloseApplications=no
 
+; Se elige solo según el idioma de Windows. El primero es el que queda para cualquier otro.
 [Languages]
+Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
+
+[CustomMessages]
+en.Creando=Creating the shortcut and autostart entry...
+es.Creando=Creando el acceso directo y el inicio automático...
+en.Abrir=Open Claude Manager
+es.Abrir=Abrir Claude Manager
 
 [Files]
 Source: "{#Exe}"; DestDir: "{app}"; Flags: ignoreversion
@@ -47,8 +55,8 @@ Source: "{#Nativa}"; DestDir: "{app}"; Flags: ignoreversion
 
 [Run]
 ; -instalar crea el acceso directo y el inicio automático, y falla si el puerto 8790 lo tiene otra instancia.
-Filename: "{app}\claude-manager.exe"; Parameters: "-instalar"; Flags: runhidden; StatusMsg: "Creando el acceso directo y el inicio automático..."
-Filename: "{app}\claude-manager.exe"; Parameters: "-abrir"; Description: "Abrir Claude Manager"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\claude-manager.exe"; Parameters: "-instalar"; Flags: runhidden; StatusMsg: "{cm:Creando}"
+Filename: "{app}\claude-manager.exe"; Parameters: "-abrir"; Description: "{cm:Abrir}"; Flags: postinstall nowait skipifsilent
 
 [UninstallRun]
 Filename: "{app}\claude-manager.exe"; Parameters: "-desinstalar"; Flags: runhidden; RunOnceId: "QuitarClaudeManager"

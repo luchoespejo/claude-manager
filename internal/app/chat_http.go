@@ -17,6 +17,7 @@ import (
 	"github.com/luchoespejo/claude-manager/internal/activity"
 	"github.com/luchoespejo/claude-manager/internal/attach"
 	"github.com/luchoespejo/claude-manager/internal/chat"
+	"github.com/luchoespejo/claude-manager/internal/idioma"
 	"github.com/luchoespejo/claude-manager/internal/launch"
 	"github.com/luchoespejo/claude-manager/internal/model"
 	"github.com/luchoespejo/claude-manager/internal/transcript"
@@ -373,7 +374,7 @@ func (a *App) apiSessionMode(w http.ResponseWriter, r *http.Request) {
 	s.mu.Unlock()
 	msg := "\x1b[2J\x1b[H"
 	if mode == "chat" {
-		msg += "\x1b[2m(La conversación sigue en el chat. Esta terminal queda en la carpeta de la sesión.)\x1b[0m\r\n"
+		msg += "\x1b[2m" + idioma.Decir(idioma.Respuesta(w), "(La conversación sigue en el chat. Esta terminal queda en la carpeta de la sesión.)") + "\x1b[0m\r\n"
 	}
 	s.term.Append([]byte(msg))
 	if err := s.start(); err != nil {

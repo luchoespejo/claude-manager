@@ -86,13 +86,13 @@ impl Microfono {
             match r {
                 Ok(p) => return Ok(Self::escuchar(p)),
                 Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-                Err(e) => bail!("No se pudo usar el micrófono: {e}"),
+                Err(e) => bail!(trf!("No se pudo usar el micrófono: {e}", "Couldn't use the microphone: {e}")),
             }
         }
         if !cfg!(target_os = "linux") {
-            bail!("Esta ventana todavía no graba el micrófono en este sistema");
+            bail!(tr!("Esta ventana todavía no graba el micrófono en este sistema"));
         }
-        bail!("Para dictar hace falta parecord (PipeWire o PulseAudio) o arecord (ALSA)")
+        bail!(tr!("Para dictar hace falta parecord (PipeWire o PulseAudio) o arecord (ALSA)"))
     }
 
     fn escuchar(mut proceso: Child) -> Self {
@@ -155,10 +155,16 @@ impl Microfono {
     pub fn cerrar(self) -> Result<Vec<u8>> {
         let g = tomar(&self.datos);
         if g.audio.is_empty() && !g.motivo.is_empty() {
-            bail!("No se pudo usar el micrófono: {}", g.motivo);
+            bail!(trf!(
+                "No se pudo usar el micrófono: {}",
+                "Couldn't use the microphone: {}",
+                g.motivo
+            ));
         }
         if g.niveles.iter().all(|n| *n < SILENCIO) {
-            bail!("No llegó sonido del micrófono. Fijate que no esté silenciado y que sea el elegido en el sistema");
+            bail!(tr!(
+                "No llegó sonido del micrófono. Fijate que no esté silenciado y que sea el elegido en el sistema"
+            ));
         }
         Ok(wav(&g.audio))
     }

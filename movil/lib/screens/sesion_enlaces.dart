@@ -5,6 +5,7 @@ import '../api.dart';
 import '../chat.dart';
 import '../enlaces.dart';
 import '../enlaces_sesion.dart';
+import '../idioma.dart';
 import '../modelos.dart';
 import '../textos.dart';
 import '../theme.dart';
@@ -179,7 +180,7 @@ class PestanaEnlaces extends StatelessWidget {
                     Navigator.of(hoja).pop();
                     chat.enviar(pedirCopiaEnCarpetaTemporal(e.valor));
                     mensajes.showSnackBar(
-                      const SnackBar(content: Text(T.copiaPedida)),
+                      SnackBar(content: Text(T.copiaPedida)),
                     );
                   },
                 ),
@@ -200,9 +201,14 @@ const carpetaCopias = '.docs.tmp';
 /// también que la carpeta quede fuera de git (`.git/info/exclude` es local, no se sube) para que nunca entre en un commit.
 String pedirCopiaEnCarpetaTemporal(String ruta) {
   final nombre = ruta.split('/').last;
-  return 'Copiá el archivo $ruta a $carpetaCopias/$nombre (creá la carpeta si no existe y, si hay un repositorio git, '
-      'agregá $carpetaCopias/ a .git/info/exclude si todavía no está) para que pueda abrirlo desde el celular. Solo '
-      'copialo: no cambies nada más ni hagas commit.';
+  return tr(
+    'Copiá el archivo $ruta a $carpetaCopias/$nombre (creá la carpeta si no existe y, si hay un repositorio git, '
+        'agregá $carpetaCopias/ a .git/info/exclude si todavía no está) para que pueda abrirlo desde el celular. Solo '
+        'copialo: no cambies nada más ni hagas commit.',
+    'Copy the file $ruta to $carpetaCopias/$nombre (create the folder if it doesn\'t exist and, if there is a git repository, '
+        'add $carpetaCopias/ to .git/info/exclude if it isn\'t there yet) so I can open it from my phone. Just copy it: '
+        'don\'t change anything else or commit.',
+  );
 }
 
 class _Accion extends StatelessWidget {

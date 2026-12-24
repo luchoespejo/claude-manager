@@ -2,6 +2,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'api.dart';
+import 'tiempo.dart';
 
 class ArchivoImagen {
   ArchivoImagen({required this.nombre, required this.bytes});
@@ -16,7 +17,7 @@ class ArchivoImagen {
   String get tamano {
     final kb = bytes.length / 1024;
     if (kb < 1024) return '${kb.round()} KB';
-    return '${(kb / 1024).toStringAsFixed(1).replaceAll('.', ',')} MB';
+    return '${decimal(kb / 1024)} MB';
   }
 }
 

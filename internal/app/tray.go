@@ -4,6 +4,7 @@ package app
 
 import (
 	"fmt"
+	"github.com/luchoespejo/claude-manager/internal/idioma"
 	"github.com/luchoespejo/claude-manager/internal/service"
 	"github.com/luchoespejo/claude-manager/internal/window"
 	"log"
@@ -19,19 +20,21 @@ func (a *App) trayReady() {
 		systray.SetIcon(icon)
 	}
 	systray.SetTitle("Claude Manager")
-	status := systray.AddMenuItem("Iniciando…", "")
+	// Los renglones se escriben una vez: un cambio de idioma se ve acá al reiniciar el servidor.
+	di := func(texto string) string { return idioma.Decir(a.ingles(), texto) }
+	status := systray.AddMenuItem(di("Iniciando…"), "")
 	status.Disable()
-	open := systray.AddMenuItem("Abrir Claude Manager", "Abre la ventana, o la trae al frente si ya está abierta")
-	old := systray.AddMenuItem("Abrir la ventana anterior", "La de antes, mientras se prueba la nueva")
+	open := systray.AddMenuItem(di("Abrir Claude Manager"), di("Abre la ventana, o la trae al frente si ya está abierta"))
+	old := systray.AddMenuItem(di("Abrir la ventana anterior"), di("La de antes, mientras se prueba la nueva"))
 	if window.NativaPath() == "" {
 		old.Hide()
 	}
 	refreshPCs := a.trayPCs()
 	systray.AddSeparator()
-	auto := systray.AddMenuItemCheckbox("Iniciar con el sistema", "Arranca con tu sesión", service.AutostartEnabled())
-	restart := systray.AddMenuItem("Reiniciar el servidor", "Corta las terminales y las reabre solas; cada claude retoma su conversación")
+	auto := systray.AddMenuItemCheckbox(di("Iniciar con el sistema"), di("Arranca con tu sesión"), service.AutostartEnabled())
+	restart := systray.AddMenuItem(di("Reiniciar el servidor"), di("Corta las terminales y las reabre solas; cada claude retoma su conversación"))
 	systray.AddSeparator()
-	quit := systray.AddMenuItem("Salir (cierra todas las sesiones)", "Apaga el servidor: las terminales y los workers se cortan")
+	quit := systray.AddMenuItem(di("Salir (cierra todas las sesiones)"), di("Apaga el servidor: las terminales y los workers se cortan"))
 	systray.SetOnTapped(a.openFromTray)
 
 	refresh := func() {
@@ -161,12 +164,12 @@ func (a *App) trayStatus() (menu, tooltip string) {
 			wait++
 		}
 	}
-	menu = fmt.Sprintf("%d %s", live, plural(live, "sesión abierta", "sesiones abiertas"))
+	menu = fmt.Sprintf("%d %s", live, idioma.Decir(a.ingles(), plural(live, "sesión abierta", "sesiones abiertas")))
 	if workers > 0 {
 		menu += fmt.Sprintf(" · %d %s", workers, plural(workers, "worker", "workers"))
 	}
 	if wait > 0 {
-		menu += fmt.Sprintf(" · %d te %s", wait, plural(wait, "espera", "esperan"))
+		menu += idioma.Decir(a.ingles(), fmt.Sprintf(" · %d te %s", wait, plural(wait, "espera", "esperan")))
 	}
 	return menu, "Claude Manager · " + menu
 }

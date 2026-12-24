@@ -115,7 +115,7 @@ fn guardada() -> Option<PathBuf> {
 impl Panel {
     pub fn new(serv: Servidor, costumbres: HashMap<String, Costumbre>, cx: &mut Context<Self>) -> Self {
         cx.observe_global::<Tema>(|v, _| v.tabla.estado.remeasure()).detach(); // con otro zoom cambian los altos
-        let buscador = cx.new(|cx| Campo::new("Buscar texto, clave o número", cx));
+        let buscador = cx.new(|cx| Campo::new(tr!("Buscar texto, clave o número"), cx));
         cx.subscribe(&buscador, |p: &mut Self, _, _: &Cambio, cx| p.cargar(false, cx))
             .detach();
         let guardadas = guardada().and_then(|p| std::fs::read(p).ok());

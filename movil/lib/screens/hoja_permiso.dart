@@ -58,7 +58,7 @@ class _DetalleState extends State<_Detalle> {
     } on SinConfirmar {
       if (mounted) setState(() => _ocupada = false);
     } catch (_) {
-      mensajes.showSnackBar(const SnackBar(content: Text(T.noSePudoDecidir)));
+      mensajes.showSnackBar(SnackBar(content: Text(T.noSePudoDecidir)));
       if (mounted) setState(() => _ocupada = false);
     }
   }
@@ -102,14 +102,14 @@ class _DetalleState extends State<_Detalle> {
                 Expanded(
                   child: OutlinedButton(
                     onPressed: _ocupada ? null : () => _decidir(false),
-                    child: const Text(T.rechazar),
+                    child: Text(T.rechazar),
                   ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: FilledButton(
                     onPressed: _ocupada ? null : () => _decidir(true),
-                    child: const Text(T.aprobar),
+                    child: Text(T.aprobar),
                   ),
                 ),
               ],
@@ -182,7 +182,7 @@ class _PreguntaState extends State<_Pregunta> {
     } on SinConfirmar {
       if (mounted) setState(() => _ocupada = false);
     } catch (_) {
-      mensajes.showSnackBar(const SnackBar(content: Text(T.noSePudoDecidir)));
+      mensajes.showSnackBar(SnackBar(content: Text(T.noSePudoDecidir)));
       if (mounted) setState(() => _ocupada = false);
     }
   }
@@ -256,7 +256,7 @@ class _PreguntaState extends State<_Pregunta> {
                             minLines: 1,
                             maxLines: 4,
                             onChanged: (_) => setState(() {}),
-                            decoration: const InputDecoration(
+                            decoration: InputDecoration(
                               hintText: T.escribiRespuesta,
                               isDense: true,
                             ),
@@ -273,14 +273,14 @@ class _PreguntaState extends State<_Pregunta> {
                 Expanded(
                   child: OutlinedButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    child: const Text(T.despues),
+                    child: Text(T.despues),
                   ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: FilledButton(
                     onPressed: _ocupada || !_completa ? null : _enviar,
-                    child: const Text(T.responder),
+                    child: Text(T.responder),
                   ),
                 ),
               ],

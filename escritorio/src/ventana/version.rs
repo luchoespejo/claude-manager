@@ -82,8 +82,10 @@ impl Ventana {
                 .cursor_pointer()
                 .hover(move |d| d.bg(encima))
                 .child(icono("reiniciar", acercar(t.acento, t)))
-                .child("Versión nueva")
-                .tooltip(cartel("Reabrir esta ventana con la versión nueva. Las sesiones siguen como están."))
+                .child(tr!("Versión nueva"))
+                .tooltip(cartel(tr!(
+                    "Reabrir esta ventana con la versión nueva. Las sesiones siguen como están."
+                )))
                 .on_click(cx.listener(|v, _, _, cx| v.reabrir(cx)))
                 .into_any_element(),
         )
@@ -102,7 +104,10 @@ impl Ventana {
             .spawn();
         match hecho {
             Ok(_) => cx.quit(),
-            Err(e) => self.avisar(format!("No se pudo abrir la versión nueva: {e}"), cx),
+            Err(e) => self.avisar(
+                trf!("No se pudo abrir la versión nueva: {e}", "Couldn't open the new version: {e}"),
+                cx,
+            ),
         }
     }
 }

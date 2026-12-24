@@ -167,8 +167,8 @@ impl Archivos {
         let adentro = self.marcas.carpetas.get(&rel).copied().unwrap_or(0);
         let ayuda = match (&letra, adentro) {
             (Some(l), _) => format!("{rel} · {}", que_paso(l)),
-            (_, 1) => format!("{rel} · 1 archivo con cambios"),
-            (_, n) if n > 1 => format!("{rel} · {n} archivos con cambios"),
+            (_, 1) => trf!("{rel} · 1 archivo con cambios", "{rel} · 1 changed file"),
+            (_, n) if n > 1 => trf!("{rel} · {n} archivos con cambios", "{rel} · {n} changed files"),
             _ => rel.clone(),
         };
         let tinta = letra.as_deref().map_or(t.texto, |l| tinta_letra(l, t));
@@ -280,7 +280,7 @@ impl Render for Archivos {
             .child(div().flex().flex_1().min_w_0().overflow_hidden().children(migas))
             .child(
                 accion("f-code", "vscode", t.apagado, t)
-                    .tooltip(cartel("Abrir esta carpeta en VS Code"))
+                    .tooltip(cartel(tr!("Abrir esta carpeta en VS Code")))
                     .on_click(cx.listener(move |_, _, _, cx| {
                         let r = a1.clone();
                         cx.emit(Pedir::new(move |v, _, cx| v.abrir_en("vscode", &r, cx)));
@@ -288,16 +288,16 @@ impl Render for Archivos {
             )
             .child(
                 accion("f-dir", "carpeta", t.apagado, t)
-                    .tooltip(cartel("Abrir la carpeta"))
+                    .tooltip(cartel(tr!("Abrir la carpeta")))
                     .on_click(cx.listener(move |_, _, _, cx| {
                         let r = a2.clone();
                         cx.emit(Pedir::new(move |v, _, cx| v.abrir_en("folder", &r, cx)));
                     })),
             );
         let cuerpo = match (&self.error, &self.carpeta) {
-            (Some(e), _) => sin_nada("No se pudo leer la carpeta", e.clone(), t).into_any_element(),
-            (_, None) => div().p_4().text_color(t.apagado).child("Leyendo…").into_any_element(),
-            _ if self.vistas.is_empty() => sin_nada("Carpeta vacía", "", t).into_any_element(),
+            (Some(e), _) => sin_nada(tr!("No se pudo leer la carpeta"), e.clone(), t).into_any_element(),
+            (_, None) => div().p_4().text_color(t.apagado).child(tr!("Leyendo…")).into_any_element(),
+            _ if self.vistas.is_empty() => sin_nada(tr!("Carpeta vacía"), "", t).into_any_element(),
             _ => {
                 let filas = cx.processor(|a, r: std::ops::Range<usize>, _, cx| {
                     let v = a.vistas.clone();

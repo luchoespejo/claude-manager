@@ -355,8 +355,9 @@ fn fuente(clave: &str, cx: &App) -> Font {
     }
 }
 
-/// Cambia cómo se ve con la ventana abierta.
+/// Cambia cómo se ve, y en qué idioma, con la ventana abierta.
 pub fn cambiar(a: &Ajustes, cx: &mut App) {
+    crate::idioma::poner(&a.lang);
     let fuente = fuente(&a.font_family, cx);
     cx.set_global(armar(a, fuente));
     cx.refresh_windows();

@@ -400,7 +400,7 @@ class _HojaImagenState extends State<HojaImagen> {
                         controller: _texto,
                         minLines: 1,
                         maxLines: 4,
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           hintText: T.acompanar,
                           isDense: true,
                         ),
@@ -434,7 +434,7 @@ class _HojaImagenState extends State<HojaImagen> {
                       onPressed: _subiendo
                           ? null
                           : () => Navigator.of(context).pop(),
-                      child: const Text(T.cancelar),
+                      child: Text(T.cancelar),
                     ),
                   ),
                   const SizedBox(width: 10),

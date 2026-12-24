@@ -507,7 +507,10 @@ impl Terminal {
             let r = t.await;
             this.update(cx, |t, cx| match r {
                 Ok(r) => t.pegar_texto(&format!("{} ", r.path), cx),
-                Err(e) => cx.emit(Toque::Aviso(format!("No se pudo pegar la imagen: {e:#}"))),
+                Err(e) => cx.emit(Toque::Aviso(trf!(
+                    "No se pudo pegar la imagen: {e:#}",
+                    "Couldn't paste the image: {e:#}"
+                ))),
             })
             .ok();
         })

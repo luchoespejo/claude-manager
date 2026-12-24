@@ -11,13 +11,15 @@ class Pendiente extends StatelessWidget {
     super.key,
     required this.titulo,
     required this.icono,
-    this.etiqueta = T.pronto,
+    this.etiqueta,
     this.detalle,
   });
 
   final String titulo;
   final IconData icono;
-  final String etiqueta;
+
+  /// Sin esto dice que todavía no está hecha.
+  final String? etiqueta;
   final String? detalle;
 
   @override
@@ -49,7 +51,7 @@ class Pendiente extends StatelessWidget {
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
-                      etiqueta,
+                      etiqueta ?? T.pronto,
                       style: TextStyle(color: C.warn, fontSize: 11),
                     ),
                   ),

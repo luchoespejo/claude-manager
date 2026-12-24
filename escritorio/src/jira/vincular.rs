@@ -88,7 +88,7 @@ fn traer(s: &Servidor, cuentas: Vec<Cuenta>, texto: &str, nombrada: Option<&str>
 
 impl Vincular {
     pub fn new(serv: Servidor, s: &Sesion, cuentas: &[Cuenta], cx: &mut Context<Self>) -> Self {
-        let buscador = cx.new(|cx| Campo::new("Buscar por texto, clave o número", cx));
+        let buscador = cx.new(|cx| Campo::new(tr!("Buscar por texto, clave o número"), cx));
         cx.subscribe(&buscador, |x: &mut Self, _, _: &Cambio, cx| x.buscar(cx)).detach();
         let mut x = Self {
             serv,
@@ -189,9 +189,9 @@ impl Render for Vincular {
         let t = cx.global::<Tema>();
         let buscando = !self.buscador.read(cx).texto().trim().is_empty();
         let nada = match (&self.opciones, buscando) {
-            (None, _) => Some("Buscando tarjetas…"),
-            (Some(v), true) if v.is_empty() => Some("Ninguna tarjeta abierta coincide."),
-            (Some(v), false) if v.is_empty() => Some("No tenés tarjetas sin terminar. Buscá otra por texto o por clave."),
+            (None, _) => Some(tr!("Buscando tarjetas…")),
+            (Some(v), true) if v.is_empty() => Some(tr!("Ninguna tarjeta abierta coincide.")),
+            (Some(v), false) if v.is_empty() => Some(tr!("No tenés tarjetas sin terminar. Buscá otra por texto o por clave.")),
             _ => None,
         };
         let filas: Vec<AnyElement> = self
@@ -220,13 +220,13 @@ impl Render for Vincular {
             .child(div().flex().px_5().child(caja(&self.buscador, false, window, cx)))
             .children((!self.error.is_empty()).then(|| falla(self.error.clone(), t)))
             .child(lista);
-        let cancelar = secundario("cancelar", "Cancelar", t)
+        let cancelar = secundario("cancelar", tr!("Cancelar"), t)
             .on_click(cx.listener(|_, _, _, cx| cx.emit(Pedir::new(|v, window, cx| v.cerrar_modal(window, cx)))));
         let ayuda = match &self.vigente {
-            Some(_) => "Reemplaza a la que tiene ahora.",
-            None => "Queda a la vista en la cabecera de la sesión.",
+            Some(_) => tr!("Reemplaza a la que tiene ahora."),
+            None => tr!("Queda a la vista en la cabecera de la sesión."),
         };
-        let titulo: SharedString = format!("Tarjeta para «{}»", self.titulo).into();
+        let titulo: SharedString = trf!("Tarjeta para «{}»", "Issue for “{}”", self.titulo).into();
         marco(titulo, 620., cuerpo.into_any_element(), pie(ayuda, None, t.mal, cancelar, t), t).on_key_down(cx.listener(Self::tecla))
     }
 }

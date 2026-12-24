@@ -87,13 +87,13 @@ class _ArchivosState extends State<Archivos> {
             if (widget.cwd.isNotEmpty)
               ListTile(
                 leading: Icon(Icons.content_copy_outlined, color: C.mute, size: 20),
-                title: const Text(T.copiarRutaCompleta),
+                title: Text(T.copiarRutaCompleta),
                 subtitle: Text(completa, maxLines: 2, overflow: TextOverflow.ellipsis),
                 onTap: () => Navigator.of(ctx).pop(completa),
               ),
             ListTile(
               leading: Icon(Icons.subdirectory_arrow_right, color: C.mute, size: 20),
-              title: const Text(T.copiarRutaEnRepo),
+              title: Text(T.copiarRutaEnRepo),
               subtitle: Text(rel, maxLines: 2, overflow: TextOverflow.ellipsis),
               onTap: () => Navigator.of(ctx).pop(rel),
             ),
@@ -105,7 +105,7 @@ class _ArchivosState extends State<Archivos> {
     if (elegida == null || !mounted) return;
     final mensajes = ScaffoldMessenger.of(context);
     await Clipboard.setData(ClipboardData(text: elegida));
-    mensajes.showSnackBar(const SnackBar(content: Text(T.rutaCopiada)));
+    mensajes.showSnackBar(SnackBar(content: Text(T.rutaCopiada)));
   }
 
   @override
@@ -128,7 +128,7 @@ class _ArchivosState extends State<Archivos> {
                   style: tt.bodySmall,
                 ),
               ),
-              const Etiqueta(T.soloLectura),
+              Etiqueta(T.soloLectura),
             ],
           ),
         ),
@@ -166,7 +166,7 @@ class _ArchivosState extends State<Archivos> {
             ),
           ),
         ),
-        const PieAviso(T.avisoSoloLectura),
+        PieAviso(T.avisoSoloLectura),
       ],
     );
   }
@@ -322,13 +322,13 @@ class _VisorState extends State<Visor> {
                               final mensajes = ScaffoldMessenger.of(context);
                               await Clipboard.setData(ClipboardData(text: _texto!));
                               mensajes.showSnackBar(
-                                const SnackBar(content: Text(T.archivoCopiado)),
+                                SnackBar(content: Text(T.archivoCopiado)),
                               );
                             },
                       icon: const Icon(Icons.copy_outlined),
                       constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
                     ),
-                  const Etiqueta(T.soloLectura),
+                  Etiqueta(T.soloLectura),
                 ],
               ),
             ),
@@ -337,7 +337,7 @@ class _VisorState extends State<Visor> {
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 child: SegmentedButton<bool>(
                   showSelectedIcon: false,
-                  segments: const [
+                  segments: [
                     ButtonSegment(value: true, label: Text(T.vistaFormateada)),
                     ButtonSegment(value: false, label: Text(T.vistaCodigo)),
                   ],

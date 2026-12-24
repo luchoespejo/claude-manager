@@ -4,7 +4,6 @@ Lo que viene, en orden de prioridad. Es una guía, no una promesa: se reordena s
 
 ## Ahora
 
-- **Interfaz en inglés**, además del español: hoy es lo que más limita a quien quiera probarlo.
 - **Windows de todos los días:** micrófono en la ventana y una sesión larga de Claude probada de punta a punta.
 - **Orquestador, en progreso:** una sesión que reparte trabajo entre otras. El servidor ya lo tiene; falta definir cómo se usa en la ventana nativa.
 - **Retirar la ventana en Chromium**, que quedó de respaldo. Antes hay que decidir qué pasa con el orquestador, que solo se crea ahí.
